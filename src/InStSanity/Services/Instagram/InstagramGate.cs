@@ -44,6 +44,9 @@ public sealed class InstagramGuardStatus
 
 	public bool SignedIn { get; init; }
 
+	/// <summary>Requests sent to Instagram or its CDN since the app started.</summary>
+	public long RequestsSent { get; init; }
+
 	public string Reason { get; init; } = string.Empty;
 
 	/// <summary>Short reason sentence only; the web layer adds the countdown and the controls.</summary>
@@ -300,7 +303,7 @@ public sealed class InstagramGate
 		_logger.LogInformation("Instagram session path resumed by the user");
 	}
 
-	public InstagramGuardStatus GetStatus(bool signedIn)
+	public InstagramGuardStatus GetStatus(bool signedIn, long requestsSent = 0)
 	{
 		lock (_lock)
 		{
@@ -336,6 +339,7 @@ public sealed class InstagramGate
 				Paused = paused,
 				SessionBlocked = sessionBlocked,
 				SignedIn = signedIn,
+				RequestsSent = requestsSent,
 				Reason = reason,
 				Message = message,
 				PausedUntilUtc = paused ? _pausedUntil : null,

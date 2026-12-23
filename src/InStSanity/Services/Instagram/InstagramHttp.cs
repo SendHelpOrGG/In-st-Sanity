@@ -45,6 +45,7 @@ public sealed class InstagramHttp
 
 	readonly InstagramGate _gate;
 	readonly HttpClient _manualRedirectsClient;
+	long _requestsSent;
 
 	public InstagramHttp(InstagramGate gate)
 	{
@@ -105,6 +106,9 @@ public sealed class InstagramHttp
 
 	public CookieContainer Cookies { get; }
 
+	/// <summary>Requests sent to Instagram or its CDN since the app started.</summary>
+	public long RequestsSent => Interlocked.Read(ref _requestsSent);
+
 	/// <summary>
 	/// Sends one request through <see cref="InstagramGate"/>: waits for the lane slot and pacing
 	/// gap, picks the client for <paramref name="kind"/>, and reads the response for warning
@@ -123,6 +127,7 @@ public sealed class InstagramHttp
 		var client = manualRedirects
 			? _manualRedirectsClient
 			: kind == InstagramRequestKind.Session ? SessionClient : PublicClient;
+		Interlocked.Increment(ref _requestsSent);
 		HttpResponseMessage response;
 		try
 		{

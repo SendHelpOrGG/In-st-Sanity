@@ -225,7 +225,7 @@ public sealed class InstagramResolver
 	}
 
 	/// <summary>Current stop state, for <c>/__health</c> and <c>/api/instagram-status</c>.</summary>
-	public InstagramGuardStatus GuardStatus => _gate.GetStatus(_http.HasInstagramSession);
+	public InstagramGuardStatus GuardStatus => _gate.GetStatus(_http.HasInstagramSession, _http.RequestsSent);
 
 	/// <summary>Number of cached resolve files on disk.</summary>
 	public int DiskCacheCount => _store.Count();

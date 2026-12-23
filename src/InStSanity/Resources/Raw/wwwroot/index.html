@@ -1581,7 +1581,7 @@ body[data-theme="v15"] #dyiLinkWrap a { color:var(--t-accent2,#a8ffd1)!important
     <div class="version-history-list" id="versionHistoryList"></div>
   </section>
 </div>
-<button type="button" class="app-version-button" id="appVersionButton" onclick="showVersionHistory()" aria-label="Version 2.117; open version history">v.2.117</button>
+<button type="button" class="app-version-button" id="appVersionButton" onclick="showVersionHistory()" aria-label="Version 2.118; open version history">v.2.118</button>
 <div class="leaving-overlay" id="leavingPromptOverlay" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="leavingPromptTitle">
   <section class="leaving-dialog">
     <h2 id="leavingPromptTitle"><span class="brand-name leaving-title-brand" id="leavingPromptTitleText" data-text="Leaving already?"><span class="brand-part-sanity">Leaving already?</span></span></h2>
@@ -8845,8 +8845,9 @@ function initializeSavedTheme(){
     setAppTheme('default',true);
   }
 }
-const APP_VERSION='2.117';
+const APP_VERSION='2.118';
 const VERSION_HISTORY=[
+  {version:'2.118',added:'A request counter in the top-bar status message, shown as "(X requests during this session)" after the status text (both when all is fine and when a warning is shown).',removed:'No removals.',fixed:'No fixes.',tone:'green'},
   {version:'2.117',added:'No new features.',removed:'No removals.',fixed:'The top-bar status message is 25% transparent so it sits more quietly beside the navigation buttons.',tone:'green'},
   {version:'2.116',added:'Automatic session fallback for restricted cards, so a card that Instagram hides from anonymous lookups loads its cover and media without showing the locked cover first; a "Your session" label beside the Direct/API/Mixed label on the card and in the post carousel when a post was loaded through the browser session.',removed:'The locked cover and Retry step for restricted cards when the browser session can load the post.',fixed:'The top-bar status message now aligns to the left edge beside the navigation buttons instead of the right.',tone:'green'},
   {version:'2.115',added:'No new features.',removed:'No removals.',fixed:'The top-bar status message and warning now align to the right edge, next to the top-bar buttons.',tone:'green'},
@@ -9241,6 +9242,11 @@ function igRemainingLabel(iso){
   return m>0?`${m} min ${s<10?'0':''}${s} s`:`${s} s`;
 }
 function igStatusSignature(s){return s?`${s.paused?'p':''}${s.sessionBlocked?'s':''}|${s.reason||''}`:''}
+function igRequestCountSuffix(s){
+  if(!s||s.requestsSent===undefined||s.requestsSent===null)return '';
+  const n=Math.max(0,Math.floor(Number(s.requestsSent)||0));
+  return ` (${n} ${n===1?'request':'requests'} during this session)`;
+}
 function igStatusTextFor(s){
   if(!s)return '';
   const bits=[];
@@ -9257,7 +9263,7 @@ function igStatusTextFor(s){
       bits.push(`${first} Public posts still load. Open the Browser tab to check the account, then press Resume session.`);
     }
   }
-  return bits.join(' ');
+  return bits.join(' ')+igRequestCountSuffix(s);
 }
 var IG_STATUS_OK_ICON="<svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"10\" fill=\"none\" stroke=\"#22c55e\" stroke-width=\"2\"/><path d=\"M7.5 12.4l3 3L16.5 9\" fill=\"none\" stroke=\"#22c55e\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg>";
 var IG_STATUS_WARN_ICON="<svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><rect x=\"3\" y=\"3\" width=\"18\" height=\"18\" rx=\"4\" fill=\"none\" stroke=\"#fb923c\" stroke-width=\"2\"/><path d=\"M12 7v6.5\" fill=\"none\" stroke=\"#fb923c\" stroke-width=\"2\" stroke-linecap=\"round\"/><circle cx=\"12\" cy=\"16.8\" r=\"1.2\" fill=\"#fb923c\"/></svg>";
@@ -9275,7 +9281,7 @@ function applyInstagramStatus(status){
   if(!active){
     banner.classList.remove('warn','session');
     if(iconEl)iconEl.innerHTML=IG_STATUS_OK_ICON;
-    textEl.textContent="No warnings, everything's fine";
+    textEl.textContent="No warnings, everything's fine"+igRequestCountSuffix(s);
     document.getElementById('igStatusOpenBrowser').hidden=true;
     document.getElementById('igStatusResumeSession').hidden=true;
     if(prev&&(prev.paused||prev.sessionBlocked)){try{toast('Instagram requests resumed')}catch(_){}}
