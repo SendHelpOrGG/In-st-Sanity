@@ -68,18 +68,33 @@ public sealed class ResolvePostEndpoint : IApiEndpoint
 
 		var summary = string.Equals(request.QueryValue("summary"), "1", StringComparison.Ordinal);
 
+		// refresh=1 skips a cached successful result. It is used when an image that was
+		// already known fails to load (usually an expired CDN link).
+		var refresh = string.Equals(request.QueryValue("refresh"), "1", StringComparison.Ordinal);
+
 		// The browser session is used only for a post the user opened, downloaded or retried.
 		// A summary retry from a card's Retry button asks for it explicitly with session=1;
 		// automatic and background lookups stay anonymous.
 		var allowSession = !summary || string.Equals(request.QueryValue("session"), "1", StringComparison.Ordinal);
+
+		// A cached full post opens at once: no cookie sync, no network request.
+		if (!refresh)
+		{
+			var cached = await _resolver.GetCachedAsync(url, cancellationToken).ConfigureAwait(false);
+			if (cached is { Ok: true } && (summary || cached.FullResolved))
+			{
+				return HttpResponseInfo.Json(summary ? ResolveJson.Summarize(cached) : cached);
+			}
+		}
+
 		if (allowSession)
 		{
 			await _browserWindow.EnsureSessionCookiesAsync().ConfigureAwait(false);
 		}
 
 		var post = summary
-			? await _resolver.ResolveSummaryAsync(url, allowSession, cancellationToken).ConfigureAwait(false)
-			: await _resolver.ResolveAsync(url, allowSession, cancellationToken).ConfigureAwait(false);
+			? await _resolver.ResolveSummaryAsync(url, allowSession, cancellationToken, refresh).ConfigureAwait(false)
+			: await _resolver.ResolveAsync(url, allowSession, cancellationToken, refresh).ConfigureAwait(false);
 
 		if (post is null)
 		{

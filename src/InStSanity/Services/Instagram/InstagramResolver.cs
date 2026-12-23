@@ -145,6 +145,11 @@ public sealed class InstagramResolver
 		"\"taken_at(?:_timestamp)?\"\\s*:\\s*(?<ts>\\d{9,12})",
 		RegexOptions.CultureInvariant | RegexOptions.Compiled);
 
+	/// <summary>Expiry stamp (hex unix seconds) that Instagram's CDN adds to signed media links.</summary>
+	static readonly Regex MediaExpiryRegex = new(
+		"[?&]oe=([0-9A-Fa-f]+)",
+		RegexOptions.CultureInvariant | RegexOptions.Compiled);
+
 
 	/// <summary>How long a good anonymous resolution stays fresh on disk.</summary>
 	static readonly TimeSpan AnonymousCacheLifetime = TimeSpan.FromDays(7);
@@ -295,16 +300,16 @@ public sealed class InstagramResolver
 		ResolveAsync(url, summaryOnly: true, allowSession: false, cancellationToken);
 
 	/// <summary>Card-sized resolve; <paramref name="allowSession"/> is true only for an explicit retry.</summary>
-	public Task<ResolvedPost?> ResolveSummaryAsync(string? url, bool allowSession, CancellationToken cancellationToken) =>
-		ResolveAsync(url, summaryOnly: true, allowSession, cancellationToken);
+	public Task<ResolvedPost?> ResolveSummaryAsync(string? url, bool allowSession, CancellationToken cancellationToken, bool forceRefresh = false) =>
+		ResolveAsync(url, summaryOnly: true, allowSession, cancellationToken, forceRefresh);
 
 	/// <summary>Full resolve without the browser session.</summary>
 	public Task<ResolvedPost?> ResolveAsync(string? url, CancellationToken cancellationToken) =>
 		ResolveAsync(url, summaryOnly: false, allowSession: false, cancellationToken);
 
 	/// <summary>Full resolve for an opened or downloaded post; may use the session for restricted posts.</summary>
-	public Task<ResolvedPost?> ResolveAsync(string? url, bool allowSession, CancellationToken cancellationToken) =>
-		ResolveAsync(url, summaryOnly: false, allowSession, cancellationToken);
+	public Task<ResolvedPost?> ResolveAsync(string? url, bool allowSession, CancellationToken cancellationToken, bool forceRefresh = false) =>
+		ResolveAsync(url, summaryOnly: false, allowSession, cancellationToken, forceRefresh);
 
 	/// <summary>Shortcode carried by a post URL, or "" (the API layer keys failure entries with it).</summary>
 	public string ShortcodeFromUrl(string? url) => TryGetShortcode(url) ?? string.Empty;
@@ -356,7 +361,8 @@ public sealed class InstagramResolver
 		string? url,
 		bool summaryOnly,
 		bool allowSession,
-		CancellationToken cancellationToken)
+		CancellationToken cancellationToken,
+		bool forceRefresh = false)
 	{
 		var shortcode = TryGetShortcode(url);
 		if (shortcode is null)
@@ -367,8 +373,9 @@ public sealed class InstagramResolver
 		var now = DateTimeOffset.UtcNow;
 		var sessionAvailable = allowSession && _http.HasInstagramSession && !_gate.IsSessionBlocked;
 
+		// Read the existing entry even when refreshing: it is the fallback if the refresh fails.
 		CacheEntry? entry = null;
-		if (_cache.TryGetValue(shortcode, out var cached) && cached.Expires > now)
+		if (_cache.TryGetValue(shortcode, out var cached))
 		{
 			entry = cached;
 		}
@@ -387,11 +394,18 @@ public sealed class InstagramResolver
 			}
 		}
 
-		if (entry is not null && entry.Expires > now)
+		var previousPost = entry?.Post is { Ok: true } prior ? prior : null;
+
+		if (!forceRefresh && entry is not null && entry.Expires > now)
 		{
 			if (entry.Post is { Ok: true } cachedPost && (summaryOnly || cachedPost.FullResolved))
 			{
-				return cachedPost;
+				// A signed CDN link expires long before the metadata does. Treat an expired
+				// link as a cache miss so the card gets a fresh URL instead of a broken image.
+				if (!HasExpiredMediaUrl(cachedPost, summaryOnly))
+				{
+					return cachedPost;
+				}
 			}
 
 			// A remembered failure stands unless the browser session may now see this post.
@@ -419,6 +433,7 @@ public sealed class InstagramResolver
 					summaryOnly,
 					allowSession,
 					sessionAvailable,
+					previousPost,
 					cancellationToken)
 				.ConfigureAwait(false);
 		}
@@ -429,6 +444,32 @@ public sealed class InstagramResolver
 		catch (Exception ex)
 		{
 			_logger.LogWarning(ex, "Resolve failed for {Shortcode}", shortcode);
+		}
+
+		if (post is null && previousPost is not null && !IsTransientFailure(reason))
+		{
+			// Keep what was already known when a refresh fails (for example an expired link
+			// with no signed-in session). The old entry returns after a short retry delay.
+			// A pause or rate limit is passed on instead, so the UI stops and shows it.
+			Interlocked.Increment(ref _resolved);
+			_failureReasons.TryRemove(shortcode, out _);
+			var keepUntil = DateTimeOffset.UtcNow + FailureLifetime;
+			var keep = new CacheEntry(previousPost, keepUntil, string.Empty, true, entry?.SessionResolved ?? false);
+			_cache[shortcode] = keep;
+			await _store.WriteAsync(
+					shortcode,
+					new StoredResolve
+					{
+						SavedAt = DateTimeOffset.UtcNow,
+						ExpiresAt = keepUntil,
+						Post = previousPost,
+						Reason = string.Empty,
+						NeedsSession = true,
+						SessionResolved = entry?.SessionResolved ?? false,
+					},
+					CancellationToken.None)
+				.ConfigureAwait(false);
+			return previousPost;
 		}
 
 		if (post is { Ok: true })
@@ -485,6 +526,52 @@ public sealed class InstagramResolver
 
 	static bool IsTransientFailure(string reason) =>
 		reason is "paused" or "session_blocked" or "rate_limited" or "challenge" or "blocked" or "unavailable";
+
+	/// <summary>True when a signed CDN link in this post is expired (or expires within two minutes).</summary>
+	static bool HasExpiredMediaUrl(ResolvedPost post, bool summaryOnly)
+	{
+		var limit = DateTimeOffset.UtcNow.ToUnixTimeSeconds() + 120;
+		static bool Expired(string url, long limit)
+		{
+			if (string.IsNullOrEmpty(url))
+			{
+				return false;
+			}
+
+			var match = MediaExpiryRegex.Match(url);
+			if (!match.Success)
+			{
+				return false;
+			}
+
+			return long.TryParse(
+					match.Groups[1].Value,
+					NumberStyles.HexNumber,
+					CultureInfo.InvariantCulture,
+					out var seconds) &&
+				seconds > 0 && seconds <= limit;
+		}
+
+		if (Expired(post.CoverUrl, limit) || Expired(post.CoverThumbnailUrl, limit))
+		{
+			return true;
+		}
+
+		if (summaryOnly)
+		{
+			return false;
+		}
+
+		foreach (var picture in post.Pictures)
+		{
+			if (Expired(picture.ImgUrl, limit) || Expired(picture.VideoUrl, limit))
+			{
+				return true;
+			}
+		}
+
+		return false;
+	}
 
 	/// <summary>
 	/// The alphabet Instagram writes media ids in.
@@ -675,6 +762,7 @@ public sealed class InstagramResolver
 	/// </summary>
 	async Task<(ResolvedPost? Post, string Reason)> ResolveAnonymousAsync(
 		string shortcode,
+		bool allowHtmlFallback,
 		CancellationToken cancellationToken)
 	{
 		var (info, infoReason) = await FetchMediaInfoAsync(
@@ -691,6 +779,13 @@ public sealed class InstagramResolver
 		if (infoReason is "paused" or "session_blocked" or "rate_limited" or "challenge" or "blocked" or "unavailable")
 		{
 			return (null, infoReason == "session_blocked" ? "session_blocked" : "paused");
+		}
+
+		if (!allowHtmlFallback)
+		{
+			// An explicit open can use the session next; skipping this extra page fetch
+			// keeps the click fast and sends one fewer request.
+			return (null, infoReason.Length > 0 ? infoReason : "no_media");
 		}
 
 		var (html, fetchReason) = await FetchHtmlAsync(
@@ -747,9 +842,31 @@ public sealed class InstagramResolver
 		bool summaryOnly,
 		bool allowSession,
 		bool sessionAvailable,
+		ResolvedPost? cachedPost,
 		CancellationToken cancellationToken)
 	{
-		var (anonymous, anonymousReason) = await ResolveAnonymousAsync(shortcode, cancellationToken)
+		// A partial cached summary already came from the anonymous path. An explicit open
+		// with the session available asks the session once for the missing carousel slides
+		// instead of repeating that anonymous lookup.
+		if (!summaryOnly && cachedPost is not null && !cachedPost.FullResolved && sessionAvailable)
+		{
+			var (sessionPost, sessionReason) = await ResolveWithSessionAsync(shortcode, cancellationToken)
+				.ConfigureAwait(false);
+			if (sessionPost is not null)
+			{
+				return (sessionPost, string.Empty, false, true);
+			}
+
+			if (IsTransientFailure(sessionReason))
+			{
+				return (null, sessionReason, false, false);
+			}
+
+			return (cachedPost, string.Empty, true, false);
+		}
+
+		var htmlFallback = !(allowSession && sessionAvailable && !summaryOnly);
+		var (anonymous, anonymousReason) = await ResolveAnonymousAsync(shortcode, htmlFallback, cancellationToken)
 			.ConfigureAwait(false);
 
 		if (anonymous is not null && (summaryOnly || anonymous.FullResolved))

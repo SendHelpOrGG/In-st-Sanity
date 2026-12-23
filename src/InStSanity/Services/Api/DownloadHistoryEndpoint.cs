@@ -87,6 +87,17 @@ public sealed class DownloadHistoryEndpoint : IApiEndpoint
 		}
 
 		var requested = requestedShortcodes.ToDictionary(value => value, value => value, StringComparer.OrdinalIgnoreCase);
+		// Older filenames dropped a trailing '_' or '-' from the shortcode. Match those too,
+		// so files that already exist still show their download checkmark.
+		var trimmedRequested = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+		foreach (var pair in requested)
+		{
+			var trimmed = pair.Value.TrimEnd('_', '-');
+			if (trimmed.Length > 0 && trimmed.Length != pair.Value.Length && !trimmedRequested.ContainsKey(trimmed))
+			{
+				trimmedRequested[trimmed] = pair.Value;
+			}
+		}
 		var found = new Dictionary<string, MutablePostHistory>(StringComparer.OrdinalIgnoreCase);
 		if (Directory.Exists(folder))
 		{
@@ -106,6 +117,7 @@ public sealed class DownloadHistoryEndpoint : IApiEndpoint
 						Path.GetFileNameWithoutExtension(path),
 						isVideo,
 						requested,
+						trimmedRequested,
 						out var canonicalShortcode,
 						out var mediaIndex))
 					{
@@ -194,6 +206,7 @@ public sealed class DownloadHistoryEndpoint : IApiEndpoint
 		string stem,
 		bool isVideo,
 		IReadOnlyDictionary<string, string> requestedShortcodes,
+		IReadOnlyDictionary<string, string> trimmedShortcodes,
 		out string canonicalShortcode,
 		out int zeroBasedIndex)
 	{
@@ -227,7 +240,7 @@ public sealed class DownloadHistoryEndpoint : IApiEndpoint
 		if (isVideo)
 		{
 			if (TryReadNumberedMarker(stem, "_v", out var videoPrefix, out var videoNumber) &&
-				TryLookupNumberedShortcode(videoPrefix, requestedShortcodes, out canonicalShortcode))
+				TryLookupNumberedShortcode(videoPrefix, requestedShortcodes, trimmedShortcodes, out canonicalShortcode))
 			{
 				zeroBasedIndex = videoNumber - 1;
 				return true;
@@ -238,7 +251,7 @@ public sealed class DownloadHistoryEndpoint : IApiEndpoint
 		// Current photos are account_shortcode_phN. Accept the legacy
 		// shortcode_photo_N and shortcode_N spellings as well.
 		if (TryReadNumberedMarker(stem, "_ph", out var photoPrefix, out var photoNumber) &&
-			TryLookupNumberedShortcode(photoPrefix, requestedShortcodes, out canonicalShortcode))
+			TryLookupNumberedShortcode(photoPrefix, requestedShortcodes, trimmedShortcodes, out canonicalShortcode))
 		{
 			zeroBasedIndex = photoNumber - 1;
 			return true;
@@ -266,16 +279,20 @@ public sealed class DownloadHistoryEndpoint : IApiEndpoint
 	static bool TryLookupNumberedShortcode(
 		string prefix,
 		IReadOnlyDictionary<string, string> requestedShortcodes,
+		IReadOnlyDictionary<string, string> trimmedShortcodes,
 		out string canonicalShortcode)
 	{
 		if (requestedShortcodes.TryGetValue(prefix, out canonicalShortcode!)) return true;
+		if (trimmedShortcodes.TryGetValue(prefix, out canonicalShortcode!)) return true;
 
 		// Account names and shortcodes may both contain underscores. Walk possible
 		// account/shortcode boundaries and use the requested-shortcode lookup rather
 		// than scanning every requested post for every file in the folder.
 		for (var separator = prefix.IndexOf('_'); separator > 0; separator = prefix.IndexOf('_', separator + 1))
 		{
-			if (requestedShortcodes.TryGetValue(prefix[(separator + 1)..], out canonicalShortcode!)) return true;
+			var candidate = prefix[(separator + 1)..];
+			if (requestedShortcodes.TryGetValue(candidate, out canonicalShortcode!)) return true;
+			if (trimmedShortcodes.TryGetValue(candidate, out canonicalShortcode!)) return true;
 		}
 
 		canonicalShortcode = string.Empty;
