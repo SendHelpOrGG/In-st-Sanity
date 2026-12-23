@@ -313,6 +313,10 @@ public sealed class BrowserMediaQueueService(SelectedMediaDownloadService downlo
 							{
 								throw;
 							}
+							catch (InstagramPausedException)
+							{
+								throw;
+							}
 							catch (Exception)
 							{
 								// Fall back to a validated WebView source below if resolution is unavailable.
@@ -345,6 +349,10 @@ public sealed class BrowserMediaQueueService(SelectedMediaDownloadService downlo
 								}
 							}
 							catch (OperationCanceledException) when (cancellation.IsCancellationRequested)
+							{
+								throw;
+							}
+							catch (InstagramPausedException)
 							{
 								throw;
 							}
@@ -407,6 +415,13 @@ public sealed class BrowserMediaQueueService(SelectedMediaDownloadService downlo
 					{
 						wasCancelled = true;
 						break;
+					}
+					catch (InstagramPausedException)
+					{
+						result = new SelectedMediaDownloadFileResult(
+							item.Filename,
+							Ok: false,
+							Error: "instagram_paused");
 					}
 					catch (Exception exception)
 					{
@@ -576,7 +591,7 @@ public sealed class BrowserMediaQueueService(SelectedMediaDownloadService downlo
 	async Task<(string Url, int SlideIndex)?> ResolveQueuedPhotoUrlAsync(BrowserQueuedMedia item, CancellationToken cancellationToken)
 	{
 		var postUrl = $"https://www.instagram.com/p/{Uri.EscapeDataString(item.Shortcode)}/";
-		var post = await resolver.ResolveAsync(postUrl, cancellationToken).ConfigureAwait(false);
+		var post = await resolver.ResolveAsync(postUrl, allowSession: true, cancellationToken).ConfigureAwait(false);
 		if (post is null || !post.Ok || post.Pictures.Count == 0) return null;
 
 		var slideIndex = FindQueuedPhotoSlide(item, post.Pictures);
@@ -658,7 +673,7 @@ public sealed class BrowserMediaQueueService(SelectedMediaDownloadService downlo
 	async Task<string?> ResolveQueuedVideoUrlAsync(BrowserQueuedMedia item, CancellationToken cancellationToken)
 	{
 		var postUrl = $"https://www.instagram.com/p/{Uri.EscapeDataString(item.Shortcode)}/";
-		var post = await resolver.ResolveAsync(postUrl, cancellationToken).ConfigureAwait(false);
+		var post = await resolver.ResolveAsync(postUrl, allowSession: true, cancellationToken).ConfigureAwait(false);
 		if (post is null || !post.Ok || post.Pictures.Count == 0) return null;
 
 		var slideIndex = FindQueuedVideoSlide(item, post.Pictures);
@@ -900,6 +915,7 @@ public sealed class BrowserMediaQueueService(SelectedMediaDownloadService downlo
 		"invalid_media_url" or "redirected_to_untrusted_host" => "Untrusted media URL",
 		"video_too_large" => "Video exceeds the 1 GB limit",
 		"image_too_large" => "Photo exceeds the 50 MB limit",
+		"instagram_paused" => "Paused by Instagram · see the warning at the top of the app",
 		_ => "Download failed · retry available",
 	};
 }

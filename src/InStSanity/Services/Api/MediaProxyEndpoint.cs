@@ -92,8 +92,12 @@ public sealed class MediaProxyEndpoint : IApiEndpoint
 			{
 				try
 				{
-					using var response = await _http.Client
-						.SendAsync(_http.CreateMediaGet(uri), HttpCompletionOption.ResponseContentRead, cancellationToken)
+					using var response = await _http.SendAsync(
+							_http.CreateMediaGet(uri),
+							InstagramRequestKind.Anonymous,
+							InstagramLane.Media,
+							HttpCompletionOption.ResponseContentRead,
+							cancellationToken)
 						.ConfigureAwait(false);
 
 					if (!response.IsSuccessStatusCode)
@@ -114,6 +118,10 @@ public sealed class MediaProxyEndpoint : IApiEndpoint
 					}
 
 					await _cache.WriteAsync(uri, 0, original, cancellationToken).ConfigureAwait(false);
+				}
+				catch (InstagramPausedException)
+				{
+					return HttpResponseInfo.Error("instagram_paused", 502);
 				}
 				catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or IOException)
 				{

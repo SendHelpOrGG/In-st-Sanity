@@ -146,13 +146,18 @@ public sealed class InstagramResolver
 		RegexOptions.CultureInvariant | RegexOptions.Compiled);
 
 
+	/// <summary>How long a good anonymous resolution stays fresh on disk.</summary>
+	static readonly TimeSpan AnonymousCacheLifetime = TimeSpan.FromDays(7);
+
+	/// <summary>How long a resolution that needed the session stays fresh on disk.</summary>
+	static readonly TimeSpan SessionCacheLifetime = TimeSpan.FromDays(30);
+
 	readonly InstagramHttp _http;
+	readonly InstagramGate _gate;
+	readonly ResolvedPostStore _store;
 	readonly SaveFreeClient? _saveFree;
 	readonly ILogger<InstagramResolver> _logger;
 	readonly ConcurrentDictionary<string, CacheEntry> _cache = new(StringComparer.OrdinalIgnoreCase);
-	readonly object _cacheLock = new();
-	int _cacheGeneration;
-	long _nextRateLimitLogUtcTicks;
 
 	int _attempts;
 	int _resolved;
@@ -164,23 +169,37 @@ public sealed class InstagramResolver
 
 	sealed class CacheEntry
 	{
-		public CacheEntry(ResolvedPost? post, DateTimeOffset expires)
+		public CacheEntry(ResolvedPost? post, DateTimeOffset expires, string reason, bool needsSession, bool sessionResolved)
 		{
 			Post = post;
 			Expires = expires;
+			Reason = reason;
+			NeedsSession = needsSession;
+			SessionResolved = sessionResolved;
 		}
 
 		public ResolvedPost? Post { get; }
 
 		public DateTimeOffset Expires { get; }
+
+		public string Reason { get; }
+
+		/// <summary>True when the anonymous lookup hit a wall and the signed-in session could see it.</summary>
+		public bool NeedsSession { get; }
+
+		public bool SessionResolved { get; }
 	}
 
 	public InstagramResolver(
 		InstagramHttp http,
+		InstagramGate gate,
+		ResolvedPostStore store,
 		ILogger<InstagramResolver> logger,
 		SaveFreeClient? saveFree = null)
 	{
 		_http = http;
+		_gate = gate;
+		_store = store;
 		_logger = logger;
 		_saveFree = saveFree;
 	}
@@ -197,7 +216,13 @@ public sealed class InstagramResolver
 		return match.Success ? match.Groups[1].Value : null;
 	}
 
-	/// <summary>Everything resolved so far, for <c>/api/cached-posts</c>.</summary>
+	/// <summary>Current stop state, for <c>/__health</c> and <c>/api/instagram-status</c>.</summary>
+	public InstagramGuardStatus GuardStatus => _gate.GetStatus(_http.HasInstagramSession);
+
+	/// <summary>Number of cached resolve files on disk.</summary>
+	public int DiskCacheCount => _store.Count();
+
+	/// <summary>Everything resolved in this run, for <c>/api/cached-posts</c> and health.</summary>
 	public IReadOnlyDictionary<string, ResolvedPost> CachedPosts()
 	{
 		var now = DateTimeOffset.UtcNow;
@@ -205,13 +230,6 @@ public sealed class InstagramResolver
 
 		foreach (var pair in _cache)
 		{
-			// Summary entries are cached under "sum:" + shortcode; the web layer wants the
-			// full posts only, keyed by the bare shortcode.
-			if (pair.Key.StartsWith("sum:", StringComparison.OrdinalIgnoreCase))
-			{
-				continue;
-			}
-
 			if (pair.Value.Post is { Ok: true } post && pair.Value.Expires > now)
 			{
 				result[pair.Key] = post;
@@ -221,20 +239,39 @@ public sealed class InstagramResolver
 		return result;
 	}
 
+	/// <summary>Everything resolved in this run or on disk, for the cached-posts fallback.</summary>
+	public async Task<IReadOnlyDictionary<string, ResolvedPost>> CachedPostsAsync(CancellationToken cancellationToken)
+	{
+		var now = DateTimeOffset.UtcNow;
+		var result = new Dictionary<string, ResolvedPost>(StringComparer.OrdinalIgnoreCase);
+		foreach (var pair in _cache)
+		{
+			if (pair.Value.Post is { Ok: true } post && pair.Value.Expires > now)
+			{
+				result[pair.Key] = post;
+			}
+		}
+
+		foreach (var entry in await _store.ReadAllAsync(cancellationToken).ConfigureAwait(false))
+		{
+			if (entry.Post is { Ok: true } post && entry.ExpiresAt > now && post.Shortcode.Length > 0)
+			{
+				result[post.Shortcode] = post;
+			}
+		}
+
+		return result;
+	}
+
 	/// <summary>
-	/// Discards all session-dependent resolutions so the next request uses the current
-	/// Instagram cookies. The generation also prevents a request started with old
-	/// cookies from repopulating the cache after a sign-in transition.
+	/// Discards the in-memory resolutions so the next request uses the current Instagram
+	/// cookies. Called after a sign-in or sign-out transition.
 	/// </summary>
 	public void ClearCache()
 	{
-		lock (_cacheLock)
-		{
-			_cacheGeneration++;
-			_cache.Clear();
-			_failureReasons.Clear();
-			Volatile.Write(ref _lastFailure, string.Empty);
-		}
+		_cache.Clear();
+		_failureReasons.Clear();
+		Volatile.Write(ref _lastFailure, string.Empty);
 	}
 
 	/// <summary>Fetch attempts since launch, including cache hits.</summary>
@@ -248,31 +285,31 @@ public sealed class InstagramResolver
 
 	/// <summary>
 	/// Why the last attempt failed: <c>timeout</c>, <c>unreachable</c>, <c>http_403</c>,
-	/// <c>login_wall</c>, <c>no_media</c>, <c>bad_url</c>. Empty when nothing has failed.
-	/// Surfaced on <c>/__health</c> — it is the difference between "the app never asked"
-	/// and "Instagram refused the app".
+	/// <c>login_wall</c>, <c>no_media</c>, <c>bad_url</c>, <c>paused</c>, <c>session_blocked</c>.
+	/// Empty when nothing has failed. Surfaced on <c>/__health</c>.
 	/// </summary>
 	public string LastFailure => Volatile.Read(ref _lastFailure);
 
-	/// <summary>
-	/// Resolves one post, or returns <c>null</c> when Instagram could not be read.
-	/// The result always contains every slide; callers that only need the summary can
-	/// project it.
-	/// </summary>
-	public Task<ResolvedPost?> ResolveAsync(string? url, CancellationToken cancellationToken) =>
-		ResolveAsync(url, summaryOnly: false, cancellationToken);
-
-	/// <summary>
-	/// Card-sized resolve: the cover, the counts and the owner, without the carousel.
-	/// This is what a grid of 1139 posts asks for, so it is the path that has to be cheap.
-	/// </summary>
+	/// <summary>Card-sized resolve that never uses the browser session.</summary>
 	public Task<ResolvedPost?> ResolveSummaryAsync(string? url, CancellationToken cancellationToken) =>
-		ResolveAsync(url, summaryOnly: true, cancellationToken);
+		ResolveAsync(url, summaryOnly: true, allowSession: false, cancellationToken);
+
+	/// <summary>Card-sized resolve; <paramref name="allowSession"/> is true only for an explicit retry.</summary>
+	public Task<ResolvedPost?> ResolveSummaryAsync(string? url, bool allowSession, CancellationToken cancellationToken) =>
+		ResolveAsync(url, summaryOnly: true, allowSession, cancellationToken);
+
+	/// <summary>Full resolve without the browser session.</summary>
+	public Task<ResolvedPost?> ResolveAsync(string? url, CancellationToken cancellationToken) =>
+		ResolveAsync(url, summaryOnly: false, allowSession: false, cancellationToken);
+
+	/// <summary>Full resolve for an opened or downloaded post; may use the session for restricted posts.</summary>
+	public Task<ResolvedPost?> ResolveAsync(string? url, bool allowSession, CancellationToken cancellationToken) =>
+		ResolveAsync(url, summaryOnly: false, allowSession, cancellationToken);
 
 	/// <summary>Shortcode carried by a post URL, or "" (the API layer keys failure entries with it).</summary>
 	public string ShortcodeFromUrl(string? url) => TryGetShortcode(url) ?? string.Empty;
 
-	/// <summary>Why the last resolve of this URL failed (login_wall, http_404, …), or null.</summary>
+	/// <summary>Why the last resolve of this URL failed (login_wall, paused, http_404, …), or null.</summary>
 	public string? FailureReasonFor(string? url)
 	{
 		var shortcode = TryGetShortcode(url);
@@ -281,9 +318,44 @@ public sealed class InstagramResolver
 			: null;
 	}
 
+	/// <summary>
+	/// Reads a resolved post from memory or disk without sending anything to Instagram.
+	/// Only successful entries are returned, so a page can apply what it already knows.
+	/// </summary>
+	public async Task<ResolvedPost?> GetCachedAsync(string? url, CancellationToken cancellationToken)
+	{
+		var shortcode = TryGetShortcode(url);
+		if (shortcode is null)
+		{
+			return null;
+		}
+
+		var now = DateTimeOffset.UtcNow;
+		if (_cache.TryGetValue(shortcode, out var cached) && cached.Expires > now)
+		{
+			return cached.Post is { Ok: true } hit ? hit : null;
+		}
+
+		var stored = await _store.ReadAsync(shortcode, cancellationToken).ConfigureAwait(false);
+		if (stored is null)
+		{
+			return null;
+		}
+
+		_cache[shortcode] = new CacheEntry(
+			stored.Post,
+			stored.ExpiresAt,
+			stored.Reason,
+			stored.NeedsSession,
+			stored.SessionResolved);
+
+		return stored.ExpiresAt > now && stored.Post is { Ok: true } post ? post : null;
+	}
+
 	async Task<ResolvedPost?> ResolveAsync(
 		string? url,
 		bool summaryOnly,
+		bool allowSession,
 		CancellationToken cancellationToken)
 	{
 		var shortcode = TryGetShortcode(url);
@@ -292,14 +364,45 @@ public sealed class InstagramResolver
 			return null;
 		}
 
-		var cacheKey = summaryOnly ? "sum:" + shortcode : shortcode;
-		int cacheGeneration;
-		lock (_cacheLock)
+		var now = DateTimeOffset.UtcNow;
+		var sessionAvailable = allowSession && _http.HasInstagramSession && !_gate.IsSessionBlocked;
+
+		CacheEntry? entry = null;
+		if (_cache.TryGetValue(shortcode, out var cached) && cached.Expires > now)
 		{
-			cacheGeneration = _cacheGeneration;
-			if (_cache.TryGetValue(cacheKey, out var cached) && cached.Expires > DateTimeOffset.UtcNow)
+			entry = cached;
+		}
+		else
+		{
+			var stored = await _store.ReadAsync(shortcode, cancellationToken).ConfigureAwait(false);
+			if (stored is not null)
 			{
-				return cached.Post;
+				entry = new CacheEntry(
+					stored.Post,
+					stored.ExpiresAt,
+					stored.Reason,
+					stored.NeedsSession,
+					stored.SessionResolved);
+				_cache[shortcode] = entry;
+			}
+		}
+
+		if (entry is not null && entry.Expires > now)
+		{
+			if (entry.Post is { Ok: true } cachedPost && (summaryOnly || cachedPost.FullResolved))
+			{
+				return cachedPost;
+			}
+
+			// A remembered failure stands unless the browser session may now see this post.
+			if (entry.Post is null or { Ok: false } && !(entry.NeedsSession && sessionAvailable))
+			{
+				if (entry.Reason.Length > 0)
+				{
+					_failureReasons[shortcode] = entry.Reason;
+				}
+
+				return null;
 			}
 		}
 
@@ -307,9 +410,17 @@ public sealed class InstagramResolver
 
 		ResolvedPost? post = null;
 		var reason = "exception";
+		var needsSession = false;
+		var usedSession = false;
 		try
 		{
-			(post, reason) = await ResolveCoreAsync(shortcode, summaryOnly, cancellationToken).ConfigureAwait(false);
+			(post, reason, needsSession, usedSession) = await ResolveCoreAsync(
+					shortcode,
+					summaryOnly,
+					allowSession,
+					sessionAvailable,
+					cancellationToken)
+				.ConfigureAwait(false);
 		}
 		catch (OperationCanceledException)
 		{
@@ -317,42 +428,63 @@ public sealed class InstagramResolver
 		}
 		catch (Exception ex)
 		{
-			reason = $"exception:{ex.GetType().Name}";
 			_logger.LogWarning(ex, "Resolve failed for {Shortcode}", shortcode);
 		}
 
 		if (post is { Ok: true })
 		{
 			Interlocked.Increment(ref _resolved);
+			if (summaryOnly && post.FullResolved)
+			{
+				// A full result from a card lookup also satisfies later open/download requests.
+			}
 		}
 		else
 		{
 			Interlocked.Increment(ref _failed);
-			if (reason is not ("http_404" or "http_429"))
-			{
-				_logger.LogDebug("Resolve failed for {Shortcode}: {Reason}", shortcode, reason);
-			}
+			Volatile.Write(ref _lastFailure, reason);
+			_failureReasons[shortcode] = reason;
+			_logger.LogInformation("Resolve failed for {Shortcode}: {Reason}", shortcode, reason);
 		}
 
 		var written = DateTimeOffset.UtcNow;
-		lock (_cacheLock)
+		var transient = IsTransientFailure(reason);
+		DateTimeOffset expires;
+		if (post is { Ok: true })
 		{
-			if (_cacheGeneration == cacheGeneration)
-			{
-				if (post is not { Ok: true })
-				{
-					Volatile.Write(ref _lastFailure, reason);
-					_failureReasons[shortcode] = reason;
-				}
+			expires = written + (usedSession ? SessionCacheLifetime : AnonymousCacheLifetime);
+			_failureReasons.TryRemove(shortcode, out _);
+		}
+		else
+		{
+			// A stop is not a fact about the post: do not remember it as a failed post.
+			expires = transient ? written : written + FailureLifetime;
+		}
 
-				_cache[cacheKey] = new CacheEntry(
-					post,
-					written + (post is { Ok: true } ? CacheLifetime : FailureLifetime));
-			}
+		_cache[shortcode] = new CacheEntry(post, expires, reason, needsSession, usedSession);
+
+		if (!transient)
+		{
+			await _store.WriteAsync(
+					shortcode,
+					new StoredResolve
+					{
+						SavedAt = written,
+						ExpiresAt = expires,
+						Post = post,
+						Reason = reason,
+						NeedsSession = needsSession,
+						SessionResolved = usedSession,
+					},
+					CancellationToken.None)
+				.ConfigureAwait(false);
 		}
 
 		return post;
 	}
+
+	static bool IsTransientFailure(string reason) =>
+		reason is "paused" or "session_blocked" or "rate_limited" or "challenge" or "blocked" or "unavailable";
 
 	/// <summary>
 	/// The alphabet Instagram writes media ids in.
@@ -428,46 +560,15 @@ public sealed class InstagramResolver
 		return post;
 	}
 
-	void LogRateLimitOnce(HttpResponseMessage response, string source)
-	{
-		var nowTicks = DateTime.UtcNow.Ticks;
-		var nextAllowedTicks = Interlocked.Read(ref _nextRateLimitLogUtcTicks);
-		if (nowTicks < nextAllowedTicks)
-		{
-			return;
-		}
-
-		var nextTicks = nowTicks + TimeSpan.FromMinutes(1).Ticks;
-		if (Interlocked.CompareExchange(ref _nextRateLimitLogUtcTicks, nextTicks, nextAllowedTicks) != nextAllowedTicks)
-		{
-			return;
-		}
-
-		var retryAfter = response.Headers.TryGetValues("Retry-After", out var values)
-			? string.Join(", ", values).Trim()
-			: "not provided";
-		if (retryAfter.Length == 0)
-		{
-			retryAfter = "not provided";
-		}
-		else if (retryAfter.Length > 160)
-		{
-			retryAfter = retryAfter[..160];
-		}
-
-		_logger.LogWarning(
-			"Instagram rate-limited post summary request at {Source} (HTTP 429); Retry-After: {RetryAfter}; repeat notices are suppressed for 1 minute.",
-			source,
-			retryAfter);
-	}
-
 	/// <summary>
 	/// Instagram's own media-info endpoint — pure JSON, no HTML to parse, and the lightest
-	/// request available. It answers for public posts without a session; when it refuses
-	/// (401/404), the embed page is tried instead.
+	/// request available. Anonymous calls read it with the public client (no cookies); session
+	/// calls read it with the browser session, which is the only layer that sees follower-only
+	/// and age-restricted posts.
 	/// </summary>
 	async Task<(ResolvedPost? Post, string Reason)> FetchMediaInfoAsync(
 		string shortcode,
+		InstagramRequestKind kind,
 		CancellationToken cancellationToken)
 	{
 		var mediaId = ShortcodeToMediaId(shortcode);
@@ -491,28 +592,41 @@ public sealed class InstagramResolver
 			request.Headers.TryAddWithoutValidation("Accept", "*/*");
 			request.Headers.Referrer = new Uri(InstagramHttp.InstagramOrigin);
 
-			using var response = await _http.Client
-				.SendAsync(request, HttpCompletionOption.ResponseContentRead, timeout.Token)
+			using var response = await _http.SendAsync(
+					request,
+					kind,
+					InstagramLane.Metadata,
+					HttpCompletionOption.ResponseContentRead,
+					timeout.Token)
 				.ConfigureAwait(false);
+
+			var body = await response.Content.ReadAsStringAsync(timeout.Token).ConfigureAwait(false);
+			_gate.InspectBody(kind, body);
+
+			if (_gate.IsPaused)
+			{
+				return (null, "paused");
+			}
+
+			if (kind == InstagramRequestKind.Session && _gate.IsSessionBlocked)
+			{
+				return (null, "session_blocked");
+			}
 
 			if (!response.IsSuccessStatusCode)
 			{
-				if (response.StatusCode == HttpStatusCode.TooManyRequests)
-				{
-					LogRateLimitOnce(response, "media-info");
-				}
-				else if (response.StatusCode != HttpStatusCode.NotFound)
+				var status = (int)response.StatusCode;
+				if (kind == InstagramRequestKind.Anonymous && status is not 404)
 				{
 					_logger.LogDebug(
 						"Media info: upstream {Status} for {Shortcode}",
-						(int)response.StatusCode,
+						status,
 						shortcode);
 				}
 
-				return (null, $"http_{(int)response.StatusCode}");
+				return (null, $"http_{status}");
 			}
 
-			var body = await response.Content.ReadAsStringAsync(timeout.Token).ConfigureAwait(false);
 			if (!InstagramHttp.HasJsonValuePrefix(body))
 			{
 				var contentType = response.Content.Headers.ContentType?.MediaType ?? "unknown";
@@ -536,13 +650,17 @@ public sealed class InstagramResolver
 
 			return (null, "no_media");
 		}
+		catch (InstagramPausedException ex)
+		{
+			return (null, ex.Code);
+		}
 		catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
 		{
 			return (null, "timeout");
 		}
 		catch (HttpRequestException ex)
 		{
-			_logger.LogDebug(ex, "Media info failed for {Shortcode}", shortcode);
+			_logger.LogDebug(ex, "Media info ({Kind}) failed for {Shortcode}", kind, shortcode);
 			return (null, "unreachable");
 		}
 		catch (JsonException)
@@ -552,143 +670,156 @@ public sealed class InstagramResolver
 	}
 
 	/// <summary>
-	/// One resolve: fetch, parse, fall back. Summary mode avoids returning the carousel,
-	/// but still uses the media-info endpoint when anonymous page parsing cannot identify the post.
+	/// Anonymous lookup: one JSON request, then the captioned embed with the crawler identity
+	/// when it refuses. No cookies, no parallel page fetches, no third party. Two requests at most.
 	/// </summary>
-	async Task<(ResolvedPost? Post, string Reason)> ResolveCoreAsync(
+	async Task<(ResolvedPost? Post, string Reason)> ResolveAnonymousAsync(
 		string shortcode,
-		bool summaryOnly,
 		CancellationToken cancellationToken)
 	{
-		// Signed in (the Browser tab's session is synced into InstagramHttp): ask
-		// Instagram's own media-info JSON first — with a session it is the only layer that
-		// sees follower-only and age-restricted posts, and it is the lightest request here.
-		ResolvedPost? mediaInfoPost = null;
-		var mediaInfoFailureReason = string.Empty;
-		var authed = _http.HasInstagramSession;
-		if (authed)
+		var (info, infoReason) = await FetchMediaInfoAsync(
+				shortcode,
+				InstagramRequestKind.Anonymous,
+				cancellationToken)
+			.ConfigureAwait(false);
+
+		if (info is not null)
 		{
-			var (info, infoReason) = await FetchMediaInfoAsync(shortcode, cancellationToken).ConfigureAwait(false);
-			mediaInfoPost = info;
-			mediaInfoFailureReason = infoReason;
-			if (info is not null && !NeedsSaveFree(info, summaryOnly))
-			{
-				return (WithShortcodeTimestamp(info, shortcode), string.Empty);
-			}
-			if (infoReason == "http_429")
-			{
-				return (null, infoReason);
-			}
+			return (WithShortcodeTimestamp(info, shortcode), string.Empty);
 		}
 
-		// Anonymous reads use the crawler identity (Instagram serves those the real page);
-		// signed-in reads use the browser identity so the logged-in HTML comes back.
-		var pageUserAgent = authed ? null : InstagramHttp.BotUserAgent;
-
-		// Both pages at once. They answer different things — the embed carries the
-		// carousel JSON, the post page carries the Open Graph tags — and asking for them
-		// in sequence doubles the time a failing post costs the batch.
-		var embedTask = FetchHtmlAsync(
-			$"https://www.instagram.com/p/{shortcode}/embed/captioned/",
-			pageUserAgent,
-			cancellationToken);
-
-		var pageTask = FetchHtmlAsync(
-			$"https://www.instagram.com/p/{shortcode}/",
-			pageUserAgent,
-			cancellationToken);
-
-		var embed = await embedTask.ConfigureAwait(false);
-		var page = await pageTask.ConfigureAwait(false);
-
-		var reason = page.Reason.Length > 0 ? page.Reason : embed.Reason;
-
-		// 1. The captioned embed's own JSON: every slide, exact counts, the caption.
-		ResolvedPost? direct = ParseFromPageJson(embed.Html ?? string.Empty, shortcode);
-
-		// 2. The post page's JSON — the newer Polaris shape, and the shape Instagram
-		//    serves to a crawler when the embed is throttled.
-		direct ??= ParseFromPageJson(page.Html ?? string.Empty, shortcode);
-
-		// 3. Open Graph: one cover, the owner, the likes, the caption. Enough for a card,
-		//    and often the only thing a throttled request returns.
-		direct ??= ParseFromOpenGraph(page.Html ?? string.Empty, shortcode)
-			?? ParseFromOpenGraph(embed.Html ?? string.Empty, shortcode);
-
-		if (direct is not null)
+		if (infoReason is "paused" or "session_blocked" or "rate_limited" or "challenge" or "blocked" or "unavailable")
 		{
-			direct = WithShortcodeTimestamp(direct, shortcode);
+			return (null, infoReason == "session_blocked" ? "session_blocked" : "paused");
 		}
 
-		// 4. save-free.net, for what Instagram will not serve logged out. Asked only when
-		//    the direct result cannot stand on its own — see NeedsSaveFree — because it is
-		//    a third party and the grid resolves twelve posts per request.
-		if (NeedsSaveFree(direct, summaryOnly) && _saveFree is not null)
+		var (html, fetchReason) = await FetchHtmlAsync(
+				$"https://www.instagram.com/p/{shortcode}/embed/captioned/",
+				InstagramHttp.BotUserAgent,
+				InstagramRequestKind.Anonymous,
+				cancellationToken)
+			.ConfigureAwait(false);
+
+		if (html is not null)
 		{
-			var fallback = await _saveFree
-				.FetchAsync(shortcode, cancellationToken)
+			var direct = ParseFromPageJson(html, shortcode) ?? ParseFromOpenGraph(html, shortcode);
+			return direct is not null
+				? (WithShortcodeTimestamp(direct, shortcode), string.Empty)
+				: (null, "no_media");
+		}
+
+		// Keep a wall or a network reason from the HTML fetch; fall back to the JSON reason.
+		var reason = fetchReason is "paused" or "session_blocked" or "login_wall" or "http_404" or "bad_url"
+			? fetchReason
+			: fetchReason.Length > 0 ? fetchReason : infoReason;
+
+		return (null, reason);
+	}
+
+	/// <summary>
+	/// Session lookup: the media-info JSON with the browser session. Used only for a post the
+	/// anonymous path could not see. Any refusal stops the session path in the gate.
+	/// </summary>
+	async Task<(ResolvedPost? Post, string Reason)> ResolveWithSessionAsync(
+		string shortcode,
+		CancellationToken cancellationToken)
+	{
+		var (info, reason) = await FetchMediaInfoAsync(
+				shortcode,
+				InstagramRequestKind.Session,
+				cancellationToken)
+			.ConfigureAwait(false);
+
+		if (info is not null)
+		{
+			return (WithShortcodeTimestamp(info, shortcode), string.Empty);
+		}
+
+		return (null, _gate.IsSessionBlocked ? "session_blocked" : reason);
+	}
+
+	/// <summary>
+	/// One resolve: anonymous first, the session only for an explicit open of a restricted post,
+	/// and save-free.net only for an explicit full open when Instagram gave nothing usable.
+	/// </summary>
+	async Task<(ResolvedPost? Post, string Reason, bool NeedsSession, bool UsedSession)> ResolveCoreAsync(
+		string shortcode,
+		bool summaryOnly,
+		bool allowSession,
+		bool sessionAvailable,
+		CancellationToken cancellationToken)
+	{
+		var (anonymous, anonymousReason) = await ResolveAnonymousAsync(shortcode, cancellationToken)
+			.ConfigureAwait(false);
+
+		if (anonymous is not null && (summaryOnly || anonymous.FullResolved))
+		{
+			return (anonymous, string.Empty, false, false);
+		}
+
+		// A wall is the only signal that lets the session path run for a given post. A timeout
+		// or a missing network is not: retrying those with the session would turn normal failures
+		// into account traffic.
+		var needsSession = anonymousReason is "login_wall" or "http_401" or "http_403" or "http_404" or "no_media";
+		var trySession = sessionAvailable &&
+			(needsSession || (anonymous is not null && !anonymous.FullResolved));
+
+		if (trySession)
+		{
+			var (sessionPost, sessionReason) = await ResolveWithSessionAsync(shortcode, cancellationToken)
 				.ConfigureAwait(false);
+			if (sessionPost is not null)
+			{
+				return (sessionPost, string.Empty, false, true);
+			}
+
+			if (anonymous is null && sessionReason is "paused" or "session_blocked")
+			{
+				return (null, sessionReason, needsSession, false);
+			}
+		}
+
+		if (!summaryOnly && allowSession && _saveFree is not null &&
+			(anonymous is null || !anonymous.FullResolved))
+		{
+			IReadOnlyList<ResolvedMedia> fallback = Array.Empty<ResolvedMedia>();
+			try
+			{
+				fallback = await _saveFree.FetchAsync(shortcode, cancellationToken).ConfigureAwait(false);
+			}
+			catch (OperationCanceledException)
+			{
+				throw;
+			}
+			catch (Exception ex)
+			{
+				_logger.LogInformation(ex, "save-free failed for {Shortcode}", shortcode);
+			}
 
 			if (fallback.Count > 0)
 			{
-				// Open Graph supplies only a preview image, not a trustworthy full-size
-				// slide. Merge Save-Free with Instagram media only when the latter is real
-				// Direct media; otherwise its cropped API preview would win the merge.
-				var directPictures = direct is not null &&
-					string.Equals(direct.SourceKind, "direct", StringComparison.Ordinal)
-					? direct.Pictures
+				var directPictures = anonymous is not null &&
+					string.Equals(anonymous.SourceKind, "direct", StringComparison.Ordinal)
+					? anonymous.Pictures
 					: null;
 				var pictures = MergeSlides(directPictures, fallback);
 				var hasDirect = pictures.Any(picture => string.Equals(picture.Origin, "direct", StringComparison.Ordinal));
 				var hasApi = pictures.Any(picture => string.Equals(picture.Origin, "api", StringComparison.Ordinal));
-				// Keep the established authenticated verdict; anonymous posts use the
-				// provenance of the slides actually returned, not the discarded OG preview.
-				var sourceKind = authed
-					? (direct is null ? "api" : "mixed")
-					: (hasDirect && hasApi ? "mixed" : hasDirect ? "direct" : "api");
-
-				return (WithPictures(direct, shortcode, pictures, sourceKind), string.Empty);
+				var sourceKind = hasDirect && hasApi ? "mixed" : hasDirect ? "direct" : "api";
+				return (
+					WithPictures(anonymous, shortcode, pictures, sourceKind),
+					string.Empty,
+					false,
+					false);
 			}
 		}
 
-		// If the page only supplied a preview, prefer media-info when available; if that
-		// also fails, let the preview through as a temporary last-resort media result.
-		if (direct is not null && !string.Equals(direct.SourceKind, "direct", StringComparison.Ordinal))
+		if (anonymous is not null)
 		{
-			if (mediaInfoPost is null && !authed)
-			{
-				var (info, infoReason) = await FetchMediaInfoAsync(shortcode, cancellationToken).ConfigureAwait(false);
-				mediaInfoPost = info;
-				mediaInfoFailureReason = infoReason;
-			}
-
-			if (mediaInfoPost is not null)
-			{
-				return (WithShortcodeTimestamp(mediaInfoPost, shortcode), string.Empty);
-			}
+			return (anonymous, string.Empty, needsSession, false);
 		}
 
-		if (direct is not null)
-		{
-			return (direct, string.Empty);
-		}
-
-		// 5. Last resort: the JSON media endpoint, which sometimes answers when both HTML
-		//    paths were refused. Summary mode uses this too, so anonymous cards can receive
-		//    a source verdict without requiring the user to open each post first.
-		if (mediaInfoPost is null && !authed)
-		{
-			var (info, infoReason) = await FetchMediaInfoAsync(shortcode, cancellationToken).ConfigureAwait(false);
-			mediaInfoPost = info;
-			mediaInfoFailureReason = infoReason;
-		}
-
-		if (mediaInfoPost is not null)
-		{
-			return (WithShortcodeTimestamp(mediaInfoPost, shortcode), string.Empty);
-		}
-
-		return (null, reason.Length > 0 ? reason : mediaInfoFailureReason.Length > 0 ? mediaInfoFailureReason : "no_media");
+		return (null, anonymousReason, needsSession, false);
 	}
 
 	/// <summary>
@@ -706,7 +837,7 @@ public sealed class InstagramResolver
 
 		if (summaryOnly)
 		{
-			return post.CoverUrl.Length == 0 || !string.Equals(post.SourceKind, "direct", StringComparison.Ordinal);
+			return post.CoverUrl.Length == 0;
 		}
 
 		// Open Graph only carries the first slide, so a carousel resolved that way is
@@ -816,6 +947,7 @@ public sealed class InstagramResolver
 	async Task<(string? Html, string Reason)> FetchHtmlAsync(
 		string url,
 		string? userAgent,
+		InstagramRequestKind kind,
 		CancellationToken cancellationToken)
 	{
 		using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
@@ -835,8 +967,12 @@ public sealed class InstagramResolver
 		{
 			using var request = _http.CreatePageGet(uri, userAgent);
 
-			using var response = await _http.Client
-				.SendAsync(request, HttpCompletionOption.ResponseContentRead, timeout.Token)
+			using var response = await _http.SendAsync(
+					request,
+					kind,
+					InstagramLane.Metadata,
+					HttpCompletionOption.ResponseContentRead,
+					timeout.Token)
 				.ConfigureAwait(false);
 
 			// Instagram answers blocked / logged-out scrapes with a redirect to the login
@@ -849,24 +985,38 @@ public sealed class InstagramResolver
 				return (null, "login_wall");
 			}
 
+			var body = await response.Content.ReadAsStringAsync(timeout.Token).ConfigureAwait(false);
+			_gate.InspectBody(kind, body);
+
+			if (_gate.IsPaused)
+			{
+				return (null, "paused");
+			}
+
+			if (kind == InstagramRequestKind.Session && _gate.IsSessionBlocked)
+			{
+				return (null, "session_blocked");
+			}
+
 			if (!response.IsSuccessStatusCode)
 			{
-				if (response.StatusCode == HttpStatusCode.TooManyRequests)
-				{
-					LogRateLimitOnce(response, "page-fetch");
-				}
-				else if (response.StatusCode != HttpStatusCode.NotFound)
+				var status = (int)response.StatusCode;
+				if (status != 404)
 				{
 					_logger.LogDebug(
 						"Resolve fetch: upstream {Status} for {Url}",
-						(int)response.StatusCode,
+						status,
 						url);
 				}
 
-				return (null, $"http_{(int)response.StatusCode}");
+				return (null, $"http_{status}");
 			}
 
-			return (await response.Content.ReadAsStringAsync(timeout.Token).ConfigureAwait(false), string.Empty);
+			return (body, string.Empty);
+		}
+		catch (InstagramPausedException ex)
+		{
+			return (null, ex.Code);
 		}
 		catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
 		{

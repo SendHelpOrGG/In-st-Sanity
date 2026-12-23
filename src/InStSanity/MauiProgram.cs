@@ -88,6 +88,8 @@ public static class MauiProgram
 		// The ported UI is the original web app served by an in-process loopback host.
 		// It talks to that host exactly as it talked to its own local backend, so its
 		// /api/* calls never leave the machine.
+		builder.Services.AddSingleton<InstagramGate>();
+		builder.Services.AddSingleton<ResolvedPostStore>();
 		builder.Services.AddSingleton<InstagramHttp>();
 		builder.Services.AddSingleton<SaveFreeClient>();
 		builder.Services.AddSingleton<InstagramResolver>();
@@ -140,6 +142,8 @@ public static class MauiProgram
 		builder.Services.AddSingleton<IApiEndpoint, ResolveBatchEndpoint>();
 		builder.Services.AddSingleton<IApiEndpoint, ResolveOwnersEndpoint>();
 		builder.Services.AddSingleton<IApiEndpoint, CachedPostsEndpoint>();
+		builder.Services.AddSingleton<IApiEndpoint, CachedSummariesEndpoint>();
+		builder.Services.AddSingleton<IApiEndpoint, InstagramStatusEndpoint>();
 
 		// The visible Instagram browser is hosted natively by MainPage and opened via
 		// OpenInstagramBrowserEndpoint. The Browser page drives it through

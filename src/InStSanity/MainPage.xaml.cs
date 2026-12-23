@@ -63,7 +63,7 @@ public partial class MainPage : ContentPage
 		browserWindow.CommandRequested += OnInstagramBrowserCommandRequested;
 		browserWindow.RegionRequested += OnInstagramBrowserRegionRequested;
 		browserWindow.CookieSyncHandler = () => MainThread.InvokeOnMainThreadAsync<bool>(SyncInstagramCookiesAsync);
-		browserWindow.SessionRefreshHandler = () => MainThread.InvokeOnMainThreadAsync<bool>(RefreshInstagramAccountAsync);
+		browserWindow.SessionRefreshHandler = () => MainThread.InvokeOnMainThreadAsync<bool>(RefreshInstagramAccountSafeAsync);
 		browserWindow.LogoutHandler = () => MainThread.InvokeOnMainThreadAsync<bool>(LogoutInstagramAsync);
 		browserMediaQueue.StateChanged += OnBrowserMediaQueueStateChanged;
 		browserMediaQueue.ItemCompleted += OnBrowserQueueItemCompleted;
@@ -444,14 +444,15 @@ public partial class MainPage : ContentPage
 
 				// Instagram navigates like a single-page app, so opening your profile
 				// never raises Navigated; re-probe right away to pick the name up.
-				_ = RefreshInstagramAccountAsync();
+				_ = RefreshInstagramAccountSafeAsync();
 			}
 
 			ticks++;
-			if (ticks % 20 == 0)
+			if (ticks % 300 == 0)
 			{
 				// Keep the identity fresh without needing a navigation to trigger it.
-				_ = RefreshInstagramAccountAsync();
+				// Five minutes, not twenty seconds: a slow background probe is enough.
+				_ = RefreshInstagramAccountSafeAsync();
 			}
 		}
 	}
@@ -504,7 +505,7 @@ public partial class MainPage : ContentPage
 		}
 
 		UpdateBrowserState();
-		_ = RefreshInstagramAccountAsync();
+		_ = RefreshInstagramAccountSafeAsync();
 		_ = SyncBrowserQueueToPageAsync(refreshTheme: true);
 	}
 
@@ -909,6 +910,19 @@ public partial class MainPage : ContentPage
 			? value.GetString()
 			: null;
 
+	/// <summary>Background refresh wrapper: an Instagram stop or a closing page must never throw out of a fire-and-forget task.</summary>
+	async Task<bool> RefreshInstagramAccountSafeAsync()
+	{
+		try
+		{
+			return await RefreshInstagramAccountAsync();
+		}
+		catch
+		{
+			return false;
+		}
+	}
+
 	async Task<bool> RefreshInstagramAccountAsync()
 	{
 #if WINDOWS
@@ -947,18 +961,10 @@ public partial class MainPage : ContentPage
 				_instagramHttp.ClearInstagramCookies();
 			}
 
-			if (cookiesSynced && (username.Length == 0 || profilePicUrl.Length == 0))
-			{
-				// The page probe can miss the identity as Instagram's markup and its
-				// script guards move; the account API over the synced session is reliable.
-				var identity = await _instagramHttp.FetchCurrentAccountAsync();
-				if (identity is not null)
-				{
-					username = username.Length == 0 ? identity.Username : username;
-					fullName = fullName.Length == 0 ? identity.FullName : fullName;
-					profilePicUrl = profilePicUrl.Length == 0 ? identity.ProfilePicUrl : profilePicUrl;
-				}
-			}
+			// The account identity comes only from the Instagram page itself (DOM or the
+			// page's own same-origin request). The app never calls Instagram's private
+			// account API with the copied session cookies: that mixes one browser session
+			// with a second client and is a known unusual-activity signal.
 
 			if (fullName.Length == 0)
 			{

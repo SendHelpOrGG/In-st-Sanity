@@ -1,22 +1,22 @@
 using System.Net;
-using System.Text.Json;
 
 namespace InStSanity.Services.Instagram;
 
 /// <summary>
-/// The single HTTP client used to talk to Instagram from C#.
+/// The single owner of every HTTP connection the app makes to Instagram.
 /// </summary>
 /// <remarks>
 /// <para>
-/// This replaces the browser-side scraping the original app had to do: because the requests
-/// originate in the desktop process there is no CORS restriction, so no third-party proxy
-/// (microlink.io, r.jina.ai, wsrv.nl) is involved — see the decision recorded in
-/// <c>docs/hybrid-port-plan.md</c>.
+/// There are three cookie-free/two-cookie designs here. <see cref="PublicClient"/> holds no
+/// cookies: it carries every anonymous lookup, third-party call and CDN download, so nothing
+/// about the signed-in account leaves the machine for normal work. <see cref="SessionClient"/>
+/// reads the browser session copied out of the embedded Instagram login and is used only for a
+/// post that the anonymous path could not see (follower-only or age-restricted) when the user
+/// opens, downloads or retries it.
 /// </para>
 /// <para>
-/// The <see cref="CookieContainer"/> is shared by design: a later phase copies the session
-/// cookies out of the embedded Instagram login and into this container, after which every
-/// request sees the logged-in view without any of that leaking into the web layer.
+/// Every send goes through <see cref="InstagramGate"/>, which queues the request, adds the
+/// random gap and applies the stop switch when Instagram warns the app.
 /// </para>
 /// </remarks>
 public sealed class InstagramHttp
@@ -41,11 +41,25 @@ public sealed class InstagramHttp
 
 	public const string InstagramOrigin = "https://www.instagram.com/";
 
-	public InstagramHttp()
+	public static readonly TimeSpan DefaultTimeout = TimeSpan.FromSeconds(30);
+
+	readonly InstagramGate _gate;
+	readonly HttpClient _manualRedirectsClient;
+
+	public InstagramHttp(InstagramGate gate)
 	{
+		_gate = gate;
 		Cookies = new CookieContainer();
 
-		var handler = new HttpClientHandler
+		var publicHandler = new HttpClientHandler
+		{
+			AutomaticDecompression = DecompressionMethods.All,
+			UseCookies = false,
+			AllowAutoRedirect = true,
+			MaxAutomaticRedirections = 8,
+		};
+
+		var sessionHandler = new HttpClientHandler
 		{
 			AutomaticDecompression = DecompressionMethods.All,
 			UseCookies = true,
@@ -54,18 +68,74 @@ public sealed class InstagramHttp
 			MaxAutomaticRedirections = 8,
 		};
 
-		Client = new HttpClient(handler)
+		var manualRedirectHandler = new HttpClientHandler
 		{
-			Timeout = TimeSpan.FromSeconds(30),
+			AutomaticDecompression = DecompressionMethods.All,
+			UseCookies = false,
+			AllowAutoRedirect = false,
 		};
 
-		Client.DefaultRequestHeaders.UserAgent.ParseAdd(UserAgent);
-		Client.DefaultRequestHeaders.AcceptLanguage.ParseAdd("en-US,en;q=0.9");
+		PublicClient = new HttpClient(publicHandler)
+		{
+			Timeout = DefaultTimeout,
+		};
+
+		SessionClient = new HttpClient(sessionHandler)
+		{
+			Timeout = DefaultTimeout,
+		};
+
+		_manualRedirectsClient = new HttpClient(manualRedirectHandler)
+		{
+			Timeout = DefaultTimeout,
+		};
+
+		foreach (var client in new[] { PublicClient, SessionClient, _manualRedirectsClient })
+		{
+			client.DefaultRequestHeaders.UserAgent.ParseAdd(UserAgent);
+			client.DefaultRequestHeaders.AcceptLanguage.ParseAdd("en-US,en;q=0.9");
+		}
 	}
 
-	public HttpClient Client { get; }
+	/// <summary>Cookie-free client for anonymous lookups, third-party calls and CDN downloads.</summary>
+	public HttpClient PublicClient { get; }
+
+	/// <summary>Client that carries the browser session. Only restricted posts use it.</summary>
+	public HttpClient SessionClient { get; }
 
 	public CookieContainer Cookies { get; }
+
+	/// <summary>
+	/// Sends one request through <see cref="InstagramGate"/>: waits for the lane slot and pacing
+	/// gap, picks the client for <paramref name="kind"/>, and reads the response for warning
+	/// signals. With <paramref name="manualRedirects"/> a cookie-free client that leaves
+	/// redirects to the caller is used (the browser download queue checks each hop).
+	/// </summary>
+	public async Task<HttpResponseMessage> SendAsync(
+		HttpRequestMessage request,
+		InstagramRequestKind kind,
+		InstagramLane lane,
+		HttpCompletionOption completionOption,
+		CancellationToken cancellationToken,
+		bool manualRedirects = false)
+	{
+		using var lease = await _gate.EnterAsync(lane, kind, cancellationToken).ConfigureAwait(false);
+		var client = manualRedirects
+			? _manualRedirectsClient
+			: kind == InstagramRequestKind.Session ? SessionClient : PublicClient;
+		HttpResponseMessage response;
+		try
+		{
+			response = await client.SendAsync(request, completionOption, cancellationToken).ConfigureAwait(false);
+		}
+		catch (HttpRequestException)
+		{
+			throw;
+		}
+
+		_gate.Observe(kind, lane, response);
+		return response;
+	}
 
 	/// <summary>
 	/// Avoids feeding obvious HTML error/login pages to System.Text.Json. Instagram
@@ -207,90 +277,4 @@ public sealed class InstagramHttp
 			}
 		}
 	}
-
-	/// <summary>
-	/// Reads the signed-in account through Instagram's own account API using the session
-	/// cookies copied out of the in-app browser — the same authenticated channel the media
-	/// resolver uses, so identity does not depend on Instagram's DOM or on page-script quirks.
-	/// </summary>
-	public async Task<InstagramIdentity?> FetchCurrentAccountAsync(CancellationToken cancellationToken = default)
-	{
-		var csrf = Cookies.GetCookies(new Uri(InstagramOrigin))["csrftoken"]?.Value;
-		var urls = new List<string>
-		{
-			"https://i.instagram.com/api/v1/accounts/current_user/?edit=true",
-			"https://www.instagram.com/api/v1/accounts/current_user/?edit=true",
-		};
-
-		// The session cookie carries the account id; the user info endpoint answers
-		// with the same "user" object and needs no page, markup or navigation at all.
-		var dsUserId = Cookies.GetCookies(new Uri(InstagramOrigin))["ds_user_id"]?.Value
-			?? Cookies.GetCookies(new Uri("https://i.instagram.com/"))["ds_user_id"]?.Value;
-		if (!string.IsNullOrEmpty(dsUserId) && dsUserId.Length <= 20 && dsUserId.All(char.IsDigit))
-		{
-			urls.Add($"https://i.instagram.com/api/v1/users/{dsUserId}/info/");
-			urls.Add($"https://www.instagram.com/api/v1/users/{dsUserId}/info/");
-		}
-
-		foreach (var url in urls)
-		{
-			try
-			{
-				using var request = new HttpRequestMessage(HttpMethod.Get, url);
-				request.Headers.TryAddWithoutValidation("X-IG-App-ID", "936619743392459");
-				request.Headers.TryAddWithoutValidation("Accept", "*/*");
-				if (!string.IsNullOrEmpty(csrf))
-				{
-					request.Headers.TryAddWithoutValidation("X-CSRFToken", csrf);
-				}
-
-				request.Headers.Referrer = new Uri(InstagramOrigin);
-
-				using var response = await Client
-					.SendAsync(request, HttpCompletionOption.ResponseContentRead, cancellationToken)
-					.ConfigureAwait(false);
-				if (!response.IsSuccessStatusCode)
-				{
-					continue;
-				}
-
-				var body = await response.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false);
-				if (!HasJsonValuePrefix(body))
-				{
-					continue;
-				}
-
-				using var document = JsonDocument.Parse(body);
-				if (document.RootElement.ValueKind != JsonValueKind.Object ||
-					!document.RootElement.TryGetProperty("user", out var user) ||
-					user.ValueKind != JsonValueKind.Object)
-				{
-					continue;
-				}
-
-				var username = user.TryGetProperty("username", out var u) ? u.GetString() ?? string.Empty : string.Empty;
-				if (username.Length == 0)
-				{
-					continue;
-				}
-
-				var fullName = user.TryGetProperty("full_name", out var n) ? n.GetString() ?? string.Empty : string.Empty;
-				var profilePicUrl = user.TryGetProperty("profile_pic_url", out var p) ? p.GetString() ?? string.Empty : string.Empty;
-				return new InstagramIdentity(username, fullName.Length == 0 ? username : fullName, profilePicUrl);
-			}
-			catch (OperationCanceledException)
-			{
-				throw;
-			}
-			catch
-			{
-				// try the next host
-			}
-		}
-
-		return null;
-	}
 }
-
-/// <summary>Who the signed-in account is, as Instagram's own account API reports it.</summary>
-public sealed record InstagramIdentity(string Username, string FullName, string ProfilePicUrl);

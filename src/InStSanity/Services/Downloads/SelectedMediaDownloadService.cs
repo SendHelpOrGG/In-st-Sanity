@@ -43,7 +43,8 @@ public sealed class SelectedMediaDownloadService : IDisposable
 	public const int MaxItemsPerRequest = 50;
 	const int MaxMediaBytes = 50 * 1024 * 1024;
 	const long MaxVideoBytes = 1024L * 1024 * 1024;
-	const int Parallelism = 4;
+	// Lowered from 4: CDN downloads share the gate's media lane (two at a time, short random gap).
+	const int Parallelism = 2;
 
 	static readonly HashSet<string> SafePhotoExtensions = new(StringComparer.OrdinalIgnoreCase)
 	{
@@ -72,7 +73,6 @@ public sealed class SelectedMediaDownloadService : IDisposable
 	readonly InstagramHttp _http;
 	readonly MediaCache _cache;
 	readonly ILogger<SelectedMediaDownloadService> _logger;
-	readonly HttpClient _browserMediaClient;
 
 	public SelectedMediaDownloadService(
 		InstagramHttp http,
@@ -82,19 +82,11 @@ public sealed class SelectedMediaDownloadService : IDisposable
 		_http = http;
 		_cache = cache;
 		_logger = logger;
-		var browserHandler = new HttpClientHandler
-		{
-			AutomaticDecompression = DecompressionMethods.All,
-			UseCookies = true,
-			CookieContainer = http.Cookies,
-			AllowAutoRedirect = false,
-		};
-		_browserMediaClient = new HttpClient(browserHandler) { Timeout = http.Client.Timeout };
-		_browserMediaClient.DefaultRequestHeaders.UserAgent.ParseAdd(InstagramHttp.UserAgent);
-		_browserMediaClient.DefaultRequestHeaders.AcceptLanguage.ParseAdd("en-US,en;q=0.9");
 	}
 
-	public void Dispose() => _browserMediaClient.Dispose();
+	public void Dispose()
+	{
+	}
 
 
     public string PrepareFolder(string? requestedFolder)
@@ -363,18 +355,44 @@ public sealed class SelectedMediaDownloadService : IDisposable
 		if (!requireHttps)
 		{
 			using var request = _http.CreateMediaGet(initialUri, isVideo: isVideo);
-			return await _http.Client
-				.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, cancellationToken)
-				.ConfigureAwait(false);
+			try
+			{
+				// Cookie-free CDN download on the shared media lane (paced, never the session).
+				return await _http.SendAsync(
+					request,
+					InstagramRequestKind.Anonymous,
+					InstagramLane.Media,
+					HttpCompletionOption.ResponseHeadersRead,
+					cancellationToken)
+					.ConfigureAwait(false);
+			}
+			catch (InstagramPausedException)
+			{
+				throw new DownloadFailureException("instagram_paused");
+			}
 		}
 
 		var currentUri = initialUri;
 		for (var redirects = 0; ; redirects++)
 		{
 			using var request = _http.CreateMediaGet(currentUri, isVideo: isVideo);
-			var response = await _browserMediaClient
-				.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, cancellationToken)
-				.ConfigureAwait(false);
+			HttpResponseMessage response;
+			try
+			{
+				// Manual redirects on the cookie-free client, still on the shared media lane.
+				response = await _http.SendAsync(
+					request,
+					InstagramRequestKind.Anonymous,
+					InstagramLane.Media,
+					HttpCompletionOption.ResponseHeadersRead,
+					cancellationToken,
+					manualRedirects: true)
+					.ConfigureAwait(false);
+			}
+			catch (InstagramPausedException)
+			{
+				throw new DownloadFailureException("instagram_paused");
+			}
 			if (!IsRedirectStatus(response.StatusCode)) return response;
 
 			using (response)

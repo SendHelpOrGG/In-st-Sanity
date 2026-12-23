@@ -67,10 +67,19 @@ public sealed class ResolvePostEndpoint : IApiEndpoint
 		}
 
 		var summary = string.Equals(request.QueryValue("summary"), "1", StringComparison.Ordinal);
-		await _browserWindow.EnsureSessionCookiesAsync().ConfigureAwait(false);
+
+		// The browser session is used only for a post the user opened, downloaded or retried.
+		// A summary retry from a card's Retry button asks for it explicitly with session=1;
+		// automatic and background lookups stay anonymous.
+		var allowSession = !summary || string.Equals(request.QueryValue("session"), "1", StringComparison.Ordinal);
+		if (allowSession)
+		{
+			await _browserWindow.EnsureSessionCookiesAsync().ConfigureAwait(false);
+		}
+
 		var post = summary
-			? await _resolver.ResolveSummaryAsync(url, cancellationToken).ConfigureAwait(false)
-			: await _resolver.ResolveAsync(url, cancellationToken).ConfigureAwait(false);
+			? await _resolver.ResolveSummaryAsync(url, allowSession, cancellationToken).ConfigureAwait(false)
+			: await _resolver.ResolveAsync(url, allowSession, cancellationToken).ConfigureAwait(false);
 
 		if (post is null)
 		{
@@ -92,10 +101,8 @@ public sealed class ResolvePostEndpoint : IApiEndpoint
 /// posts, and the one whose failure used to print "server unreachable".
 /// </summary>
 /// <remarks>
-/// The response is bounded by <see cref="Deadline"/>, because the grid abandons the
-/// request after 16 s: whatever has not resolved by then is answered as missing and the
-/// next pass picks it up from the cache. A batch that outlives its caller looks exactly
-/// like a dead backend to the UI, which is the one thing this must never do.
+/// Anonymous only: a page/batch lookup never carries the browser session. The response is
+/// bounded by <see cref="Deadline"/> so a slow post never outlives its caller.
 /// </remarks>
 public sealed class ResolveBatchEndpoint : IApiEndpoint
 {
@@ -108,12 +115,10 @@ public sealed class ResolveBatchEndpoint : IApiEndpoint
 	static readonly TimeSpan Deadline = TimeSpan.FromSeconds(9);
 
 	readonly InstagramResolver _resolver;
-	readonly Services.Browser.InstagramBrowserWindowService _browserWindow;
 
-	public ResolveBatchEndpoint(InstagramResolver resolver, Services.Browser.InstagramBrowserWindowService browserWindow)
+	public ResolveBatchEndpoint(InstagramResolver resolver)
 	{
 		_resolver = resolver;
-		_browserWindow = browserWindow;
 	}
 
 	public string Route => "/api/resolve-batch";
@@ -143,8 +148,6 @@ public sealed class ResolveBatchEndpoint : IApiEndpoint
 		{
 			return EmptyBatch();
 		}
-
-		await _browserWindow.EnsureSessionCookiesAsync().ConfigureAwait(false);
 
 		using var gate = new SemaphoreSlim(Parallelism);
 		using var deadline = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
@@ -180,10 +183,11 @@ public sealed class ResolveBatchEndpoint : IApiEndpoint
 		var results = await Task.WhenAll(urls.Select(ResolveOneAsync)).ConfigureAwait(false);
 		var resolved = results.Where(post => post is { Ok: true }).Select(post => post!).ToArray();
 
+		// Keys are lower-case because the web layer looks them up with a lower-cased shortcode.
 		var byShortcode = new Dictionary<string, object>(StringComparer.OrdinalIgnoreCase);
 		foreach (var post in resolved)
 		{
-			byShortcode[post.Shortcode] = post;
+			byShortcode[post.Shortcode.ToLowerInvariant()] = post;
 		}
 
 		// Tell the grid why a post is missing, so its card can say "restricted" instead
@@ -196,7 +200,7 @@ public sealed class ResolveBatchEndpoint : IApiEndpoint
 				continue;
 			}
 
-			byShortcode[shortcode] = new
+			byShortcode[shortcode.ToLowerInvariant()] = new
 			{
 				ok = false,
 				shortcode,
@@ -224,7 +228,9 @@ public sealed class ResolveOwnersEndpoint : IApiEndpoint
 	const int MaxUrls = 24;
 	const int Parallelism = 6;
 
-	static readonly TimeSpan Deadline = TimeSpan.FromSeconds(9);
+	// The shared queue paces one metadata request every 1.2–2.8 s, so this deadline is sized
+	// for a small chunk (the web layer sends 4 at a time) instead of a full page.
+	static readonly TimeSpan Deadline = TimeSpan.FromSeconds(20);
 
 	readonly InstagramResolver _resolver;
 
@@ -301,7 +307,7 @@ public sealed class ResolveOwnersEndpoint : IApiEndpoint
 				continue;
 			}
 
-			byShortcode[post.Shortcode] = new
+			byShortcode[post.Shortcode.ToLowerInvariant()] = new
 			{
 				ok = true,
 				shortcode = post.Shortcode,
@@ -316,8 +322,8 @@ public sealed class ResolveOwnersEndpoint : IApiEndpoint
 }
 
 /// <summary>
-/// <c>GET /api/cached-posts</c> — everything resolved in this run, so a fresh page does
-/// not re-download what the app already knows.
+/// <c>GET /api/cached-posts</c> — everything resolved in this run or saved on disk, so a
+/// fresh page does not re-download what the app already knows. Never contacts Instagram.
 /// </summary>
 public sealed class CachedPostsEndpoint : IApiEndpoint
 {
@@ -327,22 +333,97 @@ public sealed class CachedPostsEndpoint : IApiEndpoint
 
 	public string Route => "/api/cached-posts";
 
-	public Task<HttpResponseInfo> HandleAsync(HttpRequestInfo request, CancellationToken cancellationToken)
+	public async Task<HttpResponseInfo> HandleAsync(HttpRequestInfo request, CancellationToken cancellationToken)
 	{
 		var byShortcode = new Dictionary<string, object>(StringComparer.OrdinalIgnoreCase);
-		foreach (var pair in _resolver.CachedPosts())
+		foreach (var pair in await _resolver.CachedPostsAsync(cancellationToken).ConfigureAwait(false))
 		{
-			byShortcode[pair.Key] = ResolveJson.Summarize(pair.Value);
+			byShortcode[pair.Key.ToLowerInvariant()] = ResolveJson.Summarize(pair.Value);
 		}
 
-		var response = HttpResponseInfo.Json(new
+		return HttpResponseInfo.Json(new
 		{
 			ok = true,
 			fileName = string.Empty,
 			entries = Array.Empty<object>(),
 			resolvedByShortcode = byShortcode,
 		});
+	}
+}
 
-		return Task.FromResult(response);
+/// <summary>
+/// <c>GET /api/cached-summaries?urls=a,b,c</c> — what the app already knows about these posts,
+/// from memory or the JSON files on disk. It never contacts Instagram, so showing a page
+/// applies cached cards at once and creates no traffic.
+/// </summary>
+public sealed class CachedSummariesEndpoint : IApiEndpoint
+{
+	const int MaxUrls = 40;
+
+	readonly InstagramResolver _resolver;
+
+	public CachedSummariesEndpoint(InstagramResolver resolver) => _resolver = resolver;
+
+	public string Route => "/api/cached-summaries";
+
+	public async Task<HttpResponseInfo> HandleAsync(HttpRequestInfo request, CancellationToken cancellationToken)
+	{
+		if (request.Method is not ("GET" or "HEAD"))
+		{
+			return HttpResponseInfo.Error("method_not_allowed", 405);
+		}
+
+		var raw = request.QueryValue("urls");
+		var urls = string.IsNullOrWhiteSpace(raw)
+			? Array.Empty<string>()
+			: raw.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+				.Where(url => url.Contains("instagram.", StringComparison.OrdinalIgnoreCase))
+				.Take(MaxUrls)
+				.ToArray();
+
+		var byShortcode = new Dictionary<string, object>(StringComparer.OrdinalIgnoreCase);
+		foreach (var url in urls)
+		{
+			var post = await _resolver.GetCachedAsync(url, cancellationToken).ConfigureAwait(false);
+			if (post is { Ok: true })
+			{
+				byShortcode[post.Shortcode.ToLowerInvariant()] = ResolveJson.Summarize(post);
+			}
+		}
+
+		return HttpResponseInfo.Json(new { ok = true, byShortcode });
+	}
+}
+
+/// <summary>
+/// <c>GET /api/instagram-status</c> — the warning banner's data: whether requests are paused,
+/// whether the browser session path is stopped, and the countdown. <c>POST</c> resumes the
+/// session path after the user checked the account in the Browser tab.
+/// </summary>
+public sealed class InstagramStatusEndpoint : IApiEndpoint
+{
+	readonly InstagramGate _gate;
+	readonly InstagramHttp _http;
+
+	public InstagramStatusEndpoint(InstagramGate gate, InstagramHttp http)
+	{
+		_gate = gate;
+		_http = http;
+	}
+
+	public string Route => "/api/instagram-status";
+
+	public Task<HttpResponseInfo> HandleAsync(HttpRequestInfo request, CancellationToken cancellationToken)
+	{
+		if (request.Method == "POST")
+		{
+			_gate.ResumeSession();
+		}
+		else if (request.Method is not ("GET" or "HEAD"))
+		{
+			return Task.FromResult(HttpResponseInfo.Error("method_not_allowed", 405));
+		}
+
+		return Task.FromResult(HttpResponseInfo.Json(_gate.GetStatus(_http.HasInstagramSession)));
 	}
 }

@@ -331,6 +331,8 @@ public sealed class LoopbackHost : IAsyncDisposable
 						failed = _resolver.Failed,
 						cached = _resolver.CachedPosts().Count,
 						lastFailure = _resolver.LastFailure,
+						diskCache = _resolver.DiskCacheCount,
+						guard = _resolver.GuardStatus,
 					},
 			});
 		}
