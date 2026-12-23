@@ -83,6 +83,9 @@ public sealed class ResolvedPost
 	/// <summary><c>direct</c> when the media came out of the page's own JSON, <c>api</c> for og-only.</summary>
 	public string SourceKind { get; init; } = string.Empty;
 
+	/// <summary>True when the browser session loaded this post because the anonymous lookup could not see it.</summary>
+	public bool SessionResolved { get; set; }
+
 	public IReadOnlyList<ResolvedMedia> Pictures { get; init; } = Array.Empty<ResolvedMedia>();
 }
 
@@ -237,6 +240,7 @@ public sealed class InstagramResolver
 		{
 			if (pair.Value.Post is { Ok: true } post && pair.Value.Expires > now)
 			{
+				post.SessionResolved = pair.Value.SessionResolved;
 				result[pair.Key] = post;
 			}
 		}
@@ -253,6 +257,7 @@ public sealed class InstagramResolver
 		{
 			if (pair.Value.Post is { Ok: true } post && pair.Value.Expires > now)
 			{
+				post.SessionResolved = pair.Value.SessionResolved;
 				result[pair.Key] = post;
 			}
 		}
@@ -261,6 +266,7 @@ public sealed class InstagramResolver
 		{
 			if (entry.Post is { Ok: true } post && entry.ExpiresAt > now && post.Shortcode.Length > 0)
 			{
+				post.SessionResolved = entry.SessionResolved;
 				result[post.Shortcode] = post;
 			}
 		}
@@ -338,7 +344,13 @@ public sealed class InstagramResolver
 		var now = DateTimeOffset.UtcNow;
 		if (_cache.TryGetValue(shortcode, out var cached) && cached.Expires > now)
 		{
-			return cached.Post is { Ok: true } hit ? hit : null;
+			if (cached.Post is { Ok: true } hit)
+			{
+				hit.SessionResolved = cached.SessionResolved;
+				return hit;
+			}
+
+			return null;
 		}
 
 		var stored = await _store.ReadAsync(shortcode, cancellationToken).ConfigureAwait(false);
@@ -354,7 +366,13 @@ public sealed class InstagramResolver
 			stored.NeedsSession,
 			stored.SessionResolved);
 
-		return stored.ExpiresAt > now && stored.Post is { Ok: true } post ? post : null;
+		if (stored.ExpiresAt > now && stored.Post is { Ok: true } post)
+		{
+			post.SessionResolved = stored.SessionResolved;
+			return post;
+		}
+
+		return null;
 	}
 
 	async Task<ResolvedPost?> ResolveAsync(
@@ -404,6 +422,7 @@ public sealed class InstagramResolver
 				// link as a cache miss so the card gets a fresh URL instead of a broken image.
 				if (!HasExpiredMediaUrl(cachedPost, summaryOnly))
 				{
+					cachedPost.SessionResolved = entry.SessionResolved;
 					return cachedPost;
 				}
 			}
@@ -446,11 +465,18 @@ public sealed class InstagramResolver
 			_logger.LogWarning(ex, "Resolve failed for {Shortcode}", shortcode);
 		}
 
+		if (post is { Ok: true } && usedSession)
+		{
+			// The UI shows a "Your session" label when the signed-in session loaded a post.
+			post.SessionResolved = true;
+		}
+
 		if (post is null && previousPost is not null && !IsTransientFailure(reason))
 		{
 			// Keep what was already known when a refresh fails (for example an expired link
 			// with no signed-in session). The old entry returns after a short retry delay.
 			// A pause or rate limit is passed on instead, so the UI stops and shows it.
+			previousPost.SessionResolved = entry?.SessionResolved ?? previousPost.SessionResolved;
 			Interlocked.Increment(ref _resolved);
 			_failureReasons.TryRemove(shortcode, out _);
 			var keepUntil = DateTimeOffset.UtcNow + FailureLifetime;
@@ -515,7 +541,7 @@ public sealed class InstagramResolver
 						Post = post,
 						Reason = reason,
 						NeedsSession = needsSession,
-						SessionResolved = usedSession,
+						SessionResolved = usedSession || post?.SessionResolved == true,
 					},
 					CancellationToken.None)
 				.ConfigureAwait(false);

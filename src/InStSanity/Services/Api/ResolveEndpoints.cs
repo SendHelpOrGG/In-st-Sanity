@@ -29,6 +29,7 @@ static class ResolveJson
 		summaryResolved = post.SummaryResolved,
 		fullResolved = post.FullResolved,
 		sourceKind = post.SourceKind,
+		sessionResolved = post.SessionResolved,
 	};
 }
 
