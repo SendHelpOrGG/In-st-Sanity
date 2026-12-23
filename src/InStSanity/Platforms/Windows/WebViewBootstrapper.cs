@@ -897,7 +897,15 @@ internal static class WebViewBootstrapper
 						continue;
 					}
 
-					var domain = string.IsNullOrEmpty(cookie.Domain) ? "instagram.com" : cookie.Domain;
+					// WebView2 reports a host-only cookie with its exact host (for example
+					// "www.instagram.com"). Widening it to the whole instagram.com domain keeps
+					// the session usable for the i.instagram.com API and the www pages.
+					var rawDomain = string.IsNullOrEmpty(cookie.Domain)
+						? "instagram.com"
+						: cookie.Domain.Trim().TrimStart('.').ToLowerInvariant();
+					var domain = rawDomain == "instagram.com" || rawDomain.EndsWith(".instagram.com", StringComparison.Ordinal)
+						? ".instagram.com"
+						: rawDomain;
 					var copy = new Cookie(cookie.Name, cookie.Value ?? string.Empty, cookie.Path ?? "/", domain)
 					{
 						Secure = cookie.IsSecure,

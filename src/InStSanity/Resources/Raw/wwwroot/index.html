@@ -1577,7 +1577,7 @@ body[data-theme="v15"] #dyiLinkWrap a { color:var(--t-accent2,#a8ffd1)!important
     <div class="version-history-list" id="versionHistoryList"></div>
   </section>
 </div>
-<button type="button" class="app-version-button" id="appVersionButton" onclick="showVersionHistory()" aria-label="Version 2.113; open version history">v.2.113</button>
+<button type="button" class="app-version-button" id="appVersionButton" onclick="showVersionHistory()" aria-label="Version 2.114; open version history">v.2.114</button>
 <div class="leaving-overlay" id="leavingPromptOverlay" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="leavingPromptTitle">
   <section class="leaving-dialog">
     <h2 id="leavingPromptTitle"><span class="brand-name leaving-title-brand" id="leavingPromptTitleText" data-text="Leaving already?"><span class="brand-part-sanity">Leaving already?</span></span></h2>
@@ -1946,13 +1946,14 @@ async function retryPostResolve(idx){
   coverErrorAttempted.delete(scLower);coverErrorInFlight.delete(scLower);
   if(currentPost===idx){p.loading=true;renderDetail();await resolveSinglePostVisual(p,true);scheduleSaveImportedPostsState();updateCardInDom(idx);if(currentPost===idx)renderDetail();return}
   updateCardInDom(idx);
+  let undecided='';
   /* Retry is an explicit user action on one post, so it may use the browser session
      (session=1). Put it behind the same warning banner as every other resolve. */
   for(const ep of getApiUrls(`/api/resolve-post?summary=1&session=1&url=${encodeURIComponent(p.url)}`)){
-    const data=await fetchEndpointJson(ep,25000);
+    const data=await fetchEndpointJson(ep,30000);
     if(data&&data.ok&&applyPostSummaryData(p,data)){
       p.summaryAttemptedAt=Date.now();p.resolveFailedReason='';
-      scheduleSaveImportedPostsState();updateCardInDom(idx);return;
+      scheduleSaveImportedPostsState();updateCardInDom(idx);if(typeof updateCardSrcBadge==='function')updateCardSrcBadge(idx);return;
     }
     if(data&&data.ok===false){
       p.resolveFailedReason=String(data.reason||data.error||'no_media');
@@ -1960,7 +1961,9 @@ async function retryPostResolve(idx){
       refreshInstagramStatus(true);
       updateCardInDom(idx);return;
     }
+    if(!data)undecided='timeout';
   }
+  if(undecided){p.resolveFailedReason=undecided;updateCardInDom(idx)}
 }
 function handleVideoError(el){
   if(!el)return;
@@ -8804,8 +8807,9 @@ function initializeSavedTheme(){
     setAppTheme('default',true);
   }
 }
-const APP_VERSION='2.113';
+const APP_VERSION='2.114';
 const VERSION_HISTORY=[
+  {version:'2.114',added:'Session-first Retry on a restricted card, a signed-in post-page fallback when Instagram\'s media-info JSON stays empty, and session cookies that cover the whole instagram.com domain.',removed:'The anonymous lookup before the session lookup on an explicit card Retry.',fixed:'Restricted cards that showed "No media found" and stayed empty on Retry while opening the post loaded its photos; an explicit Retry now uses the same last-resort fallback as an opened post, and a retry that gets no answer shows its reason instead of staying blank.',tone:'green'},
   {version:'2.113',added:'Safe background loading of card previews for the visible Saved Posts JSON page, one anonymous request at a time with the shared pause switch; border-only status icons in the top bar with no background or frame.',removed:'The banner box behind the top-bar status text and the filled status icons.',fixed:'Card previews missing after the local-only grid change; missing download checkmarks on posts or accounts whose name ends with an underscore or dash; stale signed cover links now refresh when an image fails, and opening a cached post skips repeat lookups.',tone:'green'},
   {version:'2.112',added:'Status banner in the top bar: a green check with "No warnings, everything\'s fine" when all is good, and an orange warning icon with the reason when Instagram pauses requests or the session stops.',removed:'The floating center banner and its Dismiss button; the status is always visible in the top bar.',fixed:'The warning banner no longer floats over the page; it sits in the empty space of the top bar.',tone:'green'},
   {version:'2.111',added:'Warning banner with a countdown, Resume session, and Dismiss, plus a Retry button and reason on Save via URL.',removed:'Save via URL resolving while typing, the Save via URL cover-error full lookup, and the background /api/resolve-batch and owner lookups from the grid.',fixed:'The browser overlay download queue now stops on an Instagram pause and shows the paused reason. Save via URL keeps its loaded or failed post when the same link is pasted again.',tone:'green'},

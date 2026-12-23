@@ -803,17 +803,25 @@ public sealed class InstagramResolver
 				: (null, "no_media");
 		}
 
-		// Keep a wall or a network reason from the HTML fetch; fall back to the JSON reason.
+		// Keep a wall or a network reason from the HTML fetch. When the HTML fetch failed
+		// without a wall, keep the JSON wall reason: a timeout or an error on the embed
+		// must not hide that the post asked for a session.
 		var reason = fetchReason is "paused" or "session_blocked" or "login_wall" or "http_404" or "bad_url"
 			? fetchReason
+			: IsWallReason(infoReason) ? infoReason
 			: fetchReason.Length > 0 ? fetchReason : infoReason;
 
 		return (null, reason);
 	}
 
+	/// <summary>Why the anonymous path cannot see a post and a signed-in session may help.</summary>
+	static bool IsWallReason(string reason) =>
+		reason is "login_wall" or "http_401" or "http_403" or "http_404" or "no_media";
+
 	/// <summary>
-	/// Session lookup: the media-info JSON with the browser session. Used only for a post the
-	/// anonymous path could not see. Any refusal stops the session path in the gate.
+	/// Session lookup: the media-info JSON with the browser session, then the logged-in post
+	/// page when the JSON stays empty. Used only for a post the anonymous path could not see.
+	/// Any refusal stops the session path in the gate.
 	/// </summary>
 	async Task<(ResolvedPost? Post, string Reason)> ResolveWithSessionAsync(
 		string shortcode,
@@ -830,12 +838,50 @@ public sealed class InstagramResolver
 			return (WithShortcodeTimestamp(info, shortcode), string.Empty);
 		}
 
-		return (null, _gate.IsSessionBlocked ? "session_blocked" : reason);
+		if (_gate.IsSessionBlocked)
+		{
+			return (null, "session_blocked");
+		}
+
+		if (IsTransientFailure(reason))
+		{
+			return (null, reason);
+		}
+
+		// Restricted posts can leave the media-info JSON empty even for a signed-in
+		// session. The logged-in post page carries the same post JSON, so read it there.
+		var (pageHtml, pageReason) = await FetchHtmlAsync(
+				$"https://www.instagram.com/p/{shortcode}/",
+				null,
+				InstagramRequestKind.Session,
+				cancellationToken)
+			.ConfigureAwait(false);
+
+		if (_gate.IsSessionBlocked)
+		{
+			return (null, "session_blocked");
+		}
+
+		if (pageHtml is not null)
+		{
+			var pagePost = ParseFromPageJson(pageHtml, shortcode) ?? ParseFromOpenGraph(pageHtml, shortcode);
+			return pagePost is not null
+				? (WithShortcodeTimestamp(pagePost, shortcode), string.Empty)
+				: (null, reason.Length > 0 ? reason : "no_media");
+		}
+
+		if (IsTransientFailure(pageReason))
+		{
+			return (null, pageReason);
+		}
+
+		return (null, reason.Length > 0 ? reason : pageReason);
 	}
 
 	/// <summary>
-	/// One resolve: anonymous first, the session only for an explicit open of a restricted post,
-	/// and save-free.net only for an explicit full open when Instagram gave nothing usable.
+	/// One resolve: anonymous first, the session only for an explicit open, retry or download
+	/// of a restricted post, and save-free.net only for an explicit request when Instagram
+	/// gave nothing usable.
 	/// </summary>
 	async Task<(ResolvedPost? Post, string Reason, bool NeedsSession, bool UsedSession)> ResolveCoreAsync(
 		string shortcode,
@@ -865,6 +911,24 @@ public sealed class InstagramResolver
 			return (cachedPost, string.Empty, true, false);
 		}
 
+		// An explicit retry of a restricted card (summary with session allowed) asks the
+		// signed-in session first: the anonymous path already failed for this card, so
+		// repeating it would only add requests and delay the answer.
+		if (summaryOnly && allowSession && sessionAvailable)
+		{
+			var (sessionPost, sessionReason) = await ResolveWithSessionAsync(shortcode, cancellationToken)
+				.ConfigureAwait(false);
+			if (sessionPost is not null)
+			{
+				return (sessionPost, string.Empty, false, true);
+			}
+
+			if (IsTransientFailure(sessionReason))
+			{
+				return (null, sessionReason, false, false);
+			}
+		}
+
 		var htmlFallback = !(allowSession && sessionAvailable && !summaryOnly);
 		var (anonymous, anonymousReason) = await ResolveAnonymousAsync(shortcode, htmlFallback, cancellationToken)
 			.ConfigureAwait(false);
@@ -877,7 +941,7 @@ public sealed class InstagramResolver
 		// A wall is the only signal that lets the session path run for a given post. A timeout
 		// or a missing network is not: retrying those with the session would turn normal failures
 		// into account traffic.
-		var needsSession = anonymousReason is "login_wall" or "http_401" or "http_403" or "http_404" or "no_media";
+		var needsSession = IsWallReason(anonymousReason);
 		var trySession = sessionAvailable &&
 			(needsSession || (anonymous is not null && !anonymous.FullResolved));
 
@@ -890,14 +954,18 @@ public sealed class InstagramResolver
 				return (sessionPost, string.Empty, false, true);
 			}
 
-			if (anonymous is null && sessionReason is "paused" or "session_blocked")
+			if (anonymous is null && IsTransientFailure(sessionReason))
 			{
 				return (null, sessionReason, needsSession, false);
 			}
 		}
 
-		if (!summaryOnly && allowSession && _saveFree is not null &&
-			(anonymous is null || !anonymous.FullResolved))
+		// save-free.net is the last resort for an explicit open or retry that Instagram
+		// refused. A card retry may use it too: the user asked for that one post, and the
+		// opened post already shows its photos through the same fallback.
+		if (allowSession && _saveFree is not null &&
+			(anonymous is null || !anonymous.FullResolved) &&
+			!IsTransientFailure(anonymousReason))
 		{
 			IReadOnlyList<ResolvedMedia> fallback = Array.Empty<ResolvedMedia>();
 			try
