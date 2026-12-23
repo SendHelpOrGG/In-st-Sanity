@@ -1197,6 +1197,29 @@ body[data-theme="v15"] #dyiLinkWrap a { color:var(--t-accent2,#a8ffd1)!important
           </div></div>
           <div class="setting-body"><label class="field-label" for="jsonFileSummary">JSON file</label><div class="input-row"><input class="text-input" id="jsonFileSummary" value="No JSON file selected" readonly><div class="file-picker-control file-picker-control--button"><button type="button" class="primary" id="jsonUploadBtn" tabindex="-1" aria-hidden="true">Choose JSON…</button><input class="native-file-picker-input" id="postJsonFile" type="file" accept=".json,application/json" aria-label="Choose a saved-posts JSON file" onchange="importPostsFromJson(event)"></div></div><div class="json-last-row" id="jsonLastRow" hidden><button class="outline" id="jsonUseLastBtn" onclick="useLastUploadedJson()" title="Load the JSON file you uploaded last time"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg><span id="jsonUseLastLabel">Use last uploaded JSON</span></button><span class="json-last-meta" id="jsonLastMeta"></span><button class="json-last-forget" id="jsonLastForgetBtn" onclick="forgetLastUploadedJson()" title="Stop remembering this file">Forget</button></div><p class="hint" id="jsonImportHint">Looks through each element's <code>label_values</code> for a label named <code>URL</code>, copies its <code>value</code>, and creates a Library cell for every post.</p></div>
         </div>
+        <div class="settings-card collapsed">
+          <div class="settings-card-head" role="button" tabindex="0" aria-expanded="false" onclick="toggleUiSettingsPanel(this.closest('.settings-card'))" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();toggleUiSettingsPanel(this.closest('.settings-card'))}">
+            <div class="settings-card-head-inner">
+            <div class="settings-card-head-text">
+              <h2>Silent page downloading</h2>
+              <p>Quietly load the posts on the Library page you are viewing, without clicking each post. Off by default.</p>
+            </div>
+            <span class="settings-card-chevron" aria-hidden="true">▾</span>
+          </div></div>
+          <div class="setting-body">
+            <div class="anim-group">
+              <div class="anim-group-title">Mode</div>
+              <div class="background-actions">
+                <button type="button" class="outline ui-toggle-btn active" id="silentPageOffBtn" aria-pressed="true" onclick="setSilentPageMode('off')">Off</button>
+                <button type="button" class="outline ui-toggle-btn" id="silentPageThumbsBtn" aria-pressed="false" onclick="setSilentPageMode('thumbs')">Thumbnails only</button>
+                <button type="button" class="outline ui-toggle-btn" id="silentPageFullBtn" aria-pressed="false" onclick="setSilentPageMode('full')">Thumbnails + post content</button>
+              </div>
+              <p class="hint">Thumbnails only loads the card previews for the page and stores each thumbnail in the local media cache. Thumbnails + post content also loads every photo and video link and stores all photos in the local media cache, so opening a post needs no wait. Requests run one post at a time with the shared pause switch, and full post content never uses your browser session.</p>
+              <p class="hint" id="silentPageStatus" role="status">Off. Nothing is downloaded silently.</p>
+              <p class="hint">If Instagram sends a warning, silent downloading stops at once, switches back to Off, and tells you that it stopped.</p>
+            </div>
+          </div>
+        </div>
       </div>
       <div class="settings-tab-panel" id="settings-ui" role="tabpanel">
         <div class="settings-card collapsed">
@@ -1799,6 +1822,198 @@ function getUiPref(key,fallback){return Object.prototype.hasOwnProperty.call(uiP
 function isNoDuplicatesEnabled(){return Boolean(getUiPref('noDuplicates',true))}
 function syncNoDuplicatesButton(){const button=document.getElementById('noDuplicatesBtn');if(!button)return;const enabled=isNoDuplicatesEnabled();button.textContent=`No duplicates: ${enabled?'On':'Off'}`;button.classList.toggle('active',enabled);button.setAttribute('aria-pressed',String(enabled))}
 function toggleNoDuplicates(){setUiPref('noDuplicates',!isNoDuplicatesEnabled());syncNoDuplicatesButton()}
+/* ---- Silent page downloading ------------------------------------------
+   Quietly loads the posts on the current Library page: card summaries only
+   ("thumbs"), or summaries plus full post content ("full"). All requests go
+   through the shared gate. If Instagram sends a warning, the run stops, the
+   setting switches back to Off, and the user is told that it stopped. */
+const SILENT_PAGE_MODES=['off','thumbs','full'];
+let silentPageRunToken=0;
+let silentPageRunning=false;
+let silentPageProgress={done:0,total:0};
+let silentPageStoppedReason='';
+function getSilentPageMode(){
+  const mode=String(getUiPref('silentPageDownload','off'));
+  return SILENT_PAGE_MODES.includes(mode)?mode:'off';
+}
+function silentPageModeLabel(mode){
+  return mode==='thumbs'?'Thumbnails only':mode==='full'?'Thumbnails + post content':'Off';
+}
+function silentPageStatusTextFor(mode){
+  if(mode==='off'){
+    return silentPageStoppedReason==='warning'
+      ?'Stopped: Instagram sent a warning. Silent page downloading is now Off.'
+      :'Off. Nothing is downloaded silently.';
+  }
+  if(!activeImportFileName||!posts.length)return `${silentPageModeLabel(mode)}. Load a JSON file to start.`;
+  if(silentPageRunning)return `${silentPageModeLabel(mode)}: ${silentPageProgress.done} of ${silentPageProgress.total} post${silentPageProgress.total===1?'':'s'} on this page.`;
+  if(silentPageProgress.total>0&&silentPageProgress.done>=silentPageProgress.total)return `${silentPageModeLabel(mode)}: this page is done (${silentPageProgress.total} post${silentPageProgress.total===1?'':'s'}).`;
+  return `${silentPageModeLabel(mode)}. Waiting for the page.`;
+}
+function syncSilentPageButtons(){
+  const mode=getSilentPageMode();
+  [['off','silentPageOffBtn'],['thumbs','silentPageThumbsBtn'],['full','silentPageFullBtn']].forEach(([value,id])=>{
+    const button=document.getElementById(id);
+    if(!button)return;
+    const active=mode===value;
+    button.classList.toggle('active',active);
+    button.setAttribute('aria-pressed',String(active));
+  });
+  const status=document.getElementById('silentPageStatus');
+  if(status)status.textContent=silentPageStatusTextFor(mode);
+}
+function silentPageWarningActive(){
+  const s=typeof igStatusState!=='undefined'?igStatusState:null;
+  return Boolean(s&&(s.paused||s.sessionBlocked));
+}
+function cancelSilentPageDownload(){
+  silentPageRunToken++;
+  silentPageRunning=false;
+  silentPageProgress={done:0,total:0};
+}
+function stopSilentPageDownloadForWarning(){
+  cancelSilentPageDownload();
+  silentPageStoppedReason='warning';
+  setUiPref('silentPageDownload','off');
+  syncSilentPageButtons();
+  try{refreshInstagramStatus(true)}catch(_){}
+  try{toast('Silent page downloading stopped: Instagram sent a warning. The setting is now Off.')}catch(_){}
+}
+function setSilentPageMode(mode){
+  const next=SILENT_PAGE_MODES.includes(mode)?mode:'off';
+  if(next!=='off'&&silentPageWarningActive()){
+    setUiPref('silentPageDownload','off');
+    silentPageStoppedReason='warning';
+    cancelSilentPageDownload();
+    syncSilentPageButtons();
+    try{toast('Instagram has an active warning. Silent page downloading stays Off.')}catch(_){}
+    return;
+  }
+  if(next!=='off')silentPageStoppedReason='';
+  setUiPref('silentPageDownload',next);
+  cancelSilentPageDownload();
+  syncSilentPageButtons();
+  if(next!=='off')scheduleSilentPageDownload();
+}
+function scheduleSilentPageDownload(){
+  cancelSilentPageDownload();
+  silentPageStoppedReason='';
+  const mode=getSilentPageMode();
+  if(mode==='off'){syncSilentPageButtons();return}
+  if(!activeImportFileName||!posts.length){syncSilentPageButtons();return}
+  if(silentPageWarningActive()){stopSilentPageDownloadForWarning();return}
+  const token=silentPageRunToken;
+  syncSilentPageButtons();
+  setTimeout(()=>{runSilentPageDownload(token)},600);
+}
+function silentPagePostNeedsWork(post,mode){
+  if(!post||!post.url||!post.shortcode||String(post.shortcode).startsWith('Post #'))return false;
+  if(mode==='thumbs')return needsSummaryResolution(post)||needsSourceKindResolution(post);
+  if(mode==='full'){
+    if(needsSummaryResolution(post)||needsSourceKindResolution(post))return true;
+    return !post.fullResolved||needsFullCarouselResolution(post);
+  }
+  return false;
+}
+async function silentPagePrefetchImage(rawUrl,width){
+  if(!rawUrl||String(rawUrl).startsWith('data:'))return true;
+  try{
+    const resp=await fetch(wrapProxiedImageUrl(rawUrl,width>0),{cache:'force-cache'});
+    return Boolean(resp&&resp.ok);
+  }catch(_){return false}
+}
+function silentPageAfterPostChange(post){
+  try{scheduleSaveImportedPostsState()}catch(_){}
+  if(post&&typeof post._idx==='number'&&currentPost!==post._idx){try{updateCardInDom(post._idx);if(typeof updateCardSrcBadge==='function')updateCardSrcBadge(post._idx)}catch(_){}}
+}
+async function silentPageCheckWarning(token){
+  if(token!==silentPageRunToken)return 'cancelled';
+  const st=await refreshInstagramStatus(true);
+  if(token!==silentPageRunToken)return 'cancelled';
+  if(st&&(st.paused||st.sessionBlocked))return 'warning';
+  return 'ok';
+}
+async function silentResolveOnePost(post,mode,token){
+  let summaryOk=Boolean(post.summaryResolved);
+  if(needsSummaryResolution(post)||needsSourceKindResolution(post)){
+    const res=await resolveCardSummary(post,{timeout:10000});
+    if(token!==silentPageRunToken)return 'cancelled';
+    if(res.status==='transient')return 'warning';
+    if(res.status==='ok'){summaryOk=true;post.resolveFailedReason='';}
+    else if(res.status==='failed'){summaryOk=Boolean(post.summaryResolved);}
+  }
+  if(token!==silentPageRunToken)return 'cancelled';
+  if(summaryOk){
+    silentPageAfterPostChange(post);
+    const thumb=String(post.coverThumbnailUrl||post.coverUrl||'');
+    if(thumb&&!await silentPagePrefetchImage(thumb,480)){
+      const check=await silentPageCheckWarning(token);
+      if(check!=='ok')return check;
+    }
+  }
+  if(mode!=='full')return 'ok';
+  if(token!==silentPageRunToken)return 'cancelled';
+  if(!summaryOk)return 'ok';
+  if(post.fullResolved&&!needsFullCarouselResolution(post))return 'ok';
+  for(const ep of getApiUrls(`/api/resolve-post?url=${encodeURIComponent(post.url)}&anonymous=1`)){
+    const data=await fetchEndpointJson(ep,30000);
+    if(token!==silentPageRunToken)return 'cancelled';
+    if(data&&data.ok===false){
+      const reason=String(data.reason||data.error||'');
+      if(isTransientResolveReason(reason))return 'warning';
+      continue;
+    }
+    if(data&&data.ok&&applyResolvedPostData(post,{...data,serverResolved:Boolean(data.fullResolved)},true)){
+      silentPageAfterPostChange(post);
+      const pics=Array.isArray(post.pictures)?post.pictures:[];
+      for(const pic of pics){
+        if(token!==silentPageRunToken)return 'cancelled';
+        if(!pic||pic.isVideo||pic.dataUri)continue;
+        const raw=String(pic.rawUrl||pic.imgUrl||'');
+        if(!raw)continue;
+        if(!await silentPagePrefetchImage(raw,0)){
+          const check=await silentPageCheckWarning(token);
+          if(check!=='ok')return check;
+        }
+        await new Promise(r=>setTimeout(r,250));
+      }
+      return 'ok';
+    }
+  }
+  return 'ok';
+}
+async function runSilentPageDownload(token){
+  if(token!==silentPageRunToken)return;
+  const mode=getSilentPageMode();
+  if(mode==='off')return;
+  if(!activeImportFileName||!posts.length){syncSilentPageButtons();return}
+  const list=getFilteredSortedPosts();
+  const startIdx=(currentPage-1)*PAGE_SIZE;
+  const pagePosts=list.slice(startIdx,startIdx+PAGE_SIZE).filter(p=>p&&p.url&&p.shortcode&&!String(p.shortcode).startsWith('Post #'));
+  silentPageProgress={done:0,total:pagePosts.length};
+  silentPageRunning=true;
+  syncSilentPageButtons();
+  try{
+    for(const post of pagePosts){
+      if(token!==silentPageRunToken)return;
+      if(getSilentPageMode()==='off')return;
+      if(silentPageWarningActive()){stopSilentPageDownloadForWarning();return}
+      if(!silentPagePostNeedsWork(post,mode)){silentPageProgress.done++;syncSilentPageButtons();continue}
+      const outcome=await silentResolveOnePost(post,mode,token);
+      if(token!==silentPageRunToken)return;
+      if(outcome==='warning'){stopSilentPageDownloadForWarning();return}
+      const check=await silentPageCheckWarning(token);
+      if(check==='warning'){stopSilentPageDownloadForWarning();return}
+      if(check==='cancelled')return;
+      silentPageProgress.done++;
+      syncSilentPageButtons();
+      await new Promise(r=>setTimeout(r,1200));
+    }
+  }catch(_){
+  }finally{
+    if(token===silentPageRunToken){silentPageRunning=false;syncSilentPageButtons()}
+  }
+}
 window.isNoDuplicatesEnabled=isNoDuplicatesEnabled
 function isResizerNoDuplicatesEnabled(){return Boolean(getUiPref('resizerNoDuplicates',true))}
 function syncResizerNoDuplicatesButton(){const button=document.getElementById('resizerNoDuplicatesBtn');if(!button)return;const enabled=isResizerNoDuplicatesEnabled();button.textContent=`No duplicates: ${enabled?'On':'Off'}`;button.classList.toggle('active',enabled);button.setAttribute('aria-pressed',String(enabled))}
@@ -3313,7 +3528,11 @@ function loadCurrentPagePosts(){
       }
       if(token===currentPageLoadToken){
         const remaining=pagePosts.filter(p=>p&&currentPost!==p._idx&&p.url&&p.shortcode&&!String(p.shortcode).startsWith('Post #')&&(needsSummaryResolution(p)||needsSourceKindResolution(p))&&!p.resolveFailedReason&&!summaryResolutionCoolingDown(p));
-        if(remaining.length)resolvePageCardSummaries(remaining,token);
+        if(remaining.length){
+          /* When silent page downloading is on, its worker loads this page one post
+             at a time and stops on any Instagram warning. */
+          if(typeof getSilentPageMode!=='function'||getSilentPageMode()==='off')resolvePageCardSummaries(remaining,token);
+        }
         updateSrcStatusNote();
       }
     }catch(_){}
@@ -3323,6 +3542,7 @@ function loadCurrentPagePosts(){
   })();
   const hint=document.getElementById('jsonImportHint');
   if(hint)hint.textContent=`Page ${currentPage} ready (${pagePosts.length} post${pagePosts.length===1?'':'s'} on this page · ${posts.length} total in ${activeImportFileName}). Cached data is applied locally; missing previews load one by one in the background, and clicking any post loads its photos and videos.`;
+  if(typeof scheduleSilentPageDownload==='function')scheduleSilentPageDownload();
 }
 function openUploadJsonModal(){const modal=document.getElementById('uploadJsonModal');const linkWrap=document.getElementById('dyiLinkWrap');if(linkWrap)linkWrap.style.display=(activeImportFileName&&posts.length>0)?'none':'flex';refreshLastJsonUi();if(modal)modal.classList.add('show')}
 function openDyiDocPopup(){document.getElementById('dyiDocPopup')?.classList.add('show')}function closeDyiDocPopup(){document.getElementById('dyiDocPopup')?.classList.remove('show')}
@@ -6769,6 +6989,7 @@ function applySavedUiPrefs(){
   loadUiPrefs();
   syncTopExitButtonMode(Boolean(getUiPref('topExitButtonMode',false)));
   syncNoDuplicatesButton();
+  syncSilentPageButtons();
   syncResizerNoDuplicatesButton();
   syncPhotoEditNoDuplicatesButton();
   syncMomentCaptureNoDuplicatesButton();
@@ -8845,8 +9066,9 @@ function initializeSavedTheme(){
     setAppTheme('default',true);
   }
 }
-const APP_VERSION='2.118';
+const APP_VERSION='2.119';
 const VERSION_HISTORY=[
+  {version:'2.119',added:'Silent page downloading setting (Privacy tab): Off by default, plus \'Thumbnails only\' and \'Thumbnails + post content\' modes that quietly load the posts on the current Library page one at a time and store the images in the local media cache. Full post content never uses your browser session.',removed:'No removals.',fixed:'If Instagram sends a warning while silent page downloading runs, the run stops at once, the setting switches back to Off, and a message tells you that it stopped.',tone:'green'},
   {version:'2.118',added:'A request counter in the top-bar status message, shown as "(X requests during this session)" after the status text (both when all is fine and when a warning is shown).',removed:'No removals.',fixed:'No fixes.',tone:'green'},
   {version:'2.117',added:'No new features.',removed:'No removals.',fixed:'The top-bar status message is 25% transparent so it sits more quietly beside the navigation buttons.',tone:'green'},
   {version:'2.116',added:'Automatic session fallback for restricted cards, so a card that Instagram hides from anonymous lookups loads its cover and media without showing the locked cover first; a "Your session" label beside the Direct/API/Mixed label on the card and in the post carousel when a post was loaded through the browser session.',removed:'The locked cover and Retry step for restricted cards when the browser session can load the post.',fixed:'The top-bar status message now aligns to the left edge beside the navigation buttons instead of the right.',tone:'green'},

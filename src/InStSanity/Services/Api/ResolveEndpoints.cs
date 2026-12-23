@@ -75,8 +75,10 @@ public sealed class ResolvePostEndpoint : IApiEndpoint
 
 		// The browser session is used only for a post the user opened, downloaded or retried.
 		// A summary retry from a card's Retry button asks for it explicitly with session=1;
-		// automatic and background lookups stay anonymous.
-		var allowSession = !summary || string.Equals(request.QueryValue("session"), "1", StringComparison.Ordinal);
+		// automatic and background lookups stay anonymous. anonymous=1 forces cookie-free
+		// lookups even for a full resolve (silent page downloading uses it).
+		var anonymousOnly = string.Equals(request.QueryValue("anonymous"), "1", StringComparison.Ordinal);
+		var allowSession = !anonymousOnly && (!summary || string.Equals(request.QueryValue("session"), "1", StringComparison.Ordinal));
 
 		// A cached full post opens at once: no cookie sync, no network request.
 		if (!refresh)
