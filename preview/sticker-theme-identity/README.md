@@ -1,8 +1,12 @@
 # Sticker identity pass — preview only
 
 **Nothing in the app was changed.** This folder is a standalone, offline preview. No file under
-`src/` was edited. It exists so the new art can be judged before a single line goes into
-`THEME_STICKER_SVGS`.
+`src/` was edited to make it and nothing here is wired into the app. It exists so the new art can be
+judged before a single line goes into `THEME_STICKER_SVGS`.
+
+It lives on a branch of its own (`arena/2acf1be8-in-st-sanity`), so it is **not** part of the app
+that ships. In the shipping app every theme's card shows the *current* sticker; in this page each card
+splits new art (left) against the current sticker (right).
 
 **Rev 9** — 09's glitch is rebuilt from scratch as a slice-displacement tear: three horizontal bands
 cut the rings, the cut content slides sideways inside its band, cyan/magenta fringes mark the tear
@@ -134,5 +138,30 @@ Two things the app already handles, worth knowing:
   group, which all of these do.
 - The boot overlay flattens `url(#…)` paints via `lsFlatten()` before reuse; solid fills are safest
   there, and the gradients above are only used for strokes/fills that read fine flattened.
+
+## Running it on port 4173
+
+Two browser previews live in this repository. One server answers both on a single port:
+
+```bash
+python3 tools/preview-server.py --port 4173 --stickers
+```
+
+| Route | Serves |
+| --- | --- |
+| `/` | this page — the sticker identity gallery |
+| `/sticker-preview.html` | the same page as one self-contained file |
+| `/download` (also `/download/<anything>`, `?download=1`) | that single file as an attachment |
+| `/contact-sheet.png` | the 16 themes as one still image |
+| `/app/` | the app's actual UI (`Resources/Raw/wwwroot/index.html`, the copy this branch is built on) |
+| `/app/mockup.html`, `/app/concepts/` | the app UI's own preview extras |
+| `/__health`, `/app/__health` | what is being served |
+
+Without `--stickers` the app UI is at `/` instead and the gallery is at `/stickers/`. `serve.py`
+(this folder) still serves the gallery on its own and answers `/download` the same way; use it
+when the app UI is not needed. None of these is the shipping desktop app — that is the Windows
+build, and the gallery is not part of it.
+
+---
 
 Say which ones survive and they can be wired in one theme at a time, all themes, or just the heads.
