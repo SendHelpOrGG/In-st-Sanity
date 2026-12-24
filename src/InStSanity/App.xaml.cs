@@ -1,3 +1,4 @@
+using InStSanity.Platforms.Windows;
 using InStSanity.Services.WebHost;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -72,7 +73,7 @@ public partial class App : Application
 			? new HeadlessPage()
 			: _services.GetRequiredService<MainPage>();
 
-		return new Window(root)
+		var window = new Window(root)
 		{
 			Title = headless ? "In-st-Sanity (headless)" : string.Empty,
 			Width = 1440,
@@ -80,5 +81,22 @@ public partial class App : Application
 			MinimumWidth = 1024,
 			MinimumHeight = 680,
 		};
+
+#if WINDOWS
+		if (!headless)
+		{
+			// Start at the saved fixed App size; the native window hook in MauiProgram
+			// applies the exact borderless presenter and work-area clamp.
+			var startupSize = AppWindowSizing.GetStartupDipSize(AppWindowSizing.GetSavedPreset());
+			window.Width = startupSize.Width;
+			window.Height = startupSize.Height;
+			// Keep MAUI's minimum request below every preset so a later App size change
+			// is never blocked; the native presenter already locks the window size.
+			window.MinimumWidth = 480;
+			window.MinimumHeight = 300;
+		}
+#endif
+
+		return window;
 	}
 }

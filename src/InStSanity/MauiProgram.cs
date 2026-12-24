@@ -35,51 +35,55 @@ public static class MauiProgram
 #endif
 
 #if WINDOWS
-		// The desktop UX owns its own close affordances (the caught-imp prompt by default,
-		// or an optional in-app exit icon). Collapse the WinUI title bar so Windows does
-		// not add a second, competing row of min/max/close controls above the web UI.
+		// The desktop app uses a fixed-size, borderless window with no native title bar
+		// or drag area. The web UI carries its own window controls; Settings -> App size
+		// selects the fixed window scale while keeping the 16:10 shape.
 		builder.ConfigureLifecycleEvents(events =>
 		{
-			events.AddWindows(windows => windows.OnWindowCreated(window =>
+			events.AddWindows(windows => windows.OnWindowCreated(platformWindow =>
 			{
-				if (!AppWindowTitleBar.IsCustomizationSupported())
-					return;
-
-				var handle = WindowNative.GetWindowHandle(window);
-				var id = Win32Interop.GetWindowIdFromWindow(handle);
-				var appWindow = AppWindow.GetFromWindowId(id);
-
-				// The web UI already carries the app branding, so avoid repeating the name
-				// in the native caption while keeping the window icon and caption controls.
-				appWindow.Title = string.Empty;
-
-				// The taskbar and caption must show the imp app icon. ApplicationIcon
-				// covers the exe; this pins the window itself to the same .ico.
 				try
 				{
-					var iconPath = Path.Combine(AppContext.BaseDirectory, "appicon.ico");
-					if (File.Exists(iconPath))
-						appWindow.SetIcon(iconPath);
+					platformWindow.ExtendsContentIntoTitleBar = false;
+					var handle = WindowNative.GetWindowHandle(platformWindow);
+					var id = Win32Interop.GetWindowIdFromWindow(handle);
+					var appWindow = AppWindow.GetFromWindowId(id);
+					if (appWindow is null)
+						return;
+
+					// The web UI carries the app branding; keep the native caption text empty.
+					appWindow.Title = string.Empty;
+
+					// The taskbar must show the imp app icon. ApplicationIcon covers the exe;
+					// this pins the window itself to the same .ico.
+					try
+					{
+						var iconPath = Path.Combine(AppContext.BaseDirectory, "appicon.ico");
+						if (File.Exists(iconPath))
+							appWindow.SetIcon(iconPath);
+					}
+					catch
+					{
+						// The icon is cosmetic; never block window creation over it.
+					}
+
+					AppWindowSizing.ApplyFixedWindow(appWindow, AppWindowSizing.GetSavedPreset());
+
+					// Re-apply once on first activation in case MAUI maps its own presenter
+					// or size after the window-created hook.
+					var sizingApplied = false;
+					platformWindow.Activated += (_, _) =>
+					{
+						if (sizingApplied)
+							return;
+						sizingApplied = true;
+						AppWindowSizing.ApplyFixedWindow(appWindow, AppWindowSizing.GetSavedPreset());
+					};
 				}
 				catch
 				{
-					// The icon is cosmetic; never block window creation over it.
+					// best-effort; the web app stays usable even if native sizing fails.
 				}
-
-				var titleBar = appWindow.TitleBar;
-				titleBar.ExtendsContentIntoTitleBar = true;
-				titleBar.PreferredHeightOption = TitleBarHeightOption.Collapsed;
-
-				// Always place a new app window in the center of the primary display's
-				// usable area, rather than relying on Windows' remembered placement.
-				var primaryDisplay = DisplayArea.GetFromPoint(
-					new Windows.Graphics.PointInt32(0, 0),
-					DisplayAreaFallback.Primary);
-				var workArea = primaryDisplay.WorkArea;
-				var windowSize = appWindow.Size;
-				var x = workArea.X + (workArea.Width - windowSize.Width) / 2;
-				var y = workArea.Y + (workArea.Height - windowSize.Height) / 2;
-				appWindow.Move(new Windows.Graphics.PointInt32(x, y));
 			}));
 		});
 #endif
@@ -129,6 +133,7 @@ public static class MauiProgram
 		builder.Services.AddSingleton<IApiEndpoint, ExitAppEndpoint>();
 		builder.Services.AddSingleton<IApiEndpoint, CollapseWindowEndpoint>();
 		builder.Services.AddSingleton<IApiEndpoint, ToggleFullscreenEndpoint>();
+		builder.Services.AddSingleton<IApiEndpoint, WindowSizeEndpoint>();
 		builder.Services.AddSingleton<IApiEndpoint, OpenInstagramBrowserEndpoint>();
 		builder.Services.AddSingleton<IApiEndpoint, InstagramBrowserViewEndpoint>();
 		builder.Services.AddSingleton<IApiEndpoint, InstagramSessionEndpoint>();
