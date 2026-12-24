@@ -1604,7 +1604,7 @@ body[data-theme="v15"] #dyiLinkWrap a { color:var(--t-accent2,#a8ffd1)!important
     <div class="version-history-list" id="versionHistoryList"></div>
   </section>
 </div>
-<button type="button" class="app-version-button" id="appVersionButton" onclick="showVersionHistory()" aria-label="Version 2.120; open version history">v.2.120</button>
+<button type="button" class="app-version-button" id="appVersionButton" onclick="showVersionHistory()" aria-label="Version 2.121; open version history">v.2.121</button>
 <div class="leaving-overlay" id="leavingPromptOverlay" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="leavingPromptTitle">
   <section class="leaving-dialog">
     <h2 id="leavingPromptTitle"><span class="brand-name leaving-title-brand" id="leavingPromptTitleText" data-text="Leaving already?"><span class="brand-part-sanity">Leaving already?</span></span></h2>
@@ -7291,6 +7291,7 @@ function confirmLeavingFromPrompt(){return requestDesktopExit(document.getElemen
 
 function resetStickerExpressionVisuals(c){
   if(!c)return;
+  cleanupExtraIdleLayers(c);
   if(c.defaultEyes)c.defaultEyes.style.display='';
   if(c.exprEyes&&c.exprEyes.innerHTML!=='')c.exprEyes.innerHTML='';
   if(c.defaultMouth)c.defaultMouth.style.display='';
@@ -7639,6 +7640,202 @@ function resetAllAnimationSettings(){
   },{passive:true});
 })();
 
+/* Four character-led sticker idles: Demonic Star, Rift Skip, Skull Ricochet
+   and Forbidden Chapter. The live sticker palette and original six draw
+   branches stay untouched; these layers are added only while one plays. */
+const extraClamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v));
+const extraSmooth=v=>{v=extraClamp(v);return v*v*(3-2*v);};
+const extraMix=(a,b,t)=>a+(b-a)*t;
+const extraEnvelope=(p,a=.12,b=.12)=>extraSmooth(p/a)*extraSmooth((1-p)/b);
+const extraHold=(p,a,b,c,d)=>extraSmooth((p-a)/(b-a))*(1-extraSmooth((p-c)/(d-c)));
+const extraPulse=(p,a,b)=>p>a&&p<b?Math.sin(Math.PI*(p-a)/(b-a)):0;
+const extraN=v=>Number(v).toFixed(3);
+function extraGroup(cls){const g=document.createElementNS('http://www.w3.org/2000/svg','g');g.setAttribute('class',cls);g.setAttribute('pointer-events','none');return g;}
+function ensureExtraIdleLayers(c,index){
+  if(c.extraIdle)return c.extraIdle;
+  const eyes=extraGroup('imp-new-idle-eyes'),fx=extraGroup('imp-new-idle-fx'),mouth=extraGroup('imp-new-idle-mouth'),front=extraGroup('imp-new-idle-front');
+  const rear=extraGroup('imp-new-idle-rear'),world=extraGroup('imp-new-idle-world'),stage=extraGroup('imp-new-idle-stage'),motion=extraGroup('imp-new-idle-motion');
+  const saved=[c.face,c.eyesBlink,c.grin,c.horns,c.headCircle].filter(Boolean).map(node=>({node,style:node.getAttribute('style')}));
+  const nativeMouth=c.defaultMouth?.innerHTML||c.grin?.innerHTML||'',parent=c.face.parentNode,next=c.face.nextSibling;
+  const clipId='idle_rift_'+currentStickerThemeId+'_'+index;
+  rear.innerHTML=index===7?`<defs><clipPath id="${clipId}_out" clipPathUnits="userSpaceOnUse"><path d="M0 0 H138 V35 A14 45 0 0 0 138 125 V160 H0 Z"/></clipPath><clipPath id="${clipId}_in" clipPathUnits="userSpaceOnUse"><path d="M160 0 H22 V35 A14 45 0 0 0 22 125 V160 H160 Z"/></clipPath><mask id="${clipId}_bodycut" maskUnits="userSpaceOnUse" x="0" y="0" width="160" height="160" style="mask-type:luminance"><rect width="160" height="160" fill="white"/><g clip-path="url(#${clipId}_in)"><ellipse data-arrival-occluder="true" cx="80" cy="80" rx="42.3" ry="42.3" fill="black" opacity="0"/></g></mask></defs>`:'';
+  rear.append(stage);parent.insertBefore(rear,c.face);parent.insertBefore(motion,c.face);motion.append(c.face);parent.insertBefore(world,next);
+  (c.eyes||c.face).append(eyes);c.face.append(fx,mouth,front);
+  c.svg.dataset.extraIdle=String(index);
+  c.extraIdle={eyes,fx,mouth,front,rear,world,stage,motion,saved,nativeMouth,parent,clipId,nativeMouthStroke:(c.defaultMouth||c.grin)?.querySelector('path')?.getAttribute('stroke')||STICKER_THEME_PALETTES[currentStickerThemeId].line,arrivalOccluder:rear.querySelector('[data-arrival-occluder]')};return c.extraIdle;
+}
+function cleanupExtraIdleLayers(c){
+  if(!c?.extraIdle)return;
+  const layer=c.extraIdle;
+  layer.eyes.remove();layer.fx.remove();layer.mouth.remove();layer.front.remove();
+  if(layer.motion.parentNode)layer.motion.parentNode.insertBefore(c.face,layer.motion);
+  layer.motion.remove();layer.rear.remove();layer.world.remove();
+  for(const{node,style}of layer.saved){if(style===null)node.removeAttribute('style');else node.setAttribute('style',style);}
+  delete c.svg.dataset.extraIdle;delete c.svg.dataset.actionPhase;delete c.extraIdle;
+}
+function referenceCackleEyes(pal,left=1,right=1,dx=0,dy=0){
+  // Exactly the original cackle's silhouettes and fills; no inner marks at all.
+  return `<g data-reference="villain-cackle-eyes" transform="translate(${extraN(dx)} ${extraN(dy)})"><g transform="translate(68 83) scale(1 ${extraN(left)}) translate(-68 -83)"><polygon points="60,79.5 75,83.5 71.5,87.8 60.5,85" fill="${pal.c1}"/></g><g transform="translate(92 83) scale(1 ${extraN(right)}) translate(-92 -83)"><polygon points="100,79.5 85,83.5 88.5,87.8 99.5,85" fill="${pal.c2}"/></g></g>`;
+}
+function referenceCackleMouth(pal,open,wave){
+  const mouthOpen=extraClamp(open,6.2,13.7),cackleWave=extraClamp(wave),topY=92.5,botY=96.5+mouthOpen*1.45;
+  // The mouth and all six teeth below are copied from the original cackle.
+  return `<g data-reference="villain-cackle-mouth" data-mouth-open="${extraN(mouthOpen)}" data-cackle-wave="${extraN(cackleWave)}"><path d="M 58 ${topY} Q 80 ${topY+3.0} 102 ${topY} Q 96 ${botY.toFixed(1)} 80 ${(botY+2.5).toFixed(1)} Q 64 ${botY.toFixed(1)} 58 ${topY} Z" fill="${pal.mouthFill}" stroke="${pal.line}" stroke-width="3.2" stroke-linejoin="round"/><polygon points="63,${topY+0.8} 66.5,${(topY+7.2+cackleWave*1.8).toFixed(1)} 70,${topY+1.2}" fill="${pal.line}"/><polygon points="73,${topY+1.4} 75.5,${(topY+5.5+cackleWave*1.2).toFixed(1)} 78,${topY+1.6}" fill="${pal.line}"/><polygon points="82,${topY+1.6} 84.5,${(topY+5.5+cackleWave*1.2).toFixed(1)} 87,${topY+1.4}" fill="${pal.line}"/><polygon points="90,${topY+1.2} 93.5,${(topY+7.2+cackleWave*1.8).toFixed(1)} 97,${topY+0.8}" fill="${pal.line}"/><polygon points="68,${(botY-1.5).toFixed(1)} 71,${(botY-6.2).toFixed(1)} 74,${(botY-0.8).toFixed(1)}" fill="${pal.line}"/><polygon points="86,${(botY-0.8).toFixed(1)} 89,${(botY-6.2).toFixed(1)} 92,${(botY-1.5).toFixed(1)}" fill="${pal.line}"/><path data-lip="upper" d="M 58 ${topY} Q 80 ${topY+3.0} 102 ${topY}" fill="none" stroke="${pal.line}" stroke-width="3.2" stroke-linejoin="round"/></g>`;
+}
+function nativeMouthBlend(layer,pal,reveal,open,wave,tilt=0,dy=0){
+  const f=extraClamp(reveal);
+  return `<g transform="translate(0 ${extraN(dy)}) rotate(${extraN(tilt)} 80 98)">${f<.999?`<g data-reference="native-rest-mouth" opacity="${extraN(1-f)}">${layer.nativeMouth}</g>`:''}${f>.001?`<g opacity="${extraN(f)}">${referenceCackleMouth(pal,open,wave)}</g>`:''}</g>`;
+}
+function actionBurst(pal,x,y,power,size=9){
+  if(power<=0)return'';let out='';for(let j=0;j<5;j++){const a=j*Math.PI*2/5-.3,r=4+(1-power)*size;out+=`<path d="M${extraN(x+Math.cos(a)*r)} ${extraN(y+Math.sin(a)*r)} l${extraN(Math.cos(a)*3*power)} ${extraN(Math.sin(a)*3*power)}" fill="none" stroke="${j%2?pal.c1:pal.c2}" stroke-width="1.8" stroke-linecap="round" opacity="${extraN(power)}"/>`;}return out;
+}
+function actionArc(a,b,c,t){const u=1-t;return{x:u*u*a[0]+2*u*t*b[0]+t*t*c[0],y:u*u*a[1]+2*u*t*b[1]+t*t*c[1]};}
+function ricochetPoint(p){
+  const beats=[[.08,.27,[132,59],[129,28],[108,56]],[.27,.43,[108,56],[80,17],[52,56]],[.43,.60,[52,56],[80,16],[108,56]],[.60,.74,[108,56],[81,13],[68,34]],[.74,.93,[68,34],[106,9],[145,25]]];
+  const beat=beats.find(b=>p<=b[1])||beats[beats.length-1];return actionArc(beat[2],beat[3],beat[4],extraClamp((p-beat[0])/(beat[1]-beat[0])));
+}
+function referenceRestEyes(pal,left=1,right=1,dx=0,dy=0,closed=0){
+  // The native 4.2px eyes and original blink squash, without white inner dots.
+  const blink=extraClamp(closed),height=1-.94*blink;
+  return `<g data-reference="native-flat-eyes" data-closed="${extraN(blink)}" transform="translate(${extraN(dx)} ${extraN(dy)})"><circle data-eye="left" cx="68" cy="83" r="4.2" fill="${pal.c1}" transform="translate(68 83) scale(1 ${extraN(left*height)}) translate(-68 -83)"/><circle data-eye="right" cx="92" cy="83" r="4.2" fill="${pal.c2}" transform="translate(92 83) scale(1 ${extraN(right*height)}) translate(-92 -83)"/></g>`;
+}
+function actionMouth(layer,pal,flat=0,surprise=0,tilt=0){
+  const f=extraClamp(flat),o=extraClamp(surprise);
+  return `<g data-reference="varied-native-mouth" transform="rotate(${extraN(tilt)} 80 98)"><g opacity="${extraN((1-f)*(1-o))}">${layer.nativeMouth}</g><path data-mouth="unimpressed" d="M66 98 Q80 97 94 98" fill="none" stroke="${pal.line}" stroke-width="3.2" stroke-linecap="round" opacity="${extraN(f*(1-o))}"/><ellipse data-mouth="surprised" cx="80" cy="98" rx="4.2" ry="5.5" fill="${pal.mouthFill}" stroke="${pal.line}" stroke-width="2.8" opacity="${extraN(o)}"/></g>`;
+}
+function ricochetSkull(pal,x,y,size,rotation=0,opacity=1){
+  const bone=pal.line===pal.c1?pal.c2:pal.line;
+  return `<g data-fx="juggled-skull" transform="translate(${extraN(x)} ${extraN(y)}) rotate(${extraN(rotation)}) scale(${extraN(size)})" opacity="${extraN(opacity)}" stroke-linejoin="round"><path d="M-6 1 C-10 -5 -6 -10 0 -10 C6 -10 10 -5 6 1 L4 3 V7 H-4 V3Z" fill="${bone}" stroke="${pal.c2}" stroke-width="1.5"/><path d="M-5 -4 L-1 -3 L-2 0 L-5 -1Z M5 -4 L1 -3 L2 0 L5 -1Z M0 0 L-1.2 2 H1.2Z" fill="${pal.mouthFill}"/><path d="M-2 3 V6 M2 3 V6" fill="none" stroke="${pal.mouthFill}" stroke-width="1.2" stroke-linecap="round"/></g>`;
+}
+// Each reaction is ONE continuous mouth outline, never two superimposed smiles.
+function characterMouth(layer,pal,flat=0,pucker=0,tilt=0){
+  const f=extraClamp(flat),o=extraClamp(pucker),left=62+4*f,right=98-4*f,y=94+4*f,qy=109-12*f;
+  const lx=extraMix(left,76.7,o),rx=extraMix(right,83.3,o),cy=extraMix(y,98,o);
+  const ax=extraMix(left+(80-left)*2/3,lx,o),bx=extraMix(right+(80-right)*2/3,rx,o);
+  const control=y+(qy-y)*2/3,bottom=extraMix(control,102.8,o),top=extraMix(control,93.2,o);
+  return `<g data-reference="character-mouth" data-flat="${extraN(f)}" data-pucker="${extraN(o)}" transform="rotate(${extraN(tilt)} 80 98)"><path d="M${extraN(lx)} ${extraN(cy)} C${extraN(ax)} ${extraN(bottom)} ${extraN(bx)} ${extraN(bottom)} ${extraN(rx)} ${extraN(cy)} C${extraN(bx)} ${extraN(top)} ${extraN(ax)} ${extraN(top)} ${extraN(lx)} ${extraN(cy)} Z" fill="${pal.mouthFill}" stroke="${layer.nativeMouthStroke||pal.line}" stroke-width="${extraN(3.4-.2*f-.6*o)}" stroke-linecap="round" stroke-linejoin="round"/></g>`;
+}
+function projectIdlePoint(px,py,tx,ty,rotation,sx=1,sy=sx){
+  const a=rotation*Math.PI/180,dx=(px-80)*sx,dy=(py-80)*sy;
+  return{x:80+tx+dx*Math.cos(a)-dy*Math.sin(a),y:80+ty+dx*Math.sin(a)+dy*Math.cos(a)};
+}
+// A genuine inverted pentagram: five equal-radius vertices joined by skips of
+// two. Both the star and sealing circle are beyond the original 0..160 box.
+const DEMON_STAR_CENTER={x:178,y:46},DEMON_STAR_RADIUS=12.8;
+const DEMON_STAR_VERTICES=Array.from({length:5},(_,i)=>{const a=(90+i*72)*Math.PI/180;return[DEMON_STAR_CENTER.x+Math.cos(a)*DEMON_STAR_RADIUS,DEMON_STAR_CENTER.y+Math.sin(a)*DEMON_STAR_RADIUS];});
+const DEMON_STAR_POINTS=[0,2,4,1,3,0].map(i=>DEMON_STAR_VERTICES[i]);
+const DEMON_STAR_LENGTHS=DEMON_STAR_POINTS.slice(1).map((p,i)=>Math.hypot(p[0]-DEMON_STAR_POINTS[i][0],p[1]-DEMON_STAR_POINTS[i][1]));
+const DEMON_STAR_TOTAL=DEMON_STAR_LENGTHS.reduce((a,b)=>a+b,0);
+function hornStarSample(t){
+  const u=extraClamp(t)*(DEMON_STAR_POINTS.length-1),i=Math.min(DEMON_STAR_POINTS.length-2,Math.floor(u)),part=extraSmooth(u-i);
+  const a=DEMON_STAR_POINTS[i],b=DEMON_STAR_POINTS[i+1],distance=DEMON_STAR_LENGTHS.slice(0,i).reduce((x,y)=>x+y,0)+DEMON_STAR_LENGTHS[i]*part;
+  return{x:extraMix(a[0],b[0],part),y:extraMix(a[1],b[1],part),progress:distance/DEMON_STAR_TOTAL};
+}
+function spellbook(pal,spread,turn,turnVisible,show,p){
+  const paper=pal.mouthFill.replace(/^rgba\((\d+),\s*(\d+),\s*(\d+),[^)]+\)$/,'rgb($1,$2,$3)');
+  const w=4+20*spread,L=80-w,R=80+w,top=106-2*spread,bottom=127;
+  const left=`M80 106 Q${extraN(80-w*.5)} ${extraN(top-4)} ${extraN(L)} ${extraN(top)} V125 Q${extraN(80-w*.5)} 122 80 ${bottom} Z`;
+  const right=`M80 106 Q${extraN(80+w*.5)} ${extraN(top-4)} ${extraN(R)} ${extraN(top)} V125 Q${extraN(80+w*.5)} 122 80 ${bottom} Z`;
+  let out=`<g data-fx="forbidden-grimoire" data-spread="${extraN(spread)}" transform="translate(0 ${extraN(3*(1-show)+Math.sin(p*9)*spread)})" opacity="${extraN(show)}" stroke-linejoin="round"><path d="${left}" fill="${paper}" stroke="${pal.c2}" stroke-width="2.5"/><path d="${right}" fill="${paper}" stroke="${pal.c2}" stroke-width="2.5"/><path d="M${extraN(L+1)} 127 Q${extraN(80-w*.5)} 125 80 130 Q${extraN(80+w*.5)} 125 ${extraN(R-1)} 127" fill="none" stroke="${pal.c1}" stroke-width="1.7"/>`;
+  for(const side of[-1,1])for(let j=0;j<3;j++){const start=80+side*(w-4),end=80+side*5,yy=111+j*4;out+=`<path data-fx="grimoire-script" d="M${extraN(start)} ${yy} L${extraN(extraMix(start,end,.35))} ${yy-1} L${extraN(extraMix(start,end,.55))} ${yy+1} L${extraN(end)} ${yy}" fill="none" stroke="${side<0?pal.c1:pal.c2}" stroke-width="1.1" stroke-linecap="round" opacity="${extraN(spread*.65)}"/>`;}
+  if(turnVisible>0){
+    const theta=turn*Math.PI,c=Math.cos(theta),lift=Math.sin(theta)*5,tip=80+w*c;
+    const page=`M80 106 Q${extraN(80+w*.5*c)} ${extraN(top-4-lift)} ${extraN(tip)} ${extraN(top-lift)} V${extraN(125-lift*.5)} Q${extraN(80+w*.5*c)} ${extraN(122-lift*.5)} 80 127 Z`;
+    out+=`<g data-fx="grimoire-turning-page" data-turn="${extraN(turn)}" opacity="${extraN(turnVisible)}"><path d="${page}" fill="${paper}" stroke="${pal.c2}" stroke-width="1.4"/><path d="M${extraN(80+4*c)} ${extraN(112-lift*.3)} L${extraN(80+(w-5)*c)} ${extraN(111-lift*.6)} M${extraN(80+4*c)} ${extraN(117-lift*.3)} L${extraN(80+(w-6)*c)} ${extraN(116-lift*.5)}" fill="none" stroke="${pal.c1}" stroke-width="1.1" stroke-linecap="round"/></g>`;
+  }
+  out+=`<path d="M80 106 V127" fill="none" stroke="${pal.c2}" stroke-width="1.5"/><path data-fx="grimoire-seal" d="M77 111 l-1 4 4 -2 4 2 -1 -4 M78 120 h4" fill="none" stroke="${pal.c1}" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" opacity="${extraN(1-spread)}"/></g>`;
+  return out;
+}
+function renderExtraIdle(c,index,p,now,pal,base){
+  const layer=ensureExtraIdleLayers(c,index),env=extraEnvelope(p);
+  let x=0,y=0,rotation=0,sx=1,sy=1,hornY=0,hornRotation=0,hornSx=1,hornSy=1,visible=1;
+  let left=1,right=1,eyeX=0,eyeY=0,eyeClosed=0,eyeForm=index===8?'cackle':'native';
+  let reveal=0,open=6.2,wave=0,mouthTilt=0,mouthY=0,mouthFlat=0,mouthSurprise=0;
+  let fx='',front='',stage='',world='',phase='anticipate',clip='';
+  if(index===6){
+    // Demonic Star. The actual horn draws all five strokes of an inverted
+    // pentagram, outside the badge; a closing circle seals the completed star.
+    const perform=extraHold(p,.05,.18,.73,.89),write=extraSmooth((p-.22)/.48),pen=hornStarSample(write);
+    rotation=-6*perform+1.6*Math.sin(p*19)*extraHold(p,.20,.26,.70,.78);
+    const idleTip=projectIdlePoint(104,56,base.x,base.y,base.rotation+rotation,base.scale);
+    x=(pen.x-idleTip.x)*perform;y=(pen.y-idleTip.y)*perform;
+    eyeX=2.1*perform;eyeY=-1.5*perform;left=1-.23*perform;right=1-.39*perform;mouthFlat=.64*perform;
+    eyeClosed=extraHold(p,.79,.815,.845,.88);
+    const ink=extraHold(p,.20,.24,.94,1),seal=extraSmooth((p-.70)/.14),spark=extraPulse(p,.70,.87),d='M'+DEMON_STAR_POINTS.map(pt=>pt.join(' ')).join(' L');
+    world=`<path data-fx="horn-written-star" data-reference="inverted-pentagram" data-outside-sticker="true" data-progress="${extraN(pen.progress)}" d="${d}" pathLength="1" stroke-dasharray="1" stroke-dashoffset="${extraN(1-pen.progress)}" fill="none" stroke="${pal.c2}" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" opacity="${extraN(ink)}"/>`;
+    if(p>=.22&&p<.72)world+=`<circle data-fx="horn-quill-contact" cx="${extraN(pen.x)}" cy="${extraN(pen.y)}" r="1.35" fill="${pal.line}" opacity="${extraN(ink)}"/>`;
+    world+=`<circle data-fx="demonic-star-ring" data-outside-sticker="true" cx="178" cy="46" r="16" transform="rotate(90 178 46)" pathLength="1" stroke-dasharray="1" stroke-dashoffset="${extraN(1-seal)}" fill="none" stroke="${pal.c1}" stroke-width="1.45" stroke-linecap="round" opacity="${extraN(ink*.8*seal)}"/>`;
+    if(spark>0)world+=`<g data-fx="seal-demonic-star">${actionBurst(pal,178,46,spark*.55,7)}</g>`;
+    phase=p<.22?'ready-quill':p<.70?'draw-pentagram':p<.84?'seal-star':p<.95?'withdraw':'settle';
+  }else if(index===7){
+    // Rift Skip. Keep his volume; mask the crossing against the actual curved front rims.
+    const aperture=extraHold(p,.04,.18,.85,.99),out=Math.pow(extraClamp((p-.20)/.28),1.6),into=1-Math.pow(1-extraClamp((p-.53)/.29),1.6);
+    const portal=(cx,color,other)=>`<g data-fx="rift-opening" transform="translate(${cx} 80) scale(${extraN(aperture)} ${extraN(.65+.35*aperture)}) translate(${-cx} -80)" opacity="${extraN(aperture)}"><ellipse cx="${cx}" cy="80" rx="14" ry="45" fill="${pal.mouthFill}" stroke="${color}" stroke-width="2.2"/><ellipse cx="${cx}" cy="80" rx="9.5" ry="37.5" fill="none" stroke="${other}" stroke-width=".9" opacity=".35"/><path data-fx="rift-flow" d="M${cx-5} 52 Q${cx+7} 65 ${cx-3} 78 Q${cx-9} 95 ${cx+3} 108" fill="none" stroke="${other}" stroke-width="1.4" stroke-linecap="round" stroke-dasharray="5 8" stroke-dashoffset="${extraN(-p*73)}" opacity=".55"/></g>`;
+    // Arrival is visible INSIDE the oval and then in front of its near lip.
+    // Keep the near arrival rim behind the emerging face, and only its far rim above it.
+    const rim=(cx,sweep,color,depth)=>{const highlightX=cx+(sweep?1:-1);return `<g data-portal-depth="${depth}" opacity="${extraN(aperture)}" fill="none" stroke-linecap="round" transform="translate(${cx} 80) scale(${extraN(aperture)} ${extraN(.65+.35*aperture)}) translate(${-cx} -80)"><path d="M${cx} 35 A14 45 0 0 ${sweep} ${cx} 125" stroke="${color}" stroke-width="2.7"/><path d="M${highlightX} 38 A12 42 0 0 ${sweep} ${highlightX} 122" stroke="${pal.line}" stroke-width=".8" opacity=".65"/></g>`;};
+    stage=`<g data-fx="arrival-aperture" mask="url(#${layer.clipId}_bodycut)">${portal(22,pal.c2,pal.c1)}${rim(22,1,pal.c1,'arrival-near-behind-face')}</g>`+portal(138,pal.c1,pal.c2);
+    world=`<g data-fx="rift-front-rims">${rim(138,0,pal.c2,'entry-near-in-front')}${rim(22,0,pal.c2,'arrival-far-seam')}</g>`;
+    if(p<.20){x=-4*extraPulse(p,.05,.20);rotation=-4*extraPulse(p,.05,.20);}
+    else if(p<.48){x=92*out;sx=1-.12*Math.sin(out*Math.PI);y=-3*Math.sin(out*Math.PI);rotation=4*Math.sin(out*Math.PI);clip='out';phase='enter-rift';}
+    else if(p<.53){visible=0;clip='out';phase='in-rift';}
+    else if(p<.82){x=-119*(1-into);sx=1-.12*Math.sin(into*Math.PI);y=-3*Math.sin(into*Math.PI);rotation=-4*Math.sin(into*Math.PI);clip='in';phase='leave-rift';}
+    else{rotation=3*extraPulse(p,.82,.98);phase='settle';}
+    // The native head is translucent. Cut the arrival portal out beneath its
+    // visible silhouette, rather than letting the near rim show through his skin.
+    if(layer.arrivalOccluder){
+      const arriving=p>=.53&&p<.82,transform=c.headCircle?getComputedStyle(c.headCircle).transform:'none';
+      const values=transform.startsWith('matrix(')?transform.slice(7,-1).split(',').map(Number):[1,0];
+      const aura=Math.hypot(values[0]||1,values[1]||0),radius=((Number(c.headCircle?.getAttribute('r'))||41)+(Number(c.headCircle?.getAttribute('stroke-width'))||2.6)/2)*aura;
+      const center=projectIdlePoint(80,80,base.x+x,base.y+y,base.rotation+rotation,base.scale*sx,base.scale*sy);
+      for(const[k,v]of Object.entries({cx:center.x,cy:center.y,rx:radius*base.scale*sx,ry:radius*base.scale*sy,opacity:arriving?1:0}))layer.arrivalOccluder.setAttribute(k,extraN(v));
+      layer.arrivalOccluder.setAttribute('transform',`rotate(${extraN(base.rotation+rotation)} ${extraN(center.x)} ${extraN(center.y)})`);
+    }
+    eyeX=p<.49?2.2:-2.2;eyeY=-.6;eyeClosed=extraHold(p,.28,.35,.57,.68);left=right=1.02;
+    if(p>.25&&p<.78){
+      const entry=extraPulse(p,.25,.47),exit=extraPulse(p,.54,.78);
+      world+=`<g data-fx="rift-wake" fill="none" stroke-width="1.4" stroke-linecap="round"><path d="M123 49 l-7 -3 M123 111 l-7 3" stroke="${pal.c1}" opacity="${extraN(entry*.7)}"/><path d="M37 49 l7 -3 M37 111 l7 3" stroke="${pal.c2}" opacity="${extraN(exit*.7)}"/></g>`;
+    }
+  }else if(index===8){
+    // Skull Ricochet. The approved juggling motion with a doubled skull.
+    const hitR=extraPulse(p,.23,.32)+extraPulse(p,.56,.65),hitL=extraPulse(p,.39,.48),cast=extraPulse(p,.70,.88);
+    const pt=ricochetPoint(p),watch=extraHold(p,.06,.20,.84,.98);
+    rotation=(hitR-hitL)*7-10*cast;y=2*(hitR+hitL)-4*cast;x=(hitR-hitL)*1.5;
+    hornY=-2.8*(hitR+hitL+cast*.6);hornRotation=(hitR-hitL)*2.5;
+    eyeX=extraClamp((pt.x-80)*.045,-2.1,2.1)*watch;left=right=1-.15*watch;
+    if(p>=.08&&p<.96){
+      const show=extraSmooth((p-.08)/.05)*(1-extraSmooth((p-.91)/.05)),a=ricochetPoint(Math.max(.08,p-.025)),b=ricochetPoint(Math.max(.08,p-.05));
+      fx+=`<path data-fx="skull-trail" d="M${extraN(b.x)} ${extraN(b.y)} L${extraN(a.x)} ${extraN(a.y)} L${extraN(pt.x)} ${extraN(pt.y)}" fill="none" stroke="${pal.c1}" stroke-width="2" stroke-linecap="round" opacity="${extraN(show*.48)}"/>`+ricochetSkull(pal,pt.x,pt.y,2.10,p*860,show);
+    }
+    fx+=actionBurst(pal,108,56,Math.max(extraPulse(p,.255,.31),extraPulse(p,.585,.64)),6)+actionBurst(pal,52,56,extraPulse(p,.415,.47),6);
+    phase=p<.27?'incoming':p<.60?'ricochet':p<.74?'wind-up':'cast-away';
+  }else if(index===9){
+    // Forbidden Chapter. Conjure an open grimoire, turn three physical pages, then close it.
+    const show=extraHold(p,.04,.16,.90,.995),spread=extraHold(p,.10,.23,.76,.89),read=extraHold(p,.15,.28,.72,.93);
+    const leaves=extraClamp((p-.27)/.43)*3,turn=leaves>=3?1:leaves-Math.floor(leaves),turnVisible=extraHold(p,.25,.28,.70,.74)*spread,close=extraPulse(p,.82,.94);
+    x=1.1*Math.sin(leaves*Math.PI)*turnVisible;y=1.7*read+1.7*close;rotation=2.3*read+1.2*Math.sin(leaves*Math.PI*2)*turnVisible-2*close;
+    eyeX=1.7*Math.cos(turn*Math.PI)*turnVisible;eyeY=2.6*read;left=right=1-.28*read;mouthFlat=.45*read;
+    eyeClosed=extraHold(p,.79,.82,.855,.89);
+    world=spellbook(pal,spread,turn,turnVisible,show,p);
+    if(close>0)world+=`<g data-fx="grimoire-close" fill="none" stroke="${pal.c1}" stroke-width="1.5" stroke-linecap="round" opacity="${extraN(close*.7)}"><path d="M69 113 l-4 -3 M91 113 l4 -3 M71 126 l-4 3 M89 126 l4 3"/></g>`;
+    world=`<g data-grimoire-scale="1.750" transform="translate(80 100) scale(1.750) translate(-80 -100)">${world}</g>`;
+    phase=p<.23?'open-grimoire':p<.27?'find-chapter':p<.70?'turn-forbidden-pages':p<.76?'finish-reading':p<.90?'close-grimoire':'settle';
+  }
+  c.svg.dataset.actionPhase=phase;
+  c.face.style.transform=`translate3d(${extraN(base.x+x)}px,${extraN(base.y+y)}px,0) rotate(${extraN(base.rotation+rotation)}deg) scale(${extraN(base.scale*sx)},${extraN(base.scale*sy)})`;
+  c.face.style.opacity=extraN(visible);
+  if(clip)layer.motion.setAttribute('clip-path',`url(#${layer.clipId}_${clip})`);else layer.motion.removeAttribute('clip-path');
+  if(c.horns)c.horns.style.setProperty('transform',`translate3d(0px,${extraN(hornY)}px,0) rotate(${extraN(hornRotation)}deg) scale(${extraN(hornSx)},${extraN(hornSy)})`,'important');
+  const proximity=Number(c.halo?.style.opacity)||0;
+  const halo=proximity>0?`<g data-reference="native-eye-halo" opacity="${extraN(proximity)}"><circle cx="68" cy="83" r="19" fill="url(#eye_halo_l_side_${currentStickerThemeId})"/><circle cx="92" cy="83" r="19" fill="url(#eye_halo_r_side_${currentStickerThemeId})"/></g>`:'';
+  if(c.eyesBlink)c.eyesBlink.style.setProperty('opacity',extraN(1-env),'important');
+  if(c.grin)c.grin.style.setProperty('opacity',extraN(1-env),'important');
+  for(const node of[layer.eyes,layer.fx,layer.mouth,layer.front,layer.stage,layer.world])node.style.opacity=extraN(env);
+  layer.eyes.innerHTML=halo+(eyeForm==='cackle'?referenceCackleEyes(pal,left,right,eyeX,eyeY):referenceRestEyes(pal,left,right,eyeX,eyeY,eyeClosed));
+  layer.mouth.innerHTML=index===8?nativeMouthBlend(layer,pal,reveal,open,wave,mouthTilt,mouthY):index===7?actionMouth(layer,pal,mouthFlat,mouthSurprise,mouthTilt):characterMouth(layer,pal,mouthFlat,mouthSurprise,mouthTilt);
+  layer.fx.innerHTML=fx;layer.front.innerHTML=front;layer.stage.innerHTML=stage;layer.world.innerHTML=world;
+}
+
 (function initImpSixFacialExpressionsLoop(){
   const easeOutBack=t=>{const c1=1.70158,c3=c1+1;return 1+c3*Math.pow(t-1,3)+c1*Math.pow(t-1,2)};
 
@@ -7669,7 +7866,7 @@ function resetAllAnimationSettings(){
     return `<g transform="translate(${x.toFixed(1)},${y.toFixed(1)}) rotate(${rotDeg.toFixed(1)})" opacity="${opacity.toFixed(2)}"><path d="M 0 -${s} L ${inner} -${inner} L ${s} 0 L ${inner} ${inner} L 0 ${s} L -${inner} ${inner} L -${s} 0 L -${inner} -${inner} Z" fill="${color}"/></g>`;
   }
 
-  const EXPR_DURATIONS=[1250,2250,1450,1750,1450,1250];
+  const EXPR_DURATIONS=[1250,2250,1450,1750,1450,1250,3500,3400,2900,3600];
   let activeExpr=-1;
   let lastSidebarExpr=-1;
   let exprStartAt=0;
@@ -7683,6 +7880,7 @@ function resetAllAnimationSettings(){
       if(activeExpr!==-1){
         activeExpr=-1;
         const c0=stickerDomCache||cacheSidebarStickerNodes();
+        cleanupExtraIdleLayers(c0);
         resetStickerExpressionVisuals(c0);
       }
       requestAnimationFrame(stepFacialExpressions);
@@ -7698,7 +7896,7 @@ function resetAllAnimationSettings(){
     /* a click-dodge owns the face group while it plays - the idle
        expressions stand down so the two never fight over transforms */
     if(window.__impDodgeActive&&window.__impDodgeActive()){
-      if(activeExpr!==-1)activeExpr=-1;
+      if(activeExpr!==-1){cleanupExtraIdleLayers(c);activeExpr=-1;}
       requestAnimationFrame(stepFacialExpressions);
       return;
     }
@@ -7710,8 +7908,8 @@ function resetAllAnimationSettings(){
     const baseScale=c.cursorFaceScale||1;
 
     if(activeExpr===-1&&now>=nextExprAt){
-      // Equal 1/6 chance across all 6 expressions (0..5), never repeating the same expression twice in a row
-      const exprChoices=[0,1,2,3,4,5].filter(x=>x!==lastSidebarExpr);
+      // Equal chance across all 10 expressions (0..9), never repeating the same expression twice in a row
+      const exprChoices=[0,1,2,3,4,5,6,7,8,9].filter(x=>x!==lastSidebarExpr);
       activeExpr=exprChoices[Math.floor(Math.random()*exprChoices.length)];
       lastSidebarExpr=activeExpr;
       exprStartAt=now;
@@ -7738,6 +7936,7 @@ function resetAllAnimationSettings(){
     const p=(now-exprStartAt)/exprDuration;
     if(p>=1){
       activeExpr=-1;
+      cleanupExtraIdleLayers(c);
       resetStickerExpressionVisuals(c);
       c.face.style.transform=`translate3d(${baseTx.toFixed(2)}px,${baseTy.toFixed(2)}px,0) rotate(${baseRot.toFixed(2)}deg) scale(${baseScale.toFixed(3)})`;
       nextExprAt=now+1500+Math.random()*1100;
@@ -7993,6 +8192,10 @@ function resetAllAnimationSettings(){
           c.exprMouth.innerHTML=`<polyline points="59,93 65,101 70,94 75,103 80,95 85,103 90,94 95,101 101,93" stroke="${pal.line}" stroke-width="3.0" stroke-linecap="round" stroke-linejoin="round" fill="none"/>`;
         }
       }
+    }
+    // Expressions 6..9: Demonic Star, Rift Skip, Skull Ricochet, Forbidden Chapter.
+    if(activeExpr>=6){
+      renderExtraIdle(c,activeExpr,p,now,pal,{x:baseTx,y:baseTy,rotation:baseRot,scale:baseScale});
     }
 
     requestAnimationFrame(stepFacialExpressions);
@@ -9066,8 +9269,9 @@ function initializeSavedTheme(){
     setAppTheme('default',true);
   }
 }
-const APP_VERSION='2.120';
+const APP_VERSION='2.121';
 const VERSION_HISTORY=[
+  {version:'2.121',added:'Four new theme-aware sticker idles: Demonic Star, Rift Skip, Skull Ricochet and Forbidden Chapter.',removed:'No removals.',fixed:'Restored the sticker face cleanly when a new idle is interrupted by a click, a hidden sticker or a theme change.',tone:'green'},
   {version:'2.120',added:'New loading-screen set: all 15 themed scenes from loading-screens-16x10.html (5 reworked, 10 new) with per-theme colours for all 16 themes (default and v1-v15), plus the new 15-score soundtrack.',removed:'The old five loading scenes and their five old scores.',fixed:'No fixes.',tone:'green'},
   {version:'2.119',added:'Silent page downloading setting (Privacy tab): Off by default, plus \'Thumbnails only\' and \'Thumbnails + post content\' modes that quietly load the posts on the current Library page one at a time and store the images in the local media cache. Full post content never uses your browser session.',removed:'No removals.',fixed:'If Instagram sends a warning while silent page downloading runs, the run stops at once, the setting switches back to Off, and a message tells you that it stopped.',tone:'green'},
   {version:'2.118',added:'A request counter in the top-bar status message, shown as "(X requests during this session)" after the status text (both when all is fine and when a warning is shown).',removed:'No removals.',fixed:'No fixes.',tone:'green'},
