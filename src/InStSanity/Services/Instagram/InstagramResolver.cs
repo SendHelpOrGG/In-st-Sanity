@@ -553,6 +553,40 @@ public sealed class InstagramResolver
 	static bool IsTransientFailure(string reason) =>
 		reason is "paused" or "session_blocked" or "rate_limited" or "challenge" or "blocked" or "unavailable";
 
+	/// <summary>
+	/// True when Instagram answered with its "page isn't available" page. A removed post
+	/// lands here, so retrying the same URL cannot bring it back.
+	/// </summary>
+	static bool IsRemovedPage(string html)
+	{
+		return html.Contains("page isn't available", StringComparison.OrdinalIgnoreCase)
+			|| html.Contains("page isn&#x27;t available", StringComparison.OrdinalIgnoreCase)
+			|| html.Contains("page isn&apos;t available", StringComparison.OrdinalIgnoreCase)
+			|| html.Contains("page isn’t available", StringComparison.OrdinalIgnoreCase)
+			|| html.Contains("page is not available", StringComparison.OrdinalIgnoreCase)
+			|| html.Contains("page is no longer available", StringComparison.OrdinalIgnoreCase)
+			|| html.Contains("page may have been removed", StringComparison.OrdinalIgnoreCase)
+			|| html.Contains("page may have been deleted", StringComparison.OrdinalIgnoreCase)
+			|| html.Contains("post has been removed", StringComparison.OrdinalIgnoreCase)
+			|| html.Contains("post was removed", StringComparison.OrdinalIgnoreCase)
+			|| html.Contains("post is no longer available", StringComparison.OrdinalIgnoreCase)
+			|| html.Contains("this post is unavailable", StringComparison.OrdinalIgnoreCase)
+			|| html.Contains("страница недоступна", StringComparison.OrdinalIgnoreCase)
+			|| html.Contains("страница была удалена", StringComparison.OrdinalIgnoreCase)
+			|| html.Contains("страница удалена", StringComparison.OrdinalIgnoreCase)
+			|| html.Contains("ця сторінка недоступна", StringComparison.OrdinalIgnoreCase)
+			|| html.Contains("página no está disponible", StringComparison.OrdinalIgnoreCase)
+			|| html.Contains("página se haya eliminado", StringComparison.OrdinalIgnoreCase)
+			|| html.Contains("página não está disponível", StringComparison.OrdinalIgnoreCase)
+			|| html.Contains("page n'est pas disponible", StringComparison.OrdinalIgnoreCase)
+			|| html.Contains("page a peut-être été supprimée", StringComparison.OrdinalIgnoreCase)
+			|| html.Contains("seite ist leider nicht verfügbar", StringComparison.OrdinalIgnoreCase)
+			|| html.Contains("seite wurde möglicherweise entfernt", StringComparison.OrdinalIgnoreCase)
+			|| html.Contains("pagina non è disponibile", StringComparison.OrdinalIgnoreCase)
+			|| html.Contains("strona jest niedostępna", StringComparison.OrdinalIgnoreCase)
+			|| html.Contains("bu sayfa kullanılamıyor", StringComparison.OrdinalIgnoreCase);
+	}
+
 	/// <summary>True when a signed CDN link in this post is expired (or expires within two minutes).</summary>
 	static bool HasExpiredMediaUrl(ResolvedPost post, bool summaryOnly)
 	{
@@ -747,7 +781,7 @@ public sealed class InstagramResolver
 					"Media info returned non-JSON content ({ContentType}) for {Shortcode}",
 					contentType,
 					shortcode);
-				return (null, "no_media");
+				return (null, IsRemovedPage(body) ? "post_removed" : "no_media");
 			}
 
 			var root = JsonNode.Parse(body);
@@ -807,6 +841,11 @@ public sealed class InstagramResolver
 			return (null, infoReason == "session_blocked" ? "session_blocked" : "paused");
 		}
 
+		if (infoReason == "post_removed")
+		{
+			return (null, "post_removed");
+		}
+
 		if (!allowHtmlFallback)
 		{
 			// An explicit open can use the session next; skipping this extra page fetch
@@ -826,13 +865,13 @@ public sealed class InstagramResolver
 			var direct = ParseFromPageJson(html, shortcode) ?? ParseFromOpenGraph(html, shortcode);
 			return direct is not null
 				? (WithShortcodeTimestamp(direct, shortcode), string.Empty)
-				: (null, "no_media");
+				: (null, IsRemovedPage(html) ? "post_removed" : "no_media");
 		}
 
 		// Keep a wall or a network reason from the HTML fetch. When the HTML fetch failed
 		// without a wall, keep the JSON wall reason: a timeout or an error on the embed
 		// must not hide that the post asked for a session.
-		var reason = fetchReason is "paused" or "session_blocked" or "login_wall" or "http_404" or "bad_url"
+		var reason = fetchReason is "paused" or "session_blocked" or "login_wall" or "http_404" or "bad_url" or "post_removed"
 			? fetchReason
 			: IsWallReason(infoReason) ? infoReason
 			: fetchReason.Length > 0 ? fetchReason : infoReason;
@@ -874,6 +913,11 @@ public sealed class InstagramResolver
 			return (null, reason);
 		}
 
+		if (reason == "post_removed")
+		{
+			return (null, "post_removed");
+		}
+
 		// Restricted posts can leave the media-info JSON empty even for a signed-in
 		// session. The logged-in post page carries the same post JSON, so read it there.
 		var (pageHtml, pageReason) = await FetchHtmlAsync(
@@ -891,14 +935,27 @@ public sealed class InstagramResolver
 		if (pageHtml is not null)
 		{
 			var pagePost = ParseFromPageJson(pageHtml, shortcode) ?? ParseFromOpenGraph(pageHtml, shortcode);
-			return pagePost is not null
-				? (WithShortcodeTimestamp(pagePost, shortcode), string.Empty)
-				: (null, reason.Length > 0 ? reason : "no_media");
+			if (pagePost is not null)
+			{
+				return (WithShortcodeTimestamp(pagePost, shortcode), string.Empty);
+			}
+
+			if (IsRemovedPage(pageHtml))
+			{
+				return (null, "post_removed");
+			}
+
+			return (null, reason.Length > 0 ? reason : "no_media");
 		}
 
 		if (IsTransientFailure(pageReason))
 		{
 			return (null, pageReason);
+		}
+
+		if (pageReason == "post_removed")
+		{
+			return (null, "post_removed");
 		}
 
 		return (null, reason.Length > 0 ? reason : pageReason);
@@ -953,6 +1010,11 @@ public sealed class InstagramResolver
 			{
 				return (null, sessionReason, false, false);
 			}
+
+			if (sessionReason == "post_removed")
+			{
+				return (null, "post_removed", false, false);
+			}
 		}
 
 		var htmlFallback = !(allowSession && sessionAvailable && !summaryOnly);
@@ -984,6 +1046,11 @@ public sealed class InstagramResolver
 			{
 				return (null, sessionReason, needsSession, false);
 			}
+
+			if (anonymous is null && sessionReason == "post_removed")
+			{
+				return (null, "post_removed", needsSession, false);
+			}
 		}
 
 		// save-free.net is the last resort for an explicit open or retry that Instagram
@@ -991,7 +1058,8 @@ public sealed class InstagramResolver
 		// opened post already shows its photos through the same fallback.
 		if (allowSession && _saveFree is not null &&
 			(anonymous is null || !anonymous.FullResolved) &&
-			!IsTransientFailure(anonymousReason))
+			!IsTransientFailure(anonymousReason) &&
+			anonymousReason != "post_removed")
 		{
 			IReadOnlyList<ResolvedMedia> fallback = Array.Empty<ResolvedMedia>();
 			try
@@ -1212,14 +1280,17 @@ public sealed class InstagramResolver
 			if (!response.IsSuccessStatusCode)
 			{
 				var status = (int)response.StatusCode;
-				if (status != 404)
+				if (status == 404)
 				{
-					_logger.LogDebug(
-						"Resolve fetch: upstream {Status} for {Url}",
-						status,
-						url);
+					// FetchHtmlAsync only requests post pages and their captioned embed.
+					// A missing page means the post was removed or the link is broken.
+					return (null, "post_removed");
 				}
 
+				_logger.LogDebug(
+					"Resolve fetch: upstream {Status} for {Url}",
+					status,
+					url);
 				return (null, $"http_{status}");
 			}
 
