@@ -236,8 +236,20 @@ internal static class WebViewBootstrapper
 			var root = document.RootElement;
 			if (root.ValueKind != JsonValueKind.Object ||
 				!root.TryGetProperty("action", out var action) ||
-				action.ValueKind != JsonValueKind.String ||
-				action.GetString() != "instsanity-diagnostic")
+				action.ValueKind != JsonValueKind.String)
+			{
+				return;
+			}
+
+			var actionName = action.GetString();
+			if (actionName == "instsanity-drag-window")
+			{
+				// The free space in the web top bar starts a native window move.
+				AppWindowSizing.BeginWindowDrag();
+				return;
+			}
+
+			if (actionName != "instsanity-diagnostic")
 			{
 				return;
 			}

@@ -1651,7 +1651,7 @@ body[data-theme="v15"] #dyiLinkWrap a { color:var(--t-accent2,#a8ffd1)!important
     <div class="version-history-list" id="versionHistoryList"></div>
   </section>
 </div>
-<button type="button" class="app-version-button" id="appVersionButton" onclick="showVersionHistory()" aria-label="Version 2.129; open version history">v.2.129</button>
+<button type="button" class="app-version-button" id="appVersionButton" onclick="showVersionHistory()" aria-label="Version 2.130; open version history">v.2.130</button>
 <div class="leaving-overlay" id="leavingPromptOverlay" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="leavingPromptTitle">
   <section class="leaving-dialog">
     <h2 id="leavingPromptTitle"><span class="brand-name leaving-title-brand" id="leavingPromptTitleText" data-text="Leaving already?"><span class="brand-part-sanity">Leaving already?</span></span></h2>
@@ -7318,6 +7318,31 @@ function showLeavingPrompt(){
 function collapseAppWindow(){
   try{fetch('/api/collapse-window',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'}).then(r=>{if(!r.ok)throw new Error('no endpoint');}).catch(()=>toast('Collapse is available in the desktop app. Press Alt+Space+N to minimize.'))}catch(_){toast('Collapse is available in the desktop app.') }
 }
+const WINDOW_DRAG_BLOCK_SELECTOR='button,a,input,select,textarea,label,summary,[role="button"],[role="link"],[onclick],[contenteditable="true"],.icon-btn,.login-btn,.window-controls,.filter';
+function windowDragBandHeight(){
+  const bar=document.querySelector('header.topbar');
+  if(!bar)return 0;
+  const rect=bar.getBoundingClientRect();
+  return rect.width>0?rect.bottom:0;
+}
+function isWindowDragBlocked(target){
+  return Boolean(target&&target.closest&&target.closest(WINDOW_DRAG_BLOCK_SELECTOR));
+}
+// The desktop window has no native caption since v2.126. Holding the free space in the
+// top band (sidebar brand row and the top bar) moves the native window through the
+// WebView2 message bridge; buttons and other controls keep their normal clicks.
+function beginWindowDrag(event){
+  if(event.button!==0||event.defaultPrevented)return;
+  const bridge=window.chrome&&window.chrome.webview;
+  if(!bridge||typeof bridge.postMessage!=='function')return;
+  if(event.clientY>windowDragBandHeight())return;
+  const target=event.target instanceof Element?event.target:null;
+  if(!target||!target.closest('.sidebar, .main-shell'))return;
+  if(isWindowDragBlocked(target))return;
+  event.preventDefault();
+  bridge.postMessage({action:'instsanity-drag-window'});
+}
+document.addEventListener('mousedown',beginWindowDrag,true);
 const APP_FULLSCREEN_ENTER_ICON='<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.8 11.2 20 4M15 4h5v5"/><path d="M11.2 12.8 4 20M9 20H4v-5"/></svg>';
 const APP_FULLSCREEN_EXIT_ICON='<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 4 12.8 11.2M17.8 11.2h-5v-5"/><path d="M4 20l7.2-7.2M6.2 12.8h5v5"/></svg>';
 let appFullscreenOn=false;
@@ -9420,8 +9445,9 @@ function initializeSavedTheme(){
     setAppTheme('default',true);
   }
 }
-const APP_VERSION='2.129';
+const APP_VERSION='2.130';
 const VERSION_HISTORY=[
+  {version:'2.130',added:'The top bar is a drag area again: hold its free space to move the app window, while buttons and other controls keep their normal clicks.',removed:'No removals.',fixed:'The borderless window can be moved again after the native top bar was removed.',tone:'yellow'},
   {version:'2.129',added:'No new features.',removed:'No removals.',fixed:'The Windows app window is kept in the taskbar again: the borderless window is marked as an app window, shown if it stayed hidden, and its state is written to the diagnostics log.',tone:'yellow'},
   {version:'2.128',added:'No new features.',removed:'No removals.',fixed:'The Windows app no longer opens to a white screen while the loading sound plays: the fixed borderless window is applied without replacing its presenter during the first activation, the WebView2 surface is repainted when the app page arrives, and a crashed render process reloads the page.',tone:'yellow'},
   {version:'2.127',added:'Removed and deleted posts now show a simple card with a sad sticker face and the text Post removed. The old lock icon, hint, buttons, photo badge, account and posted rows are gone from these cards.',removed:'The old removed-post cover details and the No media found card on posts that Instagram no longer returns.',fixed:'Deleted posts that resolved as no_media now use the same removed state in the grid, post detail and Save via URL.',tone:'green'},

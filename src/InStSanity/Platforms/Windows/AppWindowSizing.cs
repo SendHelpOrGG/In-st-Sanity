@@ -42,8 +42,17 @@ public static class AppWindowSizing
 	const uint SWP_SHOWWINDOW = 0x0040;
 	const int SW_SHOWNORMAL = 1;
 
+	const uint WM_NCLBUTTONDOWN = 0x00A1;
+	const int HTCAPTION = 2;
+
 	[DllImport("user32.dll")]
 	static extern uint GetDpiForWindow(IntPtr hwnd);
+
+	[DllImport("user32.dll")]
+	static extern bool ReleaseCapture();
+
+	[DllImport("user32.dll", EntryPoint = "SendMessageW")]
+	static extern IntPtr SendMessage(IntPtr hwnd, uint message, IntPtr wParam, IntPtr lParam);
 
 	[DllImport("user32.dll", EntryPoint = "GetWindowLongPtrW")]
 	static extern IntPtr GetWindowLongPtr(IntPtr hwnd, int index);
@@ -249,6 +258,32 @@ public static class AppWindowSizing
 				ShowWindow(hwnd, SW_SHOWNORMAL);
 
 			return IsWindowVisible(hwnd);
+		}
+		catch
+		{
+			return false;
+		}
+	}
+
+	/// <summary>
+	/// Starts the native window move loop from the web top bar drag area. The borderless
+	/// window has no caption, so Windows is told the mouse went down on one.
+	/// </summary>
+	public static bool BeginWindowDrag()
+	{
+		try
+		{
+			var appWindow = GetMainAppWindow();
+			if (appWindow is null)
+				return false;
+
+			var hwnd = Win32Interop.GetWindowFromWindowId(appWindow.Id);
+			if (hwnd == IntPtr.Zero)
+				return false;
+
+			ReleaseCapture();
+			SendMessage(hwnd, WM_NCLBUTTONDOWN, new IntPtr(HTCAPTION), IntPtr.Zero);
+			return true;
 		}
 		catch
 		{
