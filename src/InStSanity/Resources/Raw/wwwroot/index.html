@@ -1246,7 +1246,7 @@ body[data-theme="v15"] #dyiLinkWrap a { color:var(--t-accent2,#a8ffd1)!important
                 <button type="button" class="outline ui-toggle-btn" id="silentPageThumbsBtn" aria-pressed="false" onclick="setSilentPageMode('thumbs')">Thumbnails only</button>
                 <button type="button" class="outline ui-toggle-btn" id="silentPageFullBtn" aria-pressed="false" onclick="setSilentPageMode('full')">Thumbnails + post content</button>
               </div>
-              <p class="hint">Thumbnails only loads the card previews and stores each thumbnail in the local media cache. Thumbnails + post content also loads every photo and video link and stores all photos in the local media cache, so opening a post needs no wait. The app finds the last cached post and continues with the next posts, even on pages you have not opened yet. Requests run one post at a time with the shared pause switch, and full post content never uses your browser session.</p>
+              <p class="hint">Thumbnails only loads the card previews and stores each thumbnail in the local media cache. Thumbnails + post content also loads every photo and video link and stores all photos in the local media cache, so opening a post needs no wait. The app finds the last cached post and continues with the next posts. When a page is finished, the library turns to the next page by itself, just like a manual page change. Requests run one post at a time with the shared pause switch, and full post content never uses your browser session.</p>
               <p class="hint" id="silentPageStatus" role="status">Off. Nothing is downloaded silently.</p>
               <p class="hint">If Instagram sends a warning, silent downloading stops at once, switches back to Off, and tells you that it stopped.</p>
             </div>
@@ -1661,7 +1661,7 @@ body[data-theme="v15"] #dyiLinkWrap a { color:var(--t-accent2,#a8ffd1)!important
     <div class="version-history-list" id="versionHistoryList"></div>
   </section>
 </div>
-<button type="button" class="app-version-button" id="appVersionButton" onclick="showVersionHistory()" aria-label="Version 2.132; open version history">v.2.132</button>
+<button type="button" class="app-version-button" id="appVersionButton" onclick="showVersionHistory()" aria-label="Version 2.135; open version history">v.2.135</button>
 <div class="leaving-overlay" id="leavingPromptOverlay" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="leavingPromptTitle">
   <section class="leaving-dialog">
     <h2 id="leavingPromptTitle"><span class="brand-name leaving-title-brand" id="leavingPromptTitleText" data-text="Leaving already?"><span class="brand-part-sanity">Leaving already?</span></span></h2>
@@ -1887,6 +1887,7 @@ function toggleNoDuplicates(){setUiPref('noDuplicates',!isNoDuplicatesEnabled())
 const SILENT_PAGE_MODES=['off','thumbs','full'];
 let silentPageRunToken=0;
 let silentPageRunning=false;
+let silentPageAutoTurn=false;
 let silentPageProgress={done:0,total:0,finished:false};
 let silentPageStoppedReason='';
 function getSilentPageMode(){
@@ -1961,6 +1962,7 @@ function setSilentPageMode(mode){
   if(next!=='off')scheduleSilentPageDownload();
 }
 function scheduleSilentPageDownload(){
+  if(silentPageAutoTurn)return;
   cancelSilentPageDownload();
   silentPageStoppedReason='';
   const mode=getSilentPageMode();
@@ -2109,13 +2111,18 @@ async function runSilentPageDownload(token){
   syncSilentPageButtons();
   try{
     /* Work on the whole library, not only the page on screen. Cached answers are
-       applied first from local data, then loading continues after the last cached post. */
-    const list=getFilteredSortedPosts().filter(p=>silentPagePostUsable(p));
+       applied first from local data, then loading continues after the last cached post.
+       When the posts on the visible page are done, the library turns to the next page
+       that still has work, just like a manual page change, and loading goes on. */
+    const fullList=getFilteredSortedPosts();
+    const list=fullList.filter(p=>silentPagePostUsable(p));
     await silentPageApplyCachedSummaries(list,token);
     if(token!==silentPageRunToken)return;
     if(getSilentPageMode()==='off')return;
     const startIdx=silentPageStartIndex(list,mode);
     const queue=list.slice(startIdx).filter(p=>currentPost!==p._idx&&silentPagePostNeedsWork(p,mode));
+    const pageOfPost=new Map();
+    fullList.forEach((post,index)=>{if(post)pageOfPost.set(post,Math.floor(index/PAGE_SIZE)+1)});
     silentPageProgress={done:0,total:queue.length,finished:false};
     syncSilentPageButtons();
     for(const post of queue){
@@ -2123,6 +2130,19 @@ async function runSilentPageDownload(token){
       if(getSilentPageMode()==='off')return;
       if(silentPageWarningActive()){stopSilentPageDownloadForWarning();return}
       if(!silentPagePostNeedsWork(post,mode)||post.resolveFailedReason||summaryResolutionCoolingDown(post)){silentPageProgress.done++;syncSilentPageButtons();continue}
+      const targetPage=pageOfPost.get(post);
+      if(targetPage&&targetPage!==currentPage){
+        if(token!==silentPageRunToken)return;
+        silentPageAutoTurn=true;
+        try{goToPage(targetPage)}finally{silentPageAutoTurn=false}
+        if(token!==silentPageRunToken)return;
+        if(currentPage!==targetPage)return;
+        try{await currentPageCachedPromise}catch(_){}
+        if(token!==silentPageRunToken)return;
+        if(getSilentPageMode()==='off')return;
+        if(silentPageWarningActive()){stopSilentPageDownloadForWarning();return}
+        if(!silentPagePostNeedsWork(post,mode)||post.resolveFailedReason||summaryResolutionCoolingDown(post)){silentPageProgress.done++;syncSilentPageButtons();continue}
+      }
       const outcome=await silentResolveOnePost(post,mode,token);
       if(token!==silentPageRunToken)return;
       if(outcome==='warning'){stopSilentPageDownloadForWarning();return}
@@ -3344,7 +3364,7 @@ async function resolveSinglePostVisual(post,force=false,allowBackgroundMedia=fal
   post._resolvePromise=operation;
   if(operationFinished&&post._resolvePromise===operation){post.loading=false;post._resolvePromise=null}
   return operation;
-}let activeImportFileName='';let lastImportedJsonHash='';let lastImportedJsonSavedAt=0;let currentPageLoadToken=0;let currentPageSummaryController=null;let saveStateTimer=null;
+}let activeImportFileName='';let lastImportedJsonHash='';let lastImportedJsonSavedAt=0;let currentPageLoadToken=0;let currentPageSummaryController=null;let currentPageCachedPromise=Promise.resolve();let saveStateTimer=null;
 let bgIndexToken=0;let bgIndexRunning=false;
 function saveImportedPostsState(){
   if(saveStateTimer){clearTimeout(saveStateTimer);saveStateTimer=null}
@@ -3641,7 +3661,7 @@ function loadCurrentPagePosts(){
      backend (memory plus the JSON files on disk), so changing a page is instant and
      creates no traffic. Only clicking a post starts a request. */
   const pending=pagePosts.filter(p=>p&&currentPost!==p._idx&&p.url&&p.shortcode&&!String(p.shortcode).startsWith('Post #')&&(needsSummaryResolution(p)||needsSourceKindResolution(p))&&!clientSummaryCache[String(p.shortcode||'').toLowerCase()]);
-  (async()=>{
+  currentPageCachedPromise=(async()=>{
     try{
       if(pending.length){
         const urlsParam=pending.map(p=>p.url).join(',');
@@ -9565,8 +9585,9 @@ function initializeSavedTheme(){
     setAppTheme('default',true);
   }
 }
-const APP_VERSION='2.134';
+const APP_VERSION='2.135';
 const VERSION_HISTORY=[
+  {version:'2.135',added:'No new features.',removed:'No removals.',fixed:'Silent page downloading now turns the library to the next page by itself when the posts on the current page are finished, just like a manual page change, and keeps loading until the library is done.',tone:'yellow'},
   {version:'2.134',added:'App size is now a drop-down menu with exact window sizes: 1280 × 800, 1440 × 900, 1600 × 1000, 1920 × 1200, 2560 × 1600 and Full screen.',removed:'The four Small, Medium, Large and Extra large app size buttons.',fixed:'Silent page downloading now starts at the last cached post and keeps loading the next posts across the whole library, even on pages you have not opened, at the same speed as manual loading. Failed posts are remembered and are not requested again.',tone:'yellow'},
   {version:'2.133',added:'Removed posts now show their account and post date on saved cards and can be opened in the normal post view, with the crying sticker and "Post removed" in place of the content cards.',removed:'The standalone removed-card design that hid the account, date and post view.',fixed:'Removed posts keep the same post view as working posts, so the post URL can still be viewed and copied.',tone:'yellow'},
   {version:'2.132',added:'No new features.',removed:'The native caption drag of the window.',fixed:'The top bar drag now follows press-and-hold exactly: the window moves only while the mouse button is held and stops the moment it is released, even if the page misses the release.',tone:'yellow'},
