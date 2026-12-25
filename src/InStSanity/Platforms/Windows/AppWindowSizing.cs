@@ -124,7 +124,22 @@ public static class AppWindowSizing
 		try
 		{
 			var preset = FindPreset(NormalizePreset(id)) ?? Presets[1];
-			var presenter = OverlappedPresenter.Create();
+
+			// Change the already attached OverlappedPresenter in place. Calling SetPresenter with
+			// a new presenter again (for example inside the first Activated event) makes WinUI
+			// leave the window white while the WebView2 page keeps running in the background.
+			// SetPresenter is only needed when another presenter (full screen) is still active.
+			OverlappedPresenter presenter;
+			if (appWindow.Presenter is OverlappedPresenter active)
+			{
+				presenter = active;
+			}
+			else
+			{
+				presenter = OverlappedPresenter.Create();
+				appWindow.SetPresenter(presenter);
+			}
+
 			presenter.IsResizable = false;
 			presenter.IsMaximizable = false;
 			presenter.IsMinimizable = true;
@@ -143,7 +158,6 @@ public static class AppWindowSizing
 					// Keep the presenter fixed; only the title bar fallback failed.
 				}
 			}
-			appWindow.SetPresenter(presenter);
 
 			var scale = GetScale(appWindow);
 			var size = ComputePixelSize(appWindow, preset.Scale, scale);
@@ -156,6 +170,29 @@ public static class AppWindowSizing
 		catch
 		{
 			return false;
+		}
+	}
+
+	/// <summary>
+	/// Forces one real resize pass on the window. WinUI 3 can leave the client area white after
+	/// the borderless presenter is applied during startup; a resize makes WebView2 lay out and
+	/// paint its page again. Call this once after the window is shown.
+	/// </summary>
+	public static void NudgeRepaint(AppWindow appWindow)
+	{
+		try
+		{
+			var size = appWindow.Size;
+			if (size.Width <= 2 || size.Height <= 2)
+				return;
+
+			var position = appWindow.Position;
+			appWindow.MoveAndResize(new RectInt32(position.X, position.Y, size.Width - 1, size.Height));
+			appWindow.MoveAndResize(new RectInt32(position.X, position.Y, size.Width, size.Height));
+		}
+		catch
+		{
+			// best-effort repaint nudge
 		}
 	}
 

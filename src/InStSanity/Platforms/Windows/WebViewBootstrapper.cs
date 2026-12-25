@@ -310,16 +310,23 @@ internal static class WebViewBootstrapper
 		else
 		{
 			if (isInstagramBrowser) LogInstagramBrowserOverlay("CoreWebView2 not initialized; waiting for CoreWebView2Initialized.");
-			platformView.CoreWebView2Initialized += (sender, _) =>
+			platformView.CoreWebView2Initialized += (sender, args) =>
 			{
 				if (sender.CoreWebView2 is not null)
 				{
 					if (isInstagramBrowser) LogInstagramBrowserOverlay("CoreWebView2Initialized fired; configuring Instagram browser.");
 					Configure(sender.CoreWebView2, isInstagramBrowser, onOverlayMessage);
 				}
-				else if (isInstagramBrowser)
+				else
 				{
-					LogInstagramBrowserOverlay("CoreWebView2Initialized fired without a CoreWebView2 instance.");
+					// No WebView2 runtime, or the control failed to start: the control stays
+					// white. Record the real error so the diagnostics log says why.
+					AppDiagnostics.Write("webview.init-failed",
+						$"view={(isInstagramBrowser ? "instagram-browser" : "main-app")}; error={args.Exception?.Message ?? "unknown"}");
+					if (isInstagramBrowser)
+					{
+						LogInstagramBrowserOverlay("CoreWebView2Initialized fired without a CoreWebView2 instance.");
+					}
 				}
 			};
 		}
@@ -646,6 +653,21 @@ internal static class WebViewBootstrapper
 				$"view={(isInstagramBrowser ? "instagram-browser" : "main-app")}; kind={args.ProcessFailedKind}; " +
 				$"reason={args.Reason}; exitCode={args.ExitCode}; process={args.ProcessDescription}; " +
 				$"source={GetSafeWebViewSource(core.Source)}");
+
+			// A failed render or GPU process leaves a white (blank) WebView2 surface while
+			// page scripts may still be partly alive. Reload the main app page so the
+			// control paints again instead of staying white.
+			if (!isInstagramBrowser && args.ProcessFailedKind != CoreWebView2ProcessFailedKind.BrowserProcessExited)
+			{
+				try
+				{
+					core.Reload();
+				}
+				catch (Exception exception)
+				{
+					AppDiagnostics.WriteException("webview2.reload-after-failure-failed", exception);
+				}
+			}
 		};
 
 		if (isInstagramBrowser && onOverlayMessage is not null)
@@ -745,6 +767,23 @@ internal static class WebViewBootstrapper
 				args.Handled = true;
 			}
 		};
+	}
+
+	/// <summary>Forces one layout pass so the main WebView2 surface paints after the borderless window shows.</summary>
+	internal static void NudgeMainViewLayout(WebView webView)
+	{
+		try
+		{
+			if (webView.Handler?.PlatformView is Microsoft.UI.Xaml.FrameworkElement element)
+			{
+				element.InvalidateMeasure();
+				element.UpdateLayout();
+			}
+		}
+		catch
+		{
+			// best-effort repaint; the page keeps running even if the nudge fails.
+		}
 	}
 
 	/// <summary>

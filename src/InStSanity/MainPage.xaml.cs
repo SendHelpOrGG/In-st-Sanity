@@ -98,6 +98,11 @@ public partial class MainPage : ContentPage
 		// Let the HTML loading animation show after the document arrives, but verify the
 		// host returned this app rather than a successful HTTP error/empty document.
 		StartupOverlay.IsVisible = false;
+#if WINDOWS
+		// The borderless window can leave the WebView2 surface unpainted until it is laid
+		// out again; force one layout pass when the app document arrives.
+		WebViewBootstrapper.NudgeMainViewLayout(WebAppView);
+#endif
 		var snapshot = await ReadWebAppStartupSnapshotAsync();
 		if (generation != Volatile.Read(ref _startupMonitorGeneration)) return;
 		if (snapshot is { HasApp: false })

@@ -69,8 +69,9 @@ public static class MauiProgram
 
 					AppWindowSizing.ApplyFixedWindow(appWindow, AppWindowSizing.GetSavedPreset());
 
-					// Re-apply once on first activation in case MAUI maps its own presenter
-					// or size after the window-created hook.
+					// Re-check once on first activation in case MAUI maps its own presenter
+					// or size after the window-created hook. ApplyFixedWindow changes the
+					// attached presenter in place, so the presenter is not replaced here.
 					var sizingApplied = false;
 					platformWindow.Activated += (_, _) =>
 					{
@@ -78,6 +79,27 @@ public static class MauiProgram
 							return;
 						sizingApplied = true;
 						AppWindowSizing.ApplyFixedWindow(appWindow, AppWindowSizing.GetSavedPreset());
+
+						// WinUI 3 can leave the client area white after the borderless presenter
+						// is applied at startup while the WebView2 page keeps running. One real
+						// resize a moment after the first frame makes the page paint again.
+						var dispatcher = platformWindow.DispatcherQueue;
+						if (dispatcher is null)
+							return;
+						dispatcher.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, async () =>
+						{
+							try
+							{
+								await Task.Delay(250);
+								AppWindowSizing.NudgeRepaint(appWindow);
+								AppDiagnostics.Write("window.show",
+									$"presenter={appWindow.Presenter.Kind}; size={appWindow.Size.Width}x{appWindow.Size.Height}; repaint-nudge=done");
+							}
+							catch (Exception exception)
+							{
+								AppDiagnostics.WriteException("window.repaint-nudge-failed", exception);
+							}
+						});
 					};
 				}
 				catch
