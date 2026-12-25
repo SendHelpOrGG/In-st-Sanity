@@ -920,10 +920,10 @@ body[data-theme="v15"] #dyiLinkWrap a { color:var(--t-accent2,#a8ffd1)!important
 #settings-sound .ui-click-sound-select { width:100%; height:38px; min-height:38px; padding:0 11px; border:1px solid var(--t-input-border,#496073); border-radius:8px; background:var(--t-input-bg,rgba(15,23,42,.62)); color:var(--t-ink,#f1f5f9); font:inherit; font-size:11px; cursor:pointer; box-shadow:inset 0 1px rgba(204,251,241,.14); }
 #settings-sound .ui-click-sound-select:focus-visible { outline:2px solid var(--t-accent,#38bdf8); outline-offset:2px; }
 #settings-sound .ui-click-sound-select option { background:#161f26; color:#f1f5f9; }
-#settings-ui .app-size-select { width:100%; max-width:340px; height:38px; min-height:38px; padding:0 11px; border:1px solid var(--t-input-border,#496073); border-radius:8px; background:var(--t-input-bg,rgba(15,23,42,.62)); color:var(--t-ink,#f1f5f9); font:inherit; font-size:12px; cursor:pointer; box-shadow:inset 0 1px rgba(204,251,241,.14); }
-#settings-ui .app-size-select:focus-visible { outline:2px solid var(--t-accent,#38bdf8); outline-offset:2px; }
-#settings-ui .app-size-select option { background:#161f26; color:#f1f5f9; }
-#settings-ui .app-size-select:disabled { opacity:.55; cursor:not-allowed; }
+#settings-ui .app-size-dropdown { width:100%; max-width:340px; }
+#settings-ui .app-size-dropdown .sort-trigger:focus-visible { outline:2px solid var(--t-accent,#38bdf8); outline-offset:2px; }
+#settings-ui .app-size-dropdown .sort-trigger:disabled { opacity:.55; cursor:not-allowed; }
+#settings-ui .app-size-dropdown .sort-menu { z-index:60; }
 #resizerUpscaleToggleBtn:disabled { opacity:.45; cursor:not-allowed; }
 #resizerUpscaleToggleBtn:focus-visible { outline:2px solid var(--t-accent,#38bdf8); outline-offset:2px; }
 @media(max-width:760px) {
@@ -1371,15 +1371,20 @@ body[data-theme="v15"] #dyiLinkWrap a { color:var(--t-accent2,#a8ffd1)!important
           <div class="setting-body">
             <div class="anim-group">
               <div class="anim-group-title">Window size</div>
-              <label class="field-label" for="appSizeSelect">Size</label>
-              <select class="app-size-select" id="appSizeSelect" aria-label="App size" aria-describedby="appSizeHint" onchange="setAppWindowSize(this.value)">
-                <option value="w1280">1280 × 800</option>
-                <option value="w1440" selected>1440 × 900</option>
-                <option value="w1600">1600 × 1000</option>
-                <option value="w1920">1920 × 1200</option>
-                <option value="w2560">2560 × 1600</option>
-                <option value="fullscreen">Full screen</option>
-              </select>
+              <div class="sort-dropdown app-size-dropdown" id="appSizeDropdown">
+                <button type="button" class="sort-trigger" id="appSizeTriggerBtn" aria-haspopup="listbox" aria-expanded="false" aria-describedby="appSizeHint" onclick="toggleAppSizeMenu(event)">
+                  <span id="appSizeTriggerLabel">1440 × 900</span>
+                  <svg class="sort-chevron" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+                </button>
+                <div class="sort-menu" id="appSizeMenu" role="listbox" aria-label="App size">
+                  <button type="button" class="sort-option" data-value="w1280" role="option" aria-selected="false" onclick="selectAppSizeOption('w1280',event)"><span>1280 × 800</span><span class="sort-opt-dot"></span></button>
+                  <button type="button" class="sort-option active" data-value="w1440" role="option" aria-selected="true" onclick="selectAppSizeOption('w1440',event)"><span>1440 × 900</span><span class="sort-opt-dot"></span></button>
+                  <button type="button" class="sort-option" data-value="w1600" role="option" aria-selected="false" onclick="selectAppSizeOption('w1600',event)"><span>1600 × 1000</span><span class="sort-opt-dot"></span></button>
+                  <button type="button" class="sort-option" data-value="w1920" role="option" aria-selected="false" onclick="selectAppSizeOption('w1920',event)"><span>1920 × 1200</span><span class="sort-opt-dot"></span></button>
+                  <button type="button" class="sort-option" data-value="w2560" role="option" aria-selected="false" onclick="selectAppSizeOption('w2560',event)"><span>2560 × 1600</span><span class="sort-opt-dot"></span></button>
+                  <button type="button" class="sort-option" data-value="fullscreen" role="option" aria-selected="false" onclick="selectAppSizeOption('fullscreen',event)"><span>Full screen</span><span class="sort-opt-dot"></span></button>
+                </div>
+              </div>
               <p class="hint" id="appSizeHint">1440 × 900. The app keeps its 16:10 shape. Sizes that are too big for the screen are made smaller to fit.</p>
             </div>
           </div>
@@ -1661,7 +1666,7 @@ body[data-theme="v15"] #dyiLinkWrap a { color:var(--t-accent2,#a8ffd1)!important
     <div class="version-history-list" id="versionHistoryList"></div>
   </section>
 </div>
-<button type="button" class="app-version-button" id="appVersionButton" onclick="showVersionHistory()" aria-label="Version 2.136; open version history">v.2.136</button>
+<button type="button" class="app-version-button" id="appVersionButton" onclick="showVersionHistory()" aria-label="Version 2.137; open version history">v.2.137</button>
 <div class="leaving-overlay" id="leavingPromptOverlay" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="leavingPromptTitle">
   <section class="leaving-dialog">
     <h2 id="leavingPromptTitle"><span class="brand-name leaving-title-brand" id="leavingPromptTitleText" data-text="Leaving already?"><span class="brand-part-sanity">Leaving already?</span></span></h2>
@@ -7508,13 +7513,18 @@ function appWindowSizePresetLabel(preset,id){
   return APP_SIZE_FALLBACK_LABELS[id]||id||'';
 }
 function renderAppWindowSizeUi(){
-  const select=document.getElementById('appSizeSelect');
-  if(select){
-    if(appWindowSizePresets.length){
-      select.innerHTML=appWindowSizePresets.map(p=>`<option value="${escapeHtml(p.id)}">${escapeHtml(appWindowSizePresetLabel(p,p.id))}</option>`).join('');
-    }
-    if(appWindowSizeKey)select.value=appWindowSizeKey;
+  const menu=document.getElementById('appSizeMenu');
+  const triggerLabel=document.getElementById('appSizeTriggerLabel');
+  const options=appWindowSizePresets.length
+    ?appWindowSizePresets.map(p=>({id:p.id,label:appWindowSizePresetLabel(p,p.id)}))
+    :Object.entries(APP_SIZE_FALLBACK_LABELS).map(([id,text])=>({id,label:text}));
+  if(menu){
+    menu.innerHTML=options.map(o=>{
+      const active=o.id===appWindowSizeKey;
+      return `<button type="button" class="sort-option${active?' active':''}" data-value="${escapeHtml(o.id)}" role="option" aria-selected="${active?'true':'false'}" onclick="selectAppSizeOption('${escapeHtml(o.id)}',event)"><span>${escapeHtml(o.label)}</span><span class="sort-opt-dot"></span></button>`;
+    }).join('');
   }
+  if(triggerLabel)triggerLabel.textContent=appWindowSizePresetLabel(findAppWindowSizePreset(appWindowSizeKey),appWindowSizeKey)||'1440 × 900';
   const hint=document.getElementById('appSizeHint');
   if(!hint)return;
   const preset=findAppWindowSizePreset(appWindowSizeKey);
@@ -7534,14 +7544,35 @@ function applyAppWindowSizeResponse(data){
   renderAppWindowSizeUi();
   return true;
 }
+function toggleAppSizeMenu(e){
+  if(e)e.stopPropagation();
+  const dd=document.getElementById('appSizeDropdown');
+  const btn=document.getElementById('appSizeTriggerBtn');
+  if(!dd||(btn&&btn.disabled))return;
+  const open=!dd.classList.contains('open');
+  dd.classList.toggle('open',open);
+  if(btn)btn.setAttribute('aria-expanded',open?'true':'false');
+}
+function closeAppSizeMenu(){
+  const dd=document.getElementById('appSizeDropdown');
+  const btn=document.getElementById('appSizeTriggerBtn');
+  if(dd&&dd.classList.contains('open')){dd.classList.remove('open');if(btn)btn.setAttribute('aria-expanded','false')}
+}
+function selectAppSizeOption(value,e){
+  if(e)e.stopPropagation();
+  closeAppSizeMenu();
+  setAppWindowSize(value);
+}
+document.addEventListener('click',e=>{const dd=document.getElementById('appSizeDropdown');if(dd&&!dd.contains(e.target))closeAppSizeMenu()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeAppSizeMenu()});
 async function loadAppWindowSize(){
-  const select=document.getElementById('appSizeSelect');
+  const btn=document.getElementById('appSizeTriggerBtn');
   try{
     const resp=await fetch('/api/window-size',{headers:{'Accept':'application/json'}});
     if(!resp.ok)return false;
     const data=await resp.json().catch(()=>({}));
-    if(applyAppWindowSizeResponse(data)){if(select)select.disabled=false;return true;}
-    if(data&&data.desktop===false){const hint=document.getElementById('appSizeHint');if(hint)hint.textContent='App size is available in the desktop app.';if(select)select.disabled=true;}
+    if(applyAppWindowSizeResponse(data)){if(btn)btn.disabled=false;return true;}
+    if(data&&data.desktop===false){const hint=document.getElementById('appSizeHint');if(hint)hint.textContent='App size is available in the desktop app.';if(btn)btn.disabled=true;closeAppSizeMenu();}
   }catch(_){}
   return false;
 }
@@ -7549,8 +7580,8 @@ async function setAppWindowSize(size){
   const key=String(size||'').trim();
   if(!key||appWindowSizeBusy)return;
   appWindowSizeBusy=true;
-  const select=document.getElementById('appSizeSelect');
-  if(select)select.disabled=true;
+  const btn=document.getElementById('appSizeTriggerBtn');
+  if(btn)btn.disabled=true;
   try{
     const resp=await fetch('/api/window-size',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({size:key})});
     if(!resp.ok)throw new Error('no endpoint');
@@ -7560,10 +7591,10 @@ async function setAppWindowSize(size){
     playUiClick();
   }catch(_){
     toast('App size is available in the desktop app.');
-    if(select)select.value=appWindowSizeKey;
+    renderAppWindowSizeUi();
   }finally{
     appWindowSizeBusy=false;
-    if(select)select.disabled=false;
+    if(btn)btn.disabled=false;
   }
 }
 window.loadAppWindowSize=loadAppWindowSize;
@@ -8036,8 +8067,9 @@ function projectIdlePoint(px,py,tx,ty,rotation,sx=1,sy=sx){
   return{x:80+tx+dx*Math.cos(a)-dy*Math.sin(a),y:80+ty+dx*Math.sin(a)+dy*Math.cos(a)};
 }
 // A genuine inverted pentagram: five equal-radius vertices joined by skips of
-// two. Both the star and sealing circle are beyond the original 0..160 box.
-const DEMON_STAR_CENTER={x:178,y:46},DEMON_STAR_RADIUS=12.8;
+// two. The star sits above the imp's head so the star and his head stay inside
+// the sidebar panel while he draws it.
+const DEMON_STAR_CENTER={x:108,y:34},DEMON_STAR_RADIUS=12.8;
 const DEMON_STAR_VERTICES=Array.from({length:5},(_,i)=>{const a=(90+i*72)*Math.PI/180;return[DEMON_STAR_CENTER.x+Math.cos(a)*DEMON_STAR_RADIUS,DEMON_STAR_CENTER.y+Math.sin(a)*DEMON_STAR_RADIUS];});
 const DEMON_STAR_POINTS=[0,2,4,1,3,0].map(i=>DEMON_STAR_VERTICES[i]);
 const DEMON_STAR_LENGTHS=DEMON_STAR_POINTS.slice(1).map((p,i)=>Math.hypot(p[0]-DEMON_STAR_POINTS[i][0],p[1]-DEMON_STAR_POINTS[i][1]));
@@ -8070,7 +8102,7 @@ function renderExtraIdle(c,index,p,now,pal,base){
   let fx='',front='',stage='',world='',phase='anticipate',clip='';
   if(index===6){
     // Demonic Star. The actual horn draws all five strokes of an inverted
-    // pentagram, outside the badge; a closing circle seals the completed star.
+    // pentagram above the badge, inside the sidebar; a closing circle seals the completed star.
     const perform=extraHold(p,.05,.18,.73,.89),write=extraSmooth((p-.22)/.48),pen=hornStarSample(write);
     rotation=-6*perform+1.6*Math.sin(p*19)*extraHold(p,.20,.26,.70,.78);
     const idleTip=projectIdlePoint(104,56,base.x,base.y,base.rotation+rotation,base.scale);
@@ -8078,10 +8110,10 @@ function renderExtraIdle(c,index,p,now,pal,base){
     eyeX=2.1*perform;eyeY=-1.5*perform;left=1-.23*perform;right=1-.39*perform;mouthFlat=.64*perform;
     eyeClosed=extraHold(p,.79,.815,.845,.88);
     const ink=extraHold(p,.20,.24,.94,1),seal=extraSmooth((p-.70)/.14),spark=extraPulse(p,.70,.87),d='M'+DEMON_STAR_POINTS.map(pt=>pt.join(' ')).join(' L');
-    world=`<path data-fx="horn-written-star" data-reference="inverted-pentagram" data-outside-sticker="true" data-progress="${extraN(pen.progress)}" d="${d}" pathLength="1" stroke-dasharray="1" stroke-dashoffset="${extraN(1-pen.progress)}" fill="none" stroke="${pal.c2}" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" opacity="${extraN(ink)}"/>`;
+    world=`<path data-fx="horn-written-star" data-reference="inverted-pentagram" data-progress="${extraN(pen.progress)}" d="${d}" pathLength="1" stroke-dasharray="1" stroke-dashoffset="${extraN(1-pen.progress)}" fill="none" stroke="${pal.c2}" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" opacity="${extraN(ink)}"/>`;
     if(p>=.22&&p<.72)world+=`<circle data-fx="horn-quill-contact" cx="${extraN(pen.x)}" cy="${extraN(pen.y)}" r="1.35" fill="${pal.line}" opacity="${extraN(ink)}"/>`;
-    world+=`<circle data-fx="demonic-star-ring" data-outside-sticker="true" cx="178" cy="46" r="16" transform="rotate(90 178 46)" pathLength="1" stroke-dasharray="1" stroke-dashoffset="${extraN(1-seal)}" fill="none" stroke="${pal.c1}" stroke-width="1.45" stroke-linecap="round" opacity="${extraN(ink*.8*seal)}"/>`;
-    if(spark>0)world+=`<g data-fx="seal-demonic-star">${actionBurst(pal,178,46,spark*.55,7)}</g>`;
+    world+=`<circle data-fx="demonic-star-ring" cx="${DEMON_STAR_CENTER.x}" cy="${DEMON_STAR_CENTER.y}" r="16" transform="rotate(90 ${DEMON_STAR_CENTER.x} ${DEMON_STAR_CENTER.y})" pathLength="1" stroke-dasharray="1" stroke-dashoffset="${extraN(1-seal)}" fill="none" stroke="${pal.c1}" stroke-width="1.45" stroke-linecap="round" opacity="${extraN(ink*.8*seal)}"/>`;
+    if(spark>0)world+=`<g data-fx="seal-demonic-star">${actionBurst(pal,DEMON_STAR_CENTER.x,DEMON_STAR_CENTER.y,spark*.55,7)}</g>`;
     phase=p<.22?'ready-quill':p<.70?'draw-pentagram':p<.84?'seal-star':p<.95?'withdraw':'settle';
   }else if(index===7){
     // Rift Skip. Keep his volume; mask the crossing against the actual curved front rims.
@@ -9585,8 +9617,9 @@ function initializeSavedTheme(){
     setAppTheme('default',true);
   }
 }
-const APP_VERSION='2.136';
+const APP_VERSION='2.137';
 const VERSION_HISTORY=[
+  {version:'2.137',added:'The window size setting now uses the same theme-aware drop-down style as the sort menu on the Saved Posts JSON tab.',removed:'The "Size" label above the window size drop-down.',fixed:'The Demonic Star idle now draws the star above the imp inside the sidebar panel, so the star and his head stay inside the panel during the whole animation.',tone:'yellow'},
   {version:'2.136',added:'No new features.',removed:'No removals.',fixed:'The top-bar controls now keep the same 10 px gap between the restart and settings group, the account button and the window controls at every window size.',tone:'yellow'},
   {version:'2.135',added:'No new features.',removed:'No removals.',fixed:'Silent page downloading now turns the library to the next page by itself when the posts on the current page are finished, just like a manual page change, and keeps loading until the library is done.',tone:'yellow'},
   {version:'2.134',added:'App size is now a drop-down menu with exact window sizes: 1280 × 800, 1440 × 900, 1600 × 1000, 1920 × 1200, 2560 × 1600 and Full screen.',removed:'The four Small, Medium, Large and Extra large app size buttons.',fixed:'Silent page downloading now starts at the last cached post and keeps loading the next posts across the whole library, even on pages you have not opened, at the same speed as manual loading. Failed posts are remembered and are not requested again.',tone:'yellow'},
