@@ -35,7 +35,10 @@ public sealed class ToggleFullscreenEndpoint : IApiEndpoint
 
 					if (appWindow.Presenter.Kind == Microsoft.UI.Windowing.AppWindowPresenterKind.FullScreen)
 					{
-						ok = AppWindowSizing.ApplyFixedWindow(appWindow, AppWindowSizing.GetSavedPreset());
+						var windowed = AppWindowSizing.GetLastWindowedPreset();
+						ok = AppWindowSizing.ApplyFixedWindow(appWindow, windowed);
+						if (ok)
+							AppWindowSizing.SavePreset(windowed);
 						fullscreen = false;
 					}
 					else

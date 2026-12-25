@@ -9,26 +9,33 @@ using Windows.Graphics;
 namespace InStSanity.Platforms.Windows;
 
 /// <summary>
-/// Fixed-size window presets and the borderless, non-resizable presenter used by the
-/// desktop app. The window has no native title bar, cannot be dragged, and is always
-/// centered in the primary display's work area at the saved 16:10 size.
+/// Exact window size presets and the borderless, non-resizable presenter used by the
+/// desktop app. Windowed presets have no native title bar, cannot be dragged, and are
+/// centered in the primary display's work area at the saved size.
 /// </summary>
 public static class AppWindowSizing
 {
 	public const string PreferenceKey = "app_window_size";
-	public const string DefaultPreset = "medium";
+	public const string LastWindowedPreferenceKey = "app_window_last_windowed";
+	public const string DefaultPreset = "w1440";
+	public const string FullScreenPreset = "fullscreen";
 	public const double BaseWidthDip = 1440;
 	public const double BaseHeightDip = 900;
 	const double ScreenMarginDip = 16;
 
-	public sealed record Preset(string Id, string Label, double Scale);
+	public sealed record Preset(string Id, string Label, double WidthDip, double HeightDip)
+	{
+		public bool IsFullScreen => WidthDip <= 0 || HeightDip <= 0;
+	}
 
 	public static readonly Preset[] Presets =
 	{
-		new("small", "Small", 0.8),
-		new("medium", "Medium", 1.0),
-		new("large", "Large", 1.2),
-		new("xlarge", "Extra large", 1.4),
+		new("w1280", "1280 × 800", 1280, 800),
+		new("w1440", "1440 × 900", 1440, 900),
+		new("w1600", "1600 × 1000", 1600, 1000),
+		new("w1920", "1920 × 1200", 1920, 1200),
+		new("w2560", "2560 × 1600", 2560, 1600),
+		new(FullScreenPreset, "Full screen", 0, 0),
 	};
 
 	const int GWL_EXSTYLE = -20;
@@ -83,7 +90,22 @@ public static class AppWindowSizing
 		return Presets.FirstOrDefault(preset => string.Equals(preset.Id, trimmed, StringComparison.OrdinalIgnoreCase));
 	}
 
-	public static string NormalizePreset(string? id) => FindPreset(id)?.Id ?? DefaultPreset;
+	public static string NormalizePreset(string? id)
+	{
+		var preset = FindPreset(id);
+		if (preset is not null)
+			return preset.Id;
+
+		// Older versions saved scale names instead of exact sizes.
+		return id?.Trim().ToLowerInvariant() switch
+		{
+			"small" => "w1280",
+			"medium" => "w1440",
+			"large" => "w1600",
+			"xlarge" => "w1920",
+			_ => DefaultPreset,
+		};
+	}
 
 	public static string GetSavedPreset()
 	{
@@ -97,11 +119,28 @@ public static class AppWindowSizing
 		}
 	}
 
+	/// <summary>The last windowed preset, used when Full screen is closed again.</summary>
+	public static string GetLastWindowedPreset()
+	{
+		try
+		{
+			var saved = NormalizePreset(Preferences.Default.Get(LastWindowedPreferenceKey, DefaultPreset));
+			return string.Equals(saved, FullScreenPreset, StringComparison.OrdinalIgnoreCase) ? DefaultPreset : saved;
+		}
+		catch
+		{
+			return DefaultPreset;
+		}
+	}
+
 	public static void SavePreset(string? id)
 	{
 		try
 		{
-			Preferences.Default.Set(PreferenceKey, NormalizePreset(id));
+			var normalized = NormalizePreset(id);
+			Preferences.Default.Set(PreferenceKey, normalized);
+			if (!string.Equals(normalized, FullScreenPreset, StringComparison.OrdinalIgnoreCase))
+				Preferences.Default.Set(LastWindowedPreferenceKey, normalized);
 		}
 		catch
 		{
@@ -113,8 +152,8 @@ public static class AppWindowSizing
 	public static (double Width, double Height) GetStartupDipSize(string? id)
 	{
 		var preset = FindPreset(NormalizePreset(id)) ?? Presets[1];
-		var width = BaseWidthDip * preset.Scale;
-		var height = BaseHeightDip * preset.Scale;
+		var width = preset.IsFullScreen ? BaseWidthDip : preset.WidthDip;
+		var height = preset.IsFullScreen ? BaseHeightDip : preset.HeightDip;
 		try
 		{
 			var display = DeviceDisplay.Current.MainDisplayInfo;
@@ -165,6 +204,8 @@ public static class AppWindowSizing
 		try
 		{
 			var preset = FindPreset(NormalizePreset(id)) ?? Presets[1];
+			if (preset.IsFullScreen)
+				preset = FindPreset(GetLastWindowedPreset()) ?? Presets[1];
 
 			// Change the already attached OverlappedPresenter in place. Calling SetPresenter with
 			// a new presenter again (for example inside the first Activated event) makes WinUI
@@ -204,7 +245,7 @@ public static class AppWindowSizing
 			}
 
 			var scale = GetScale(appWindow);
-			var size = ComputePixelSize(appWindow, preset.Scale, scale);
+			var size = ComputePixelSize(appWindow, preset, scale);
 			var workArea = GetPrimaryWorkArea(appWindow);
 			var x = workArea.X + Math.Max(0, (workArea.Width - size.Width) / 2);
 			var y = workArea.Y + Math.Max(0, (workArea.Height - size.Height) / 2);
@@ -217,6 +258,27 @@ public static class AppWindowSizing
 		}
 	}
 
+	/// <summary>Applies a window size preset, including Full screen, and reports whether it took effect.</summary>
+	public static bool ApplyPreset(AppWindow appWindow, string? id)
+	{
+		var preset = FindPreset(NormalizePreset(id)) ?? Presets[1];
+		if (preset.IsFullScreen)
+		{
+			try
+			{
+				if (appWindow.Presenter.Kind != AppWindowPresenterKind.FullScreen)
+					appWindow.SetPresenter(AppWindowPresenterKind.FullScreen);
+				return appWindow.Presenter.Kind == AppWindowPresenterKind.FullScreen;
+			}
+			catch
+			{
+				return false;
+			}
+		}
+
+		return ApplyFixedWindow(appWindow, preset.Id);
+	}
+
 	/// <summary>
 	/// Forces one real resize pass on the window. WinUI 3 can leave the client area white after
 	/// the borderless presenter is applied during startup; a resize makes WebView2 lay out and
@@ -226,6 +288,10 @@ public static class AppWindowSizing
 	{
 		try
 		{
+			// A full screen presenter has no borderless client area to repaint.
+			if (appWindow.Presenter.Kind == AppWindowPresenterKind.FullScreen)
+				return;
+
 			var size = appWindow.Size;
 			if (size.Width <= 2 || size.Height <= 2)
 				return;
@@ -388,22 +454,31 @@ public static class AppWindowSizing
 	{
 		var preset = FindPreset(NormalizePreset(id)) ?? Presets[1];
 		var scale = GetScale(appWindow);
-		var size = ComputePixelSize(appWindow, preset.Scale, scale);
 		if (scale <= 0)
 			scale = 1;
+		if (preset.IsFullScreen)
+		{
+			var workArea = GetPrimaryWorkArea(appWindow);
+			return (Math.Round(workArea.Width / scale), Math.Round(workArea.Height / scale));
+		}
+		var size = ComputePixelSize(appWindow, preset, scale);
 		return (Math.Round(size.Width / scale), Math.Round(size.Height / scale));
 	}
 
-	static (int Width, int Height) ComputePixelSize(AppWindow appWindow, double presetScale, double dpiScale)
+	static (int Width, int Height) ComputePixelSize(AppWindow appWindow, Preset preset, double dpiScale)
 	{
+		if (preset.IsFullScreen)
+			preset = Presets[1];
 		var workArea = GetPrimaryWorkArea(appWindow);
 		var margin = (int)Math.Round(ScreenMarginDip * dpiScale);
 		var maxWidth = Math.Max(480, workArea.Width - margin * 2);
 		var maxHeight = Math.Max(300, workArea.Height - margin * 2);
-		var ratio = BaseWidthDip / BaseHeightDip;
+		var widthDip = preset.WidthDip > 0 ? preset.WidthDip : BaseWidthDip;
+		var heightDip = preset.HeightDip > 0 ? preset.HeightDip : BaseHeightDip;
+		var ratio = widthDip / heightDip;
 
-		var width = BaseWidthDip * presetScale * dpiScale;
-		var height = BaseHeightDip * presetScale * dpiScale;
+		var width = widthDip * dpiScale;
+		var height = heightDip * dpiScale;
 		if (width > maxWidth || height > maxHeight)
 		{
 			var fit = Math.Min(maxWidth / width, maxHeight / height);

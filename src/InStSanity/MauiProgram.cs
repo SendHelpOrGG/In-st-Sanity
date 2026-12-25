@@ -67,7 +67,7 @@ public static class MauiProgram
 						// The icon is cosmetic; never block window creation over it.
 					}
 
-					AppWindowSizing.ApplyFixedWindow(appWindow, AppWindowSizing.GetSavedPreset());
+					AppWindowSizing.ApplyPreset(appWindow, AppWindowSizing.GetSavedPreset());
 
 					// WinUI 3 can leave the client area white after the borderless presenter
 					// is applied at startup while the WebView2 page keeps running, and it can
@@ -103,15 +103,15 @@ public static class MauiProgram
 					}
 
 					// Re-check once on first activation in case MAUI maps its own presenter
-					// or size after the window-created hook. ApplyFixedWindow changes the
-					// attached presenter in place, so the presenter is not replaced here.
+					// or size after the window-created hook. ApplyPreset changes the
+					// attached presenter in place for windowed sizes.
 					var sizingApplied = false;
 					platformWindow.Activated += (_, _) =>
 					{
 						if (sizingApplied)
 							return;
 						sizingApplied = true;
-						AppWindowSizing.ApplyFixedWindow(appWindow, AppWindowSizing.GetSavedPreset());
+						AppWindowSizing.ApplyPreset(appWindow, AppWindowSizing.GetSavedPreset());
 						ScheduleStartupRepair();
 					};
 

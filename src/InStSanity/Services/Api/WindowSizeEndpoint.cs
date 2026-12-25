@@ -6,8 +6,9 @@ using Microsoft.Maui.ApplicationModel;
 namespace InStSanity.Services.Api;
 
 /// <summary>
-/// <c>GET/POST /api/window-size</c> — reads or changes the fixed desktop window size preset.
-/// The window keeps its 16:10 shape and is capped to fit the primary display's work area.
+/// <c>GET/POST /api/window-size</c> — reads or changes the desktop window size preset.
+/// Windowed presets have exact sizes with a 16:10 shape and are capped to fit the primary
+/// display's work area. The Full screen preset fills the display.
 /// </summary>
 public sealed class WindowSizeEndpoint : IApiEndpoint
 {
@@ -89,11 +90,8 @@ public sealed class WindowSizeEndpoint : IApiEndpoint
 					{
 						size = AppWindowSizing.NormalizePreset(newPresetId);
 						AppWindowSizing.SavePreset(size);
-						if (appWindow.Presenter.Kind != Microsoft.UI.Windowing.AppWindowPresenterKind.FullScreen)
-						{
-							if (!AppWindowSizing.ApplyFixedWindow(appWindow, size))
-								return;
-						}
+						if (!AppWindowSizing.ApplyPreset(appWindow, size))
+							return;
 					}
 
 					fullscreen = appWindow.Presenter.Kind == Microsoft.UI.Windowing.AppWindowPresenterKind.FullScreen;
@@ -103,7 +101,7 @@ public sealed class WindowSizeEndpoint : IApiEndpoint
 					foreach (var preset in AppWindowSizing.Presets)
 					{
 						var presetSize = AppWindowSizing.GetEffectiveDipSize(appWindow, preset.Id);
-						presets.Add(new { id = preset.Id, label = preset.Label, width = presetSize.Width, height = presetSize.Height });
+						presets.Add(new { id = preset.Id, label = preset.Label, width = presetSize.Width, height = presetSize.Height, fullscreen = preset.IsFullScreen });
 					}
 					ok = true;
 				}

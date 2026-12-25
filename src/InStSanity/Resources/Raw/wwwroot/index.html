@@ -920,6 +920,10 @@ body[data-theme="v15"] #dyiLinkWrap a { color:var(--t-accent2,#a8ffd1)!important
 #settings-sound .ui-click-sound-select { width:100%; height:38px; min-height:38px; padding:0 11px; border:1px solid var(--t-input-border,#496073); border-radius:8px; background:var(--t-input-bg,rgba(15,23,42,.62)); color:var(--t-ink,#f1f5f9); font:inherit; font-size:11px; cursor:pointer; box-shadow:inset 0 1px rgba(204,251,241,.14); }
 #settings-sound .ui-click-sound-select:focus-visible { outline:2px solid var(--t-accent,#38bdf8); outline-offset:2px; }
 #settings-sound .ui-click-sound-select option { background:#161f26; color:#f1f5f9; }
+#settings-ui .app-size-select { width:100%; max-width:340px; height:38px; min-height:38px; padding:0 11px; border:1px solid var(--t-input-border,#496073); border-radius:8px; background:var(--t-input-bg,rgba(15,23,42,.62)); color:var(--t-ink,#f1f5f9); font:inherit; font-size:12px; cursor:pointer; box-shadow:inset 0 1px rgba(204,251,241,.14); }
+#settings-ui .app-size-select:focus-visible { outline:2px solid var(--t-accent,#38bdf8); outline-offset:2px; }
+#settings-ui .app-size-select option { background:#161f26; color:#f1f5f9; }
+#settings-ui .app-size-select:disabled { opacity:.55; cursor:not-allowed; }
 #resizerUpscaleToggleBtn:disabled { opacity:.45; cursor:not-allowed; }
 #resizerUpscaleToggleBtn:focus-visible { outline:2px solid var(--t-accent,#38bdf8); outline-offset:2px; }
 @media(max-width:760px) {
@@ -1230,7 +1234,7 @@ body[data-theme="v15"] #dyiLinkWrap a { color:var(--t-accent2,#a8ffd1)!important
             <div class="settings-card-head-inner">
             <div class="settings-card-head-text">
               <h2>Silent page downloading</h2>
-              <p>Quietly load the posts on the Library page you are viewing, without clicking each post. Off by default.</p>
+              <p>Quietly continue loading your library from the last cached post, without opening each post or page. Off by default.</p>
             </div>
             <span class="settings-card-chevron" aria-hidden="true">▾</span>
           </div></div>
@@ -1242,7 +1246,7 @@ body[data-theme="v15"] #dyiLinkWrap a { color:var(--t-accent2,#a8ffd1)!important
                 <button type="button" class="outline ui-toggle-btn" id="silentPageThumbsBtn" aria-pressed="false" onclick="setSilentPageMode('thumbs')">Thumbnails only</button>
                 <button type="button" class="outline ui-toggle-btn" id="silentPageFullBtn" aria-pressed="false" onclick="setSilentPageMode('full')">Thumbnails + post content</button>
               </div>
-              <p class="hint">Thumbnails only loads the card previews for the page and stores each thumbnail in the local media cache. Thumbnails + post content also loads every photo and video link and stores all photos in the local media cache, so opening a post needs no wait. Requests run one post at a time with the shared pause switch, and full post content never uses your browser session.</p>
+              <p class="hint">Thumbnails only loads the card previews and stores each thumbnail in the local media cache. Thumbnails + post content also loads every photo and video link and stores all photos in the local media cache, so opening a post needs no wait. The app finds the last cached post and continues with the next posts, even on pages you have not opened yet. Requests run one post at a time with the shared pause switch, and full post content never uses your browser session.</p>
               <p class="hint" id="silentPageStatus" role="status">Off. Nothing is downloaded silently.</p>
               <p class="hint">If Instagram sends a warning, silent downloading stops at once, switches back to Off, and tells you that it stopped.</p>
             </div>
@@ -1360,20 +1364,23 @@ body[data-theme="v15"] #dyiLinkWrap a { color:var(--t-accent2,#a8ffd1)!important
             <div class="settings-card-head-inner">
               <div class="settings-card-head-text">
                 <h2>App size</h2>
-                <p>Choose the fixed desktop window size. The app keeps its 16:10 shape and stays centered on the screen.</p>
+                <p>Choose the desktop window size from the list. Windowed sizes keep their 16:10 shape and stay centered on the screen.</p>
               </div>
               <span class="settings-card-chevron" aria-hidden="true">▾</span>
             </div></div>
           <div class="setting-body">
             <div class="anim-group">
               <div class="anim-group-title">Window size</div>
-              <div class="background-actions" id="appSizeButtons" role="group" aria-label="App size">
-                <button type="button" class="outline ui-toggle-btn" id="appSizeSmallBtn" data-app-size="small" aria-pressed="false" onclick="setAppWindowSize('small')">Small</button>
-                <button type="button" class="outline ui-toggle-btn active" id="appSizeMediumBtn" data-app-size="medium" aria-pressed="true" onclick="setAppWindowSize('medium')">Medium</button>
-                <button type="button" class="outline ui-toggle-btn" id="appSizeLargeBtn" data-app-size="large" aria-pressed="false" onclick="setAppWindowSize('large')">Large</button>
-                <button type="button" class="outline ui-toggle-btn" id="appSizeXLargeBtn" data-app-size="xlarge" aria-pressed="false" onclick="setAppWindowSize('xlarge')">Extra large</button>
-              </div>
-              <p class="hint" id="appSizeHint">Medium — 1440 × 900. The app keeps its 16:10 shape. Sizes that are too big for the screen are made smaller to fit.</p>
+              <label class="field-label" for="appSizeSelect">Size</label>
+              <select class="app-size-select" id="appSizeSelect" aria-label="App size" aria-describedby="appSizeHint" onchange="setAppWindowSize(this.value)">
+                <option value="w1280">1280 × 800</option>
+                <option value="w1440" selected>1440 × 900</option>
+                <option value="w1600">1600 × 1000</option>
+                <option value="w1920">1920 × 1200</option>
+                <option value="w2560">2560 × 1600</option>
+                <option value="fullscreen">Full screen</option>
+              </select>
+              <p class="hint" id="appSizeHint">1440 × 900. The app keeps its 16:10 shape. Sizes that are too big for the screen are made smaller to fit.</p>
             </div>
           </div>
         </div>
@@ -1880,7 +1887,7 @@ function toggleNoDuplicates(){setUiPref('noDuplicates',!isNoDuplicatesEnabled())
 const SILENT_PAGE_MODES=['off','thumbs','full'];
 let silentPageRunToken=0;
 let silentPageRunning=false;
-let silentPageProgress={done:0,total:0};
+let silentPageProgress={done:0,total:0,finished:false};
 let silentPageStoppedReason='';
 function getSilentPageMode(){
   const mode=String(getUiPref('silentPageDownload','off'));
@@ -1895,10 +1902,18 @@ function silentPageStatusTextFor(mode){
       ?'Stopped: Instagram sent a warning. Silent page downloading is now Off.'
       :'Off. Nothing is downloaded silently.';
   }
-  if(!activeImportFileName||!posts.length)return `${silentPageModeLabel(mode)}. Load a JSON file to start.`;
-  if(silentPageRunning)return `${silentPageModeLabel(mode)}: ${silentPageProgress.done} of ${silentPageProgress.total} post${silentPageProgress.total===1?'':'s'} on this page.`;
-  if(silentPageProgress.total>0&&silentPageProgress.done>=silentPageProgress.total)return `${silentPageModeLabel(mode)}: this page is done (${silentPageProgress.total} post${silentPageProgress.total===1?'':'s'}).`;
-  return `${silentPageModeLabel(mode)}. Waiting for the page.`;
+  const label=silentPageModeLabel(mode);
+  if(!activeImportFileName||!posts.length)return `${label}. Load a JSON file to start.`;
+  const total=silentPageProgress.total;
+  const done=silentPageProgress.done;
+  const count=n=>`${n} post${n===1?'':'s'}`;
+  if(silentPageRunning)return `${label}: ${done} of ${count(total)} loaded.`;
+  if(silentPageProgress.finished){
+    if(total>0&&done>=total)return `${label}: loaded ${count(total)}.`;
+    if(total>0)return `${label}: ${done} of ${count(total)} loaded. Will continue later.`;
+    return `${label}: all posts are loaded.`;
+  }
+  return `${label}. Waiting for the library.`;
 }
 function syncSilentPageButtons(){
   const mode=getSilentPageMode();
@@ -1919,7 +1934,7 @@ function silentPageWarningActive(){
 function cancelSilentPageDownload(){
   silentPageRunToken++;
   silentPageRunning=false;
-  silentPageProgress={done:0,total:0};
+  silentPageProgress={done:0,total:0,finished:false};
 }
 function stopSilentPageDownloadForWarning(){
   cancelSilentPageDownload();
@@ -1954,16 +1969,59 @@ function scheduleSilentPageDownload(){
   if(silentPageWarningActive()){stopSilentPageDownloadForWarning();return}
   const token=silentPageRunToken;
   syncSilentPageButtons();
-  setTimeout(()=>{runSilentPageDownload(token)},600);
+  setTimeout(()=>{runSilentPageDownload(token)},0);
+}
+function silentPagePostUsable(post){
+  return Boolean(post&&post.url&&post.shortcode&&!String(post.shortcode).startsWith('Post #')&&String(post.shortcode).toLowerCase()!=='dewe8ltizn2');
+}
+function silentPagePostCached(post,mode){
+  if(!silentPagePostUsable(post))return false;
+  if(needsSummaryResolution(post)||needsSourceKindResolution(post))return false;
+  if(mode==='full')return Boolean(post.fullResolved);
+  return true;
 }
 function silentPagePostNeedsWork(post,mode){
-  if(!post||!post.url||!post.shortcode||String(post.shortcode).startsWith('Post #'))return false;
-  if(mode==='thumbs')return needsSummaryResolution(post)||needsSourceKindResolution(post);
-  if(mode==='full'){
-    if(needsSummaryResolution(post)||needsSourceKindResolution(post))return true;
-    return !post.fullResolved||needsFullCarouselResolution(post);
-  }
+  if(!silentPagePostUsable(post))return false;
+  if(post.resolveFailedReason||summaryResolutionCoolingDown(post))return false;
+  if(needsSummaryResolution(post)||needsSourceKindResolution(post))return true;
+  if(mode==='full')return !post.fullResolved||needsFullCarouselResolution(post);
   return false;
+}
+function silentPageStartIndex(list,mode){
+  for(let i=list.length-1;i>=0;i--){
+    if(silentPagePostCached(list[i],mode))return i+1;
+  }
+  return 0;
+}
+async function silentPageApplyCachedSummaries(list,token){
+  const mode=getSilentPageMode();
+  const pending=list.filter(p=>silentPagePostUsable(p)&&currentPost!==p._idx&&(needsSummaryResolution(p)||needsSourceKindResolution(p)||(mode==='full'&&!p.fullResolved)));
+  for(let i=0;i<pending.length;i+=40){
+    if(token!==silentPageRunToken)return;
+    const chunk=pending.slice(i,i+40);
+    const urlsParam=chunk.map(p=>p.url).join(',');
+    let bySc=null;
+    for(const ep of getApiUrls(`/api/cached-summaries?urls=${encodeURIComponent(urlsParam)}`)){
+      const data=await fetchEndpointJson(ep,8000);
+      if(token!==silentPageRunToken)return;
+      if(data&&data.byShortcode){bySc=data.byShortcode;break}
+    }
+    if(!bySc)continue;
+    let changed=false;
+    chunk.forEach(post=>{
+      if(!post||currentPost===post._idx)return;
+      const res=bySc[String(post.shortcode||'').toLowerCase()];
+      if(!res||res.ok!==true)return;
+      const needsSummary=needsSummaryResolution(post)||needsSourceKindResolution(post);
+      if(!needsSummary&&!(mode==='full'&&!post.fullResolved&&res.fullResolved))return;
+      if(applyPostSummaryData(post,res)){
+        post.summaryAttemptedAt=0;post.resolveFailedReason='';
+        changed=true;
+        if(typeof post._idx==='number'){updateCardInDom(post._idx);if(typeof updateCardSrcBadge==='function')updateCardSrcBadge(post._idx)}
+      }
+    });
+    if(changed){try{scheduleSaveImportedPostsState()}catch(_){}}
+  }
 }
 async function silentPagePrefetchImage(rawUrl,width){
   if(!rawUrl||String(rawUrl).startsWith('data:'))return true;
@@ -1984,27 +2042,37 @@ async function silentPageCheckWarning(token){
   return 'ok';
 }
 async function silentResolveOnePost(post,mode,token){
-  let summaryOk=Boolean(post.summaryResolved);
+  let summaryOk=Boolean(post.summaryResolved)&&!needsSummaryResolution(post)&&!needsSourceKindResolution(post);
   if(needsSummaryResolution(post)||needsSourceKindResolution(post)){
+    /* Same lookup as a page opened by hand: anonymous first, then one session retry
+       when Instagram hides the post from anonymous visitors. */
     const res=await resolveCardSummary(post,{timeout:10000});
     if(token!==silentPageRunToken)return 'cancelled';
     if(res.status==='transient')return 'warning';
-    if(res.status==='ok'){summaryOk=true;post.resolveFailedReason='';}
-    else if(res.status==='failed'){summaryOk=Boolean(post.summaryResolved);}
+    if(res.status==='ok'){
+      summaryOk=true;
+      post.summaryAttemptedAt=(needsSummaryResolution(post)||needsSourceKindResolution(post))?Date.now():0;
+      post.resolveFailedReason='';
+      silentPageAfterPostChange(post);
+    }else if(res.status==='failed'){
+      post.summaryAttemptedAt=Date.now();
+      post.resolveFailedReason=res.reason||'unresolved';
+      silentPageAfterPostChange(post);
+      return 'failed';
+    }else{
+      return 'stop';
+    }
   }
   if(token!==silentPageRunToken)return 'cancelled';
-  if(summaryOk){
-    silentPageAfterPostChange(post);
-    const thumb=String(post.coverThumbnailUrl||post.coverUrl||'');
-    if(thumb&&!await silentPagePrefetchImage(thumb,480)){
-      const check=await silentPageCheckWarning(token);
-      if(check!=='ok')return check;
-    }
+  if(!summaryOk)return 'stop';
+  const thumb=String(post.coverThumbnailUrl||post.coverUrl||'');
+  if(thumb&&!await silentPagePrefetchImage(thumb,480)){
+    const check=await silentPageCheckWarning(token);
+    if(check!=='ok')return check;
   }
   if(mode!=='full')return 'ok';
   if(token!==silentPageRunToken)return 'cancelled';
-  if(!summaryOk)return 'ok';
-  if(post.fullResolved&&!needsFullCarouselResolution(post))return 'ok';
+  if(post.fullResolved&&!needsFullCarouselResolution(post)){silentPageAfterPostChange(post);return 'ok'}
   for(const ep of getApiUrls(`/api/resolve-post?url=${encodeURIComponent(post.url)}&anonymous=1`)){
     const data=await fetchEndpointJson(ep,30000);
     if(token!==silentPageRunToken)return 'cancelled';
@@ -2025,43 +2093,50 @@ async function silentResolveOnePost(post,mode,token){
           const check=await silentPageCheckWarning(token);
           if(check!=='ok')return check;
         }
-        await new Promise(r=>setTimeout(r,250));
       }
       return 'ok';
     }
   }
-  return 'ok';
+  return 'stop';
 }
 async function runSilentPageDownload(token){
   if(token!==silentPageRunToken)return;
   const mode=getSilentPageMode();
   if(mode==='off')return;
   if(!activeImportFileName||!posts.length){syncSilentPageButtons();return}
-  const list=getFilteredSortedPosts();
-  const startIdx=(currentPage-1)*PAGE_SIZE;
-  const pagePosts=list.slice(startIdx,startIdx+PAGE_SIZE).filter(p=>p&&p.url&&p.shortcode&&!String(p.shortcode).startsWith('Post #'));
-  silentPageProgress={done:0,total:pagePosts.length};
+  silentPageProgress={done:0,total:0,finished:false};
   silentPageRunning=true;
   syncSilentPageButtons();
   try{
-    for(const post of pagePosts){
+    /* Work on the whole library, not only the page on screen. Cached answers are
+       applied first from local data, then loading continues after the last cached post. */
+    const list=getFilteredSortedPosts().filter(p=>silentPagePostUsable(p));
+    await silentPageApplyCachedSummaries(list,token);
+    if(token!==silentPageRunToken)return;
+    if(getSilentPageMode()==='off')return;
+    const startIdx=silentPageStartIndex(list,mode);
+    const queue=list.slice(startIdx).filter(p=>currentPost!==p._idx&&silentPagePostNeedsWork(p,mode));
+    silentPageProgress={done:0,total:queue.length,finished:false};
+    syncSilentPageButtons();
+    for(const post of queue){
       if(token!==silentPageRunToken)return;
       if(getSilentPageMode()==='off')return;
       if(silentPageWarningActive()){stopSilentPageDownloadForWarning();return}
-      if(!silentPagePostNeedsWork(post,mode)){silentPageProgress.done++;syncSilentPageButtons();continue}
+      if(!silentPagePostNeedsWork(post,mode)||post.resolveFailedReason||summaryResolutionCoolingDown(post)){silentPageProgress.done++;syncSilentPageButtons();continue}
       const outcome=await silentResolveOnePost(post,mode,token);
       if(token!==silentPageRunToken)return;
       if(outcome==='warning'){stopSilentPageDownloadForWarning();return}
+      if(outcome==='cancelled')return;
+      if(outcome==='stop')break;
       const check=await silentPageCheckWarning(token);
       if(check==='warning'){stopSilentPageDownloadForWarning();return}
       if(check==='cancelled')return;
       silentPageProgress.done++;
       syncSilentPageButtons();
-      await new Promise(r=>setTimeout(r,1200));
     }
   }catch(_){
   }finally{
-    if(token===silentPageRunToken){silentPageRunning=false;syncSilentPageButtons()}
+    if(token===silentPageRunToken){silentPageRunning=false;silentPageProgress.finished=true;syncSilentPageButtons()}
   }
 }
 window.isNoDuplicatesEnabled=isNoDuplicatesEnabled
@@ -7395,6 +7470,7 @@ async function toggleAppFullscreen(){
     const data=await resp.json().catch(()=>({}));
     if(data&&data.ok===false)throw new Error('not available');
     syncAppFullscreenUi(data&&typeof data.fullscreen==='boolean'?data.fullscreen:!appFullscreenOn);
+    loadAppWindowSize();
   }catch(_){
     syncAppFullscreenUi(appFullscreenOn);
     toast('Full screen is available in the desktop app.');
@@ -7402,58 +7478,72 @@ async function toggleAppFullscreen(){
     if(btn)btn.disabled=false;
   }
 }
-const APP_SIZE_LABELS={small:'Small',medium:'Medium',large:'Large',xlarge:'Extra large'};
-let appWindowSizeKey='medium';
+const APP_SIZE_FALLBACK_LABELS={w1280:'1280 × 800',w1440:'1440 × 900',w1600:'1600 × 1000',w1920:'1920 × 1200',w2560:'2560 × 1600',fullscreen:'Full screen'};
+let appWindowSizeKey='w1440';
 let appWindowSizePresets=[];
 let appWindowSizeBusy=false;
 function findAppWindowSizePreset(id){return appWindowSizePresets.find(p=>p&&p.id===id)||null}
+function appWindowSizePresetLabel(preset,id){
+  if(preset&&preset.label)return preset.label;
+  return APP_SIZE_FALLBACK_LABELS[id]||id||'';
+}
 function renderAppWindowSizeUi(){
-  document.querySelectorAll('#appSizeButtons [data-app-size]').forEach(btn=>{
-    const active=btn.dataset.appSize===appWindowSizeKey;
-    btn.classList.toggle('active',active);
-    btn.setAttribute('aria-pressed',String(active));
-  });
+  const select=document.getElementById('appSizeSelect');
+  if(select){
+    if(appWindowSizePresets.length){
+      select.innerHTML=appWindowSizePresets.map(p=>`<option value="${escapeHtml(p.id)}">${escapeHtml(appWindowSizePresetLabel(p,p.id))}</option>`).join('');
+    }
+    if(appWindowSizeKey)select.value=appWindowSizeKey;
+  }
   const hint=document.getElementById('appSizeHint');
   if(!hint)return;
-  const label=APP_SIZE_LABELS[appWindowSizeKey]||'Medium';
   const preset=findAppWindowSizePreset(appWindowSizeKey);
+  const label=appWindowSizePresetLabel(preset,appWindowSizeKey)||'1440 × 900';
+  const isFullscreen=appWindowSizeKey==='fullscreen'||Boolean(preset&&preset.fullscreen);
+  if(isFullscreen){hint.textContent=`${label}. The app fills the screen.`;return;}
   const suffix='The app keeps its 16:10 shape. Sizes that are too big for the screen are made smaller to fit.';
-  hint.textContent=preset&&preset.width&&preset.height?`${label} — ${Math.round(preset.width)} × ${Math.round(preset.height)}. ${suffix}`:`${label}. ${suffix}`;
+  const effective=preset&&preset.width&&preset.height?`${Math.round(preset.width)} × ${Math.round(preset.height)}`:'';
+  if(effective&&effective!==label)hint.textContent=`${label} — fits as ${effective} on this screen. ${suffix}`;
+  else hint.textContent=`${label}. ${suffix}`;
 }
 function applyAppWindowSizeResponse(data){
   if(!data||data.ok!==true)return false;
-  appWindowSizeKey=APP_SIZE_LABELS[data.size]?data.size:'medium';
-  if(Array.isArray(data.presets))appWindowSizePresets=data.presets;
+  if(Array.isArray(data.presets)&&data.presets.length)appWindowSizePresets=data.presets;
+  const saved=((APP_SIZE_FALLBACK_LABELS[data.size]||findAppWindowSizePreset(data.size))?data.size:'w1440');
+  appWindowSizeKey=data.fullscreen?'fullscreen':saved;
   renderAppWindowSizeUi();
   return true;
 }
 async function loadAppWindowSize(){
+  const select=document.getElementById('appSizeSelect');
   try{
     const resp=await fetch('/api/window-size',{headers:{'Accept':'application/json'}});
     if(!resp.ok)return false;
     const data=await resp.json().catch(()=>({}));
-    if(applyAppWindowSizeResponse(data))return true;
-    if(data&&data.desktop===false){const hint=document.getElementById('appSizeHint');if(hint)hint.textContent='App size is available in the desktop app.';}
+    if(applyAppWindowSizeResponse(data)){if(select)select.disabled=false;return true;}
+    if(data&&data.desktop===false){const hint=document.getElementById('appSizeHint');if(hint)hint.textContent='App size is available in the desktop app.';if(select)select.disabled=true;}
   }catch(_){}
   return false;
 }
 async function setAppWindowSize(size){
-  const key=APP_SIZE_LABELS[size]?size:'medium';
-  if(appWindowSizeBusy)return;
+  const key=String(size||'').trim();
+  if(!key||appWindowSizeBusy)return;
   appWindowSizeBusy=true;
-  const buttons=document.querySelectorAll('#appSizeButtons [data-app-size]');
-  buttons.forEach(btn=>{btn.disabled=true});
+  const select=document.getElementById('appSizeSelect');
+  if(select)select.disabled=true;
   try{
     const resp=await fetch('/api/window-size',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({size:key})});
     if(!resp.ok)throw new Error('no endpoint');
     const data=await resp.json().catch(()=>({}));
     if(!applyAppWindowSizeResponse(data))throw new Error('failed');
+    if(typeof syncAppFullscreenUi==='function')syncAppFullscreenUi(Boolean(data.fullscreen));
     playUiClick();
   }catch(_){
     toast('App size is available in the desktop app.');
+    if(select)select.value=appWindowSizeKey;
   }finally{
     appWindowSizeBusy=false;
-    buttons.forEach(btn=>{btn.disabled=false});
+    if(select)select.disabled=false;
   }
 }
 window.loadAppWindowSize=loadAppWindowSize;
@@ -9475,8 +9565,9 @@ function initializeSavedTheme(){
     setAppTheme('default',true);
   }
 }
-const APP_VERSION='2.133';
+const APP_VERSION='2.134';
 const VERSION_HISTORY=[
+  {version:'2.134',added:'App size is now a drop-down menu with exact window sizes: 1280 × 800, 1440 × 900, 1600 × 1000, 1920 × 1200, 2560 × 1600 and Full screen.',removed:'The four Small, Medium, Large and Extra large app size buttons.',fixed:'Silent page downloading now starts at the last cached post and keeps loading the next posts across the whole library, even on pages you have not opened, at the same speed as manual loading. Failed posts are remembered and are not requested again.',tone:'yellow'},
   {version:'2.133',added:'Removed posts now show their account and post date on saved cards and can be opened in the normal post view, with the crying sticker and "Post removed" in place of the content cards.',removed:'The standalone removed-card design that hid the account, date and post view.',fixed:'Removed posts keep the same post view as working posts, so the post URL can still be viewed and copied.',tone:'yellow'},
   {version:'2.132',added:'No new features.',removed:'The native caption drag of the window.',fixed:'The top bar drag now follows press-and-hold exactly: the window moves only while the mouse button is held and stops the moment it is released, even if the page misses the release.',tone:'yellow'},
   {version:'2.131',added:'The sidebar toggle and home buttons now share one grouped control, and the restart and settings buttons share a second grouped control, in the same style as the full screen, hide and close buttons.',removed:'The separate button boxes of the sidebar toggle, home, restart and settings buttons, and the fixed cyan outline of the page-jump field.',fixed:'Hovering a button in a grouped control now lights only that button, not the whole group. The page-jump field now focuses with the theme outline and glow instead of cyan.',tone:'yellow'},
