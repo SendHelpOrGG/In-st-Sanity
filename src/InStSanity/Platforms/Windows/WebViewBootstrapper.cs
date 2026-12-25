@@ -242,10 +242,16 @@ internal static class WebViewBootstrapper
 			}
 
 			var actionName = action.GetString();
-			if (actionName == "instsanity-drag-window")
+			if (actionName == "instsanity-drag-start")
 			{
-				// The free space in the web top bar starts a native window move.
+				// The free space in the web top bar starts a pointer drag of the window.
 				AppWindowSizing.BeginWindowDrag();
+				return;
+			}
+
+			if (actionName == "instsanity-drag-end")
+			{
+				AppWindowSizing.EndWindowDrag();
 				return;
 			}
 

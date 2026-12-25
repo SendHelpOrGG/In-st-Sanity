@@ -42,17 +42,23 @@ public static class AppWindowSizing
 	const uint SWP_SHOWWINDOW = 0x0040;
 	const int SW_SHOWNORMAL = 1;
 
-	const uint WM_NCLBUTTONDOWN = 0x00A1;
-	const int HTCAPTION = 2;
+	const int VK_LBUTTON = 0x01;
 
 	[DllImport("user32.dll")]
 	static extern uint GetDpiForWindow(IntPtr hwnd);
 
 	[DllImport("user32.dll")]
-	static extern bool ReleaseCapture();
+	static extern bool GetCursorPos(out POINT point);
 
-	[DllImport("user32.dll", EntryPoint = "SendMessageW")]
-	static extern IntPtr SendMessage(IntPtr hwnd, uint message, IntPtr wParam, IntPtr lParam);
+	[DllImport("user32.dll")]
+	static extern short GetAsyncKeyState(int virtualKey);
+
+	[StructLayout(LayoutKind.Sequential)]
+	struct POINT
+	{
+		public int X;
+		public int Y;
+	}
 
 	[DllImport("user32.dll", EntryPoint = "GetWindowLongPtrW")]
 	static extern IntPtr GetWindowLongPtr(IntPtr hwnd, int index);
@@ -265,9 +271,15 @@ public static class AppWindowSizing
 		}
 	}
 
+	static Microsoft.UI.Dispatching.DispatcherQueueTimer? _dragTimer;
+	static IntPtr _dragHwnd;
+	static POINT _dragStartCursor;
+	static RectInt32 _dragStartRect;
+
 	/// <summary>
-	/// Starts the native window move loop from the web top bar drag area. The borderless
-	/// window has no caption, so Windows is told the mouse went down on one.
+	/// Starts a pointer drag of the borderless window from the web top bar. The window
+	/// follows the cursor only while the left mouse button stays down: the drag ends when
+	/// the page reports the release or when Windows reports the button is up.
 	/// </summary>
 	public static bool BeginWindowDrag()
 	{
@@ -278,16 +290,75 @@ public static class AppWindowSizing
 				return false;
 
 			var hwnd = Win32Interop.GetWindowFromWindowId(appWindow.Id);
-			if (hwnd == IntPtr.Zero)
+			if (hwnd == IntPtr.Zero || !GetCursorPos(out var cursor))
 				return false;
 
-			ReleaseCapture();
-			SendMessage(hwnd, WM_NCLBUTTONDOWN, new IntPtr(HTCAPTION), IntPtr.Zero);
+			EndWindowDrag();
+			_dragHwnd = hwnd;
+			_dragStartCursor = cursor;
+			var position = appWindow.Position;
+			var size = appWindow.Size;
+			_dragStartRect = new RectInt32(position.X, position.Y, size.Width, size.Height);
+
+			var queue = Microsoft.UI.Dispatching.DispatcherQueue.GetForCurrentThread();
+			if (queue is null)
+			{
+				EndWindowDrag();
+				return false;
+			}
+
+			var timer = queue.CreateTimer();
+			timer.Interval = TimeSpan.FromMilliseconds(15);
+			timer.IsRepeating = true;
+			timer.Tick += (_, _) => TickWindowDrag();
+			_dragTimer = timer;
+			timer.Start();
 			return true;
 		}
 		catch
 		{
+			EndWindowDrag();
 			return false;
+		}
+	}
+
+	/// <summary>Stops the pointer drag; the window stays where it is.</summary>
+	public static void EndWindowDrag()
+	{
+		try
+		{
+			_dragTimer?.Stop();
+		}
+		catch
+		{
+			// best-effort
+		}
+
+		_dragTimer = null;
+		_dragHwnd = IntPtr.Zero;
+	}
+
+	static void TickWindowDrag()
+	{
+		try
+		{
+			// A released button must always end the drag, even if the page missed it.
+			if (_dragHwnd == IntPtr.Zero || (GetAsyncKeyState(VK_LBUTTON) & 0x8000) == 0)
+			{
+				EndWindowDrag();
+				return;
+			}
+
+			if (!GetCursorPos(out var cursor))
+				return;
+
+			var x = _dragStartRect.X + (cursor.X - _dragStartCursor.X);
+			var y = _dragStartRect.Y + (cursor.Y - _dragStartCursor.Y);
+			SetWindowPos(_dragHwnd, IntPtr.Zero, x, y, 0, 0, SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE);
+		}
+		catch
+		{
+			EndWindowDrag();
 		}
 	}
 
