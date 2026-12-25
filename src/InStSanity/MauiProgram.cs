@@ -69,6 +69,39 @@ public static class MauiProgram
 
 					AppWindowSizing.ApplyFixedWindow(appWindow, AppWindowSizing.GetSavedPreset());
 
+					// WinUI 3 can leave the client area white after the borderless presenter
+					// is applied at startup while the WebView2 page keeps running, and it can
+					// drop the window from the taskbar. One low-priority pass after creation
+					// keeps the taskbar button, shows the window if it stayed hidden, and
+					// forces a real resize so the page paints again. The pass is scheduled
+					// here so it also runs when the first Activated event never arrives.
+					var startupRepairScheduled = false;
+					void ScheduleStartupRepair()
+					{
+						if (startupRepairScheduled)
+							return;
+						startupRepairScheduled = true;
+
+						var dispatcher = platformWindow.DispatcherQueue;
+						if (dispatcher is null)
+							return;
+						dispatcher.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, async () =>
+						{
+							try
+							{
+								await Task.Delay(250);
+								var taskbar = AppWindowSizing.EnsureTaskbarWindow(appWindow);
+								AppWindowSizing.NudgeRepaint(appWindow);
+								AppDiagnostics.Write("window.show",
+									$"presenter={appWindow.Presenter.Kind}; taskbar={taskbar}; repaint-nudge=done; size={appWindow.Size.Width}x{appWindow.Size.Height}; {AppWindowSizing.DescribeWindow(appWindow)}");
+							}
+							catch (Exception exception)
+							{
+								AppDiagnostics.WriteException("window.repaint-nudge-failed", exception);
+							}
+						});
+					}
+
 					// Re-check once on first activation in case MAUI maps its own presenter
 					// or size after the window-created hook. ApplyFixedWindow changes the
 					// attached presenter in place, so the presenter is not replaced here.
@@ -79,28 +112,10 @@ public static class MauiProgram
 							return;
 						sizingApplied = true;
 						AppWindowSizing.ApplyFixedWindow(appWindow, AppWindowSizing.GetSavedPreset());
-
-						// WinUI 3 can leave the client area white after the borderless presenter
-						// is applied at startup while the WebView2 page keeps running. One real
-						// resize a moment after the first frame makes the page paint again.
-						var dispatcher = platformWindow.DispatcherQueue;
-						if (dispatcher is null)
-							return;
-						dispatcher.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, async () =>
-						{
-							try
-							{
-								await Task.Delay(250);
-								AppWindowSizing.NudgeRepaint(appWindow);
-								AppDiagnostics.Write("window.show",
-									$"presenter={appWindow.Presenter.Kind}; size={appWindow.Size.Width}x{appWindow.Size.Height}; repaint-nudge=done");
-							}
-							catch (Exception exception)
-							{
-								AppDiagnostics.WriteException("window.repaint-nudge-failed", exception);
-							}
-						});
+						ScheduleStartupRepair();
 					};
+
+					ScheduleStartupRepair();
 				}
 				catch
 				{

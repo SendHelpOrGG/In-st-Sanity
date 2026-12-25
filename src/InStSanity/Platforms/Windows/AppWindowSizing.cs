@@ -31,8 +31,34 @@ public static class AppWindowSizing
 		new("xlarge", "Extra large", 1.4),
 	};
 
+	const int GWL_EXSTYLE = -20;
+	const long WS_EX_TOOLWINDOW = 0x00000080L;
+	const long WS_EX_APPWINDOW = 0x00040000L;
+	const uint SWP_NOSIZE = 0x0001;
+	const uint SWP_NOMOVE = 0x0002;
+	const uint SWP_NOZORDER = 0x0004;
+	const uint SWP_NOACTIVATE = 0x0010;
+	const uint SWP_FRAMECHANGED = 0x0020;
+	const uint SWP_SHOWWINDOW = 0x0040;
+	const int SW_SHOWNORMAL = 1;
+
 	[DllImport("user32.dll")]
 	static extern uint GetDpiForWindow(IntPtr hwnd);
+
+	[DllImport("user32.dll", EntryPoint = "GetWindowLongPtrW")]
+	static extern IntPtr GetWindowLongPtr(IntPtr hwnd, int index);
+
+	[DllImport("user32.dll", EntryPoint = "SetWindowLongPtrW")]
+	static extern IntPtr SetWindowLongPtr(IntPtr hwnd, int index, IntPtr newValue);
+
+	[DllImport("user32.dll")]
+	static extern bool SetWindowPos(IntPtr hwnd, IntPtr insertAfter, int x, int y, int width, int height, uint flags);
+
+	[DllImport("user32.dll")]
+	static extern bool ShowWindow(IntPtr hwnd, int command);
+
+	[DllImport("user32.dll")]
+	static extern bool IsWindowVisible(IntPtr hwnd);
 
 	public static Preset? FindPreset(string? id)
 	{
@@ -143,19 +169,22 @@ public static class AppWindowSizing
 			presenter.IsResizable = false;
 			presenter.IsMaximizable = false;
 			presenter.IsMinimizable = true;
-			try
-			{
-				presenter.SetBorderAndTitleBar(false, false);
-			}
-			catch
+			if (presenter.HasBorder || presenter.HasTitleBar)
 			{
 				try
 				{
-					presenter.SetBorderAndTitleBar(true, false);
+					presenter.SetBorderAndTitleBar(false, false);
 				}
 				catch
 				{
-					// Keep the presenter fixed; only the title bar fallback failed.
+					try
+					{
+						presenter.SetBorderAndTitleBar(true, false);
+					}
+					catch
+					{
+						// Keep the presenter fixed; only the title bar fallback failed.
+					}
 				}
 			}
 
@@ -193,6 +222,58 @@ public static class AppWindowSizing
 		catch
 		{
 			// best-effort repaint nudge
+		}
+	}
+
+	/// <summary>
+	/// Keeps the main window in the taskbar and Alt+Tab. WinUI 3 can drop the window from the
+	/// taskbar when the borderless presenter is applied during startup. This clears the
+	/// tool-window style, marks the window as an app window and shows it if it stayed hidden.
+	/// </summary>
+	public static bool EnsureTaskbarWindow(AppWindow appWindow)
+	{
+		try
+		{
+			var hwnd = Win32Interop.GetWindowFromWindowId(appWindow.Id);
+			if (hwnd == IntPtr.Zero)
+				return false;
+
+			var exStyle = GetWindowLongPtr(hwnd, GWL_EXSTYLE).ToInt64();
+			var wantedExStyle = (exStyle & ~WS_EX_TOOLWINDOW) | WS_EX_APPWINDOW;
+			if (wantedExStyle != exStyle)
+				SetWindowLongPtr(hwnd, GWL_EXSTYLE, new IntPtr(wantedExStyle));
+
+			SetWindowPos(hwnd, IntPtr.Zero, 0, 0, 0, 0,
+				SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE | SWP_FRAMECHANGED | SWP_SHOWWINDOW);
+			if (!IsWindowVisible(hwnd))
+				ShowWindow(hwnd, SW_SHOWNORMAL);
+
+			return IsWindowVisible(hwnd);
+		}
+		catch
+		{
+			return false;
+		}
+	}
+
+	/// <summary>Window state summary for the diagnostics log.</summary>
+	public static string DescribeWindow(AppWindow appWindow)
+	{
+		try
+		{
+			var hwnd = Win32Interop.GetWindowFromWindowId(appWindow.Id);
+			var exStyle = hwnd == IntPtr.Zero ? 0 : GetWindowLongPtr(hwnd, GWL_EXSTYLE).ToInt64();
+			var visible = hwnd != IntPtr.Zero && IsWindowVisible(hwnd);
+			var presenter = appWindow.Presenter;
+			var chrome = presenter is OverlappedPresenter overlapped
+				? $"border={overlapped.HasBorder}; titlebar={overlapped.HasTitleBar}"
+				: "border=n/a; titlebar=n/a";
+			var position = appWindow.Position;
+			return $"visible={visible}; exStyle=0x{exStyle:X}; {chrome}; position={position.X},{position.Y}";
+		}
+		catch
+		{
+			return "window-state=unavailable";
 		}
 	}
 
