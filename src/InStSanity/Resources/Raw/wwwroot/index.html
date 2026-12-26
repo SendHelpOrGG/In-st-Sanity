@@ -195,6 +195,15 @@ body .nav-label,body .crumb,body .heading-row p,body .caption,body .meta,body .l
 body .crumb b,body .detail-foot strong{color:var(--t-ink)}
 body .icon-btn,body .outline:not(.danger){background:var(--t-card-bg);border-color:var(--t-input-border);color:var(--t-ink)}
 body .window-controls{background:var(--t-card-bg);border-color:var(--t-input-border);color:var(--t-ink)}
+/* The exit button keeps a pale red plate in every theme, at rest and on hover. */
+body .window-controls .window-control-btn.exit-app-btn,
+body .window-controls .window-control-btn.exit-app-btn:hover,
+body .window-controls .window-control-btn.exit-app-btn:focus-visible,
+body .window-controls .window-control-btn.exit-app-btn:active,
+body .window-controls .window-control-btn.exit-app-btn:disabled{
+  background:#fca5a5;
+  color:#7f1d1d;
+}
 body .nav,body .filter,body .settings-tab,body .page-btn,body .crop-ratio,body .ig-chrome-btn{background:var(--t-nav-bg);border-color:var(--t-nav-border);color:var(--t-nav-ink)}
 body .nav.active,body .filter.active{background:var(--t-nav-act-bg);border-color:var(--t-nav-act-border);color:var(--t-nav-act-ink);box-shadow:inset 2px 0 var(--t-nav-act-bar)}
 body .settings-tab.active,body .page-btn.active,body .crop-ratio.active,body .ig-chrome-btn.active{background:var(--t-nav-act-bg);border-color:var(--t-nav-act-border);color:var(--t-nav-act-ink);box-shadow:inset 0 0 0 1px var(--t-nav-act-border)}
@@ -1677,7 +1686,7 @@ body[data-theme="v15"] #dyiLinkWrap a { color:var(--t-accent2,#a8ffd1)!important
     <div class="version-history-list" id="versionHistoryList"></div>
   </section>
 </div>
-<button type="button" class="app-version-button" id="appVersionButton" onclick="showVersionHistory()" aria-label="Version 2.142; open version history">v.2.142</button>
+<button type="button" class="app-version-button" id="appVersionButton" onclick="showVersionHistory()" aria-label="Version 2.143; open version history">v.2.143</button>
 <div class="leaving-overlay" id="leavingPromptOverlay" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="leavingPromptTitle">
   <section class="leaving-dialog">
     <h2 id="leavingPromptTitle"><span class="brand-name leaving-title-brand" id="leavingPromptTitleText" data-text="Leaving already?"><span class="brand-part-sanity">Leaving already?</span></span></h2>
@@ -9719,8 +9728,9 @@ function initializeSavedTheme(){
     setAppTheme('default',true);
   }
 }
-const APP_VERSION='2.142';
+const APP_VERSION='2.143';
 const VERSION_HISTORY=[
+  {version:'2.143',added:'The exit button in the top bar now has a pale red background.',removed:'No removals.',fixed:'The exit button keeps its pale red background in every theme, at rest and while hovered.',tone:'green'},
   {version:'2.142',added:'No new features.',removed:'No removals.',fixed:'A video slide that fails to load no longer resolves the open post and redraws its media grid in a loop. This stopped the repeated requests and the blinking outline on hovered photos.',tone:'green'},
   {version:'2.141',added:'The removed post sticker and the Post removed text are bigger, and the sticker moves and cries falling tears.',removed:'No removals.',fixed:'No fixes.',tone:'green'},
   {version:'2.140',added:'No new features.',removed:'The silent downloading warning toast appearing when the top bar had no warning.',fixed:'Silent downloading now shows the warning in the top bar when it stops for an Instagram warning, so the top bar and the toast agree. It no longer calls a stopped manual page load an Instagram warning.',tone:'yellow'},
