@@ -257,14 +257,25 @@ body:not([data-theme]) .sidebar,body:not([data-theme]) .post-modal,body:not([dat
 .restricted-cover span{font-size:10px;line-height:1.45;max-width:230px}
 .restricted-actions{display:flex;gap:6px;margin-top:4px;flex-wrap:wrap;justify-content:center}
 .restricted-actions .primary,.restricted-actions .outline{height:28px;min-height:28px;max-height:28px;box-sizing:border-box;padding:0 10px;font-size:10px}
-.removed-cover{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;width:100%;flex:1 1 auto;min-height:211px;box-sizing:border-box;padding:14px 12px;text-align:center;color:var(--t-muted)}
-.removed-cover strong{color:var(--t-ink);font-size:13px;font-weight:650;letter-spacing:-.1px}
-.removed-sticker{width:112px;height:112px;max-width:100%;display:flex;align-items:center;justify-content:center;pointer-events:none}
-.removed-sticker svg{width:100%;height:100%;display:block;overflow:visible;filter:drop-shadow(0 8px 18px rgba(0,0,0,.32))}
+.removed-cover{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;width:100%;flex:1 1 auto;min-height:211px;box-sizing:border-box;padding:14px 12px;text-align:center;color:var(--t-muted)}
+.removed-cover strong{color:var(--t-ink);font-size:17px;font-weight:700;letter-spacing:-.15px}
+.removed-sticker{width:140px;height:140px;max-width:100%;display:flex;align-items:center;justify-content:center;pointer-events:none}
+.removed-sticker svg{width:100%;height:100%;display:block;overflow:visible;filter:drop-shadow(0 8px 18px rgba(0,0,0,.32));transform-origin:50% 62%;animation:removedCrySway 1.15s ease-in-out infinite}
 .removed-sticker .imp-eyes-blink,.removed-sticker .imp-grin{opacity:0!important}
+.removed-sticker .reaction-eyes,.removed-sticker .reaction-mouth,.removed-sticker .reaction-tears{transform-box:fill-box;transform-origin:center}
+.removed-sticker .reaction-eyes{animation:leavingSniffleEyes 1.1s ease-in-out infinite}
+.removed-sticker .reaction-mouth{animation:leavingSniffleMouth .7s ease-in-out infinite}
+.removed-sticker .reaction-tears{animation:leavingSniffleTears .85s ease-in infinite}
+.removed-sticker .removed-tear{transform-box:fill-box;transform-origin:center;animation:removedTearFall 1.3s ease-in infinite}
+.removed-sticker .removed-tear.t2{animation-delay:.33s}
+.removed-sticker .removed-tear.t3{animation-delay:.65s}
+.removed-sticker .removed-tear.t4{animation-delay:.98s}
+@keyframes removedCrySway{0%,100%{transform:translateY(1px) rotate(-2deg)}50%{transform:translateY(5px) rotate(2deg)}}
+@keyframes removedTearFall{0%{transform:translateY(-8px) scale(.7);opacity:0}18%{opacity:1}80%{opacity:.95}100%{transform:translateY(22px) scale(1);opacity:0}}
+@media(prefers-reduced-motion:reduce){.removed-sticker svg,.removed-sticker svg *{animation:none!important}.removed-sticker .removed-tear{opacity:.9}}
 .detail-grid>.removed-cover{grid-column:1/-1;min-height:280px;padding:34px 20px}
 .card.card-removed .removed-cover{min-height:100%;height:100%;padding:10px 12px}
-.card.card-removed .removed-sticker{width:96px;height:96px}
+.card.card-removed .removed-sticker{width:120px;height:120px}
 .version-tag{display:inline-flex;align-items:center;padding:3px 11px;border-radius:999px;font-size:12.5px;letter-spacing:.02em;border:1px solid transparent}
 .version-tag.tone-green{background:color-mix(in srgb,#6ee7b7 26%,transparent);border-color:color-mix(in srgb,#6ee7b7 55%,transparent);color:color-mix(in srgb,var(--t-ink) 82%,#6ee7b7)}
 .version-tag.tone-yellow{background:color-mix(in srgb,#fcd34d 26%,transparent);border-color:color-mix(in srgb,#fcd34d 55%,transparent);color:color-mix(in srgb,var(--t-ink) 82%,#fcd34d)}
@@ -1666,7 +1677,7 @@ body[data-theme="v15"] #dyiLinkWrap a { color:var(--t-accent2,#a8ffd1)!important
     <div class="version-history-list" id="versionHistoryList"></div>
   </section>
 </div>
-<button type="button" class="app-version-button" id="appVersionButton" onclick="showVersionHistory()" aria-label="Version 2.140; open version history">v.2.140</button>
+<button type="button" class="app-version-button" id="appVersionButton" onclick="showVersionHistory()" aria-label="Version 2.141; open version history">v.2.141</button>
 <div class="leaving-overlay" id="leavingPromptOverlay" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="leavingPromptTitle">
   <section class="leaving-dialog">
     <h2 id="leavingPromptTitle"><span class="brand-name leaving-title-brand" id="leavingPromptTitleText" data-text="Leaving already?"><span class="brand-part-sanity">Leaving already?</span></span></h2>
@@ -2396,7 +2407,11 @@ function buildRemovedPostSticker(uid){
   const safeUid=String(uid??'x').replace(/[^\w-]/g,'');
   let out=template.replace(/\{uid\}/g,`removed_${safeUid}`);
   const sad=typeof leavingSadExpressionMarkup==='function'?leavingSadExpressionMarkup(palette):'';
-  if(sad){const cut=out.lastIndexOf('</g></svg>');out=cut>=0?out.slice(0,cut)+sad+out.slice(cut):out.replace('</svg>',sad+'</svg>')}
+  const leftDrop='M64 84 C57 95 56 102 64 106 C72 102 71 95 64 84Z';
+  const rightDrop='M96 84 C89 95 88 102 96 106 C104 102 103 95 96 84Z';
+  const tears=`<g class="removed-cry-tears"><path class="removed-tear t1" d="${leftDrop}" fill="${palette.c1}"/><path class="removed-tear t2" d="${rightDrop}" fill="${palette.c1}"/><path class="removed-tear t3" d="${leftDrop}" fill="${palette.c1}"/><path class="removed-tear t4" d="${rightDrop}" fill="${palette.c1}"/></g>`;
+  const extra=sad+tears;
+  const cut=out.lastIndexOf('</g></svg>');out=cut>=0?out.slice(0,cut)+extra+out.slice(cut):out.replace('</svg>',extra+'</svg>');
   return out;
 }
 function buildRemovedPostHtml(uid,extraClass=''){
@@ -9696,8 +9711,9 @@ function initializeSavedTheme(){
     setAppTheme('default',true);
   }
 }
-const APP_VERSION='2.140';
+const APP_VERSION='2.141';
 const VERSION_HISTORY=[
+  {version:'2.141',added:'The removed post sticker and the Post removed text are bigger, and the sticker moves and cries falling tears.',removed:'No removals.',fixed:'No fixes.',tone:'green'},
   {version:'2.140',added:'No new features.',removed:'The silent downloading warning toast appearing when the top bar had no warning.',fixed:'Silent downloading now shows the warning in the top bar when it stops for an Instagram warning, so the top bar and the toast agree. It no longer calls a stopped manual page load an Instagram warning.',tone:'yellow'},
   {version:'2.139',added:'No new features.',removed:'Silent page downloading changing the visible Library page.',fixed:'Silent downloading now stays in the background and never turns the page. It loads uncached posts newest first, starting from the most recent uncached post, and leaves posts on the page you are watching to the normal manual loading path.',tone:'yellow'},
   {version:'2.137',added:'The window size setting now uses the same theme-aware drop-down style as the sort menu on the Saved Posts JSON tab.',removed:'The "Size" label above the window size drop-down.',fixed:'The Demonic Star idle now draws the star above the imp inside the sidebar panel, so the star and his head stay inside the panel during the whole animation.',tone:'yellow'},
