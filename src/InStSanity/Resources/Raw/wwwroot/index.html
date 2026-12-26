@@ -1712,7 +1712,7 @@ body[data-theme="v15"] #dyiLinkWrap a { color:var(--t-accent2,#a8ffd1)!important
     <div class="version-history-list" id="versionHistoryList"></div>
   </section>
 </div>
-<button type="button" class="app-version-button" id="appVersionButton" onclick="showVersionHistory()" aria-label="Version 2.144; open version history">v.2.144</button>
+<button type="button" class="app-version-button" id="appVersionButton" onclick="showVersionHistory()" aria-label="Version 2.145; open version history">v.2.145</button>
 <div class="leaving-overlay" id="leavingPromptOverlay" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="leavingPromptTitle">
   <section class="leaving-dialog">
     <h2 id="leavingPromptTitle"><span class="brand-name leaving-title-brand" id="leavingPromptTitleText" data-text="Leaving already?"><span class="brand-part-sanity">Leaving already?</span></span></h2>
@@ -8204,9 +8204,9 @@ function projectIdlePoint(px,py,tx,ty,rotation,sx=1,sy=sx){
   return{x:80+tx+dx*Math.cos(a)-dy*Math.sin(a),y:80+ty+dx*Math.sin(a)+dy*Math.cos(a)};
 }
 // A genuine inverted pentagram: five equal-radius vertices joined by skips of
-// two. The star sits above the imp's head so the star and his head stay inside
-// the sidebar panel while he draws it.
-const DEMON_STAR_CENTER={x:108,y:34},DEMON_STAR_RADIUS=12.8;
+// two. The star sits outside the sticker's top-right corner, in the open space
+// above the sticker inside the sidebar panel, while the imp's horn draws it.
+const DEMON_STAR_CENTER={x:139,y:-33},DEMON_STAR_RADIUS=12.8;
 const DEMON_STAR_VERTICES=Array.from({length:5},(_,i)=>{const a=(90+i*72)*Math.PI/180;return[DEMON_STAR_CENTER.x+Math.cos(a)*DEMON_STAR_RADIUS,DEMON_STAR_CENTER.y+Math.sin(a)*DEMON_STAR_RADIUS];});
 const DEMON_STAR_POINTS=[0,2,4,1,3,0].map(i=>DEMON_STAR_VERTICES[i]);
 const DEMON_STAR_LENGTHS=DEMON_STAR_POINTS.slice(1).map((p,i)=>Math.hypot(p[0]-DEMON_STAR_POINTS[i][0],p[1]-DEMON_STAR_POINTS[i][1]));
@@ -8239,7 +8239,7 @@ function renderExtraIdle(c,index,p,now,pal,base){
   let fx='',front='',stage='',world='',phase='anticipate',clip='';
   if(index===6){
     // Demonic Star. The actual horn draws all five strokes of an inverted
-    // pentagram above the badge, inside the sidebar; a closing circle seals the completed star.
+    // pentagram outside the badge's top-right corner, inside the sidebar; a closing circle seals the completed star.
     const perform=extraHold(p,.05,.18,.73,.89),write=extraSmooth((p-.22)/.48),pen=hornStarSample(write);
     rotation=-6*perform+1.6*Math.sin(p*19)*extraHold(p,.20,.26,.70,.78);
     const idleTip=projectIdlePoint(104,56,base.x,base.y,base.rotation+rotation,base.scale);
@@ -9754,8 +9754,9 @@ function initializeSavedTheme(){
     setAppTheme('default',true);
   }
 }
-const APP_VERSION='2.144';
+const APP_VERSION='2.145';
 const VERSION_HISTORY=[
+  {version:'2.145',added:'No new features.',removed:'No removals.',fixed:'The Demonic Star idle now draws the star outside the sticker, just above its top-right corner in the open space of the sidebar panel, so the star sits in the right place while the imp draws it.',tone:'yellow'},
   {version:'2.144',added:'The library footer now groups the page buttons into one control and groups Download, Open folder and Open in Moment capture into one control, the same way as the top-bar controls, with a separate hover glow for each button. The three dots page button stays for typing a page number.',removed:'No removals.',fixed:'No fixes.',tone:'green'},
   {version:'2.143',added:'The exit button in the top bar now has a pale red background.',removed:'No removals.',fixed:'The exit button keeps its pale red background in every theme, at rest and while hovered.',tone:'green'},
   {version:'2.142',added:'No new features.',removed:'No removals.',fixed:'A video slide that fails to load no longer resolves the open post and redraws its media grid in a loop. This stopped the repeated requests and the blinking outline on hovered photos.',tone:'green'},
