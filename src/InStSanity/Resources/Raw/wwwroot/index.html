@@ -1246,7 +1246,7 @@ body[data-theme="v15"] #dyiLinkWrap a { color:var(--t-accent2,#a8ffd1)!important
                 <button type="button" class="outline ui-toggle-btn" id="silentPageThumbsBtn" aria-pressed="false" onclick="setSilentPageMode('thumbs')">Thumbnails only</button>
                 <button type="button" class="outline ui-toggle-btn" id="silentPageFullBtn" aria-pressed="false" onclick="setSilentPageMode('full')">Thumbnails + post content</button>
               </div>
-              <p class="hint">Thumbnails only loads the card previews and stores each thumbnail in the local media cache. Thumbnails + post content also loads every photo and video link and stores all photos in the local media cache, so opening a post needs no wait. The app finds the last cached post and continues with the next posts. When a page is finished, the library turns to the next page by itself, just like a manual page change. Requests run one post at a time with the shared pause switch, and full post content never uses your browser session.</p>
+              <p class="hint">Thumbnails only loads the card previews and stores each thumbnail in the local media cache. Thumbnails + post content also loads every photo and video link and stores all photos in the local media cache, so opening a post needs no wait. The page you are looking at loads as usual. When it is fully loaded, the app turns the library to the next page that still has posts to load and keeps going, just like a manual page change. Requests run one post at a time with the shared pause switch, and full post content never uses your browser session.</p>
               <p class="hint" id="silentPageStatus" role="status">Off. Nothing is downloaded silently.</p>
               <p class="hint">If Instagram sends a warning, silent downloading stops at once, switches back to Off, and tells you that it stopped.</p>
             </div>
@@ -1666,7 +1666,7 @@ body[data-theme="v15"] #dyiLinkWrap a { color:var(--t-accent2,#a8ffd1)!important
     <div class="version-history-list" id="versionHistoryList"></div>
   </section>
 </div>
-<button type="button" class="app-version-button" id="appVersionButton" onclick="showVersionHistory()" aria-label="Version 2.137; open version history">v.2.137</button>
+<button type="button" class="app-version-button" id="appVersionButton" onclick="showVersionHistory()" aria-label="Version 2.138; open version history">v.2.138</button>
 <div class="leaving-overlay" id="leavingPromptOverlay" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="leavingPromptTitle">
   <section class="leaving-dialog">
     <h2 id="leavingPromptTitle"><span class="brand-name leaving-title-brand" id="leavingPromptTitleText" data-text="Leaving already?"><span class="brand-part-sanity">Leaving already?</span></span></h2>
@@ -1885,10 +1885,14 @@ function isNoDuplicatesEnabled(){return Boolean(getUiPref('noDuplicates',true))}
 function syncNoDuplicatesButton(){const button=document.getElementById('noDuplicatesBtn');if(!button)return;const enabled=isNoDuplicatesEnabled();button.textContent=`No duplicates: ${enabled?'On':'Off'}`;button.classList.toggle('active',enabled);button.setAttribute('aria-pressed',String(enabled))}
 function toggleNoDuplicates(){setUiPref('noDuplicates',!isNoDuplicatesEnabled());syncNoDuplicatesButton()}
 /* ---- Silent page downloading ------------------------------------------
-   Quietly loads the posts on the current Library page: card summaries only
-   ("thumbs"), or summaries plus full post content ("full"). All requests go
-   through the shared gate. If Instagram sends a warning, the run stops, the
-   setting switches back to Off, and the user is told that it stopped. */
+   The visible Library page always loads by the normal manual path: cached
+   answers first, then missing previews one post at a time. Silent downloading
+   only waits for that page; when it is done, it turns the library to the next
+   page that still has posts to load and lets the same normal path load it.
+   "thumbs" loads card summaries only; "full" also loads full post content
+   anonymously. All requests go through the shared gate. If Instagram sends a
+   warning, the run stops, the setting switches back to Off, and the user is
+   told that it stopped. */
 const SILENT_PAGE_MODES=['off','thumbs','full'];
 let silentPageRunToken=0;
 let silentPageRunning=false;
@@ -1913,9 +1917,9 @@ function silentPageStatusTextFor(mode){
   const total=silentPageProgress.total;
   const done=silentPageProgress.done;
   const count=n=>`${n} post${n===1?'':'s'}`;
+  if(total>0&&done>=total)return `${label}: all posts are loaded.`;
   if(silentPageRunning)return `${label}: ${done} of ${count(total)} loaded.`;
   if(silentPageProgress.finished){
-    if(total>0&&done>=total)return `${label}: loaded ${count(total)}.`;
     if(total>0)return `${label}: ${done} of ${count(total)} loaded. Will continue later.`;
     return `${label}: all posts are loaded.`;
   }
@@ -1993,6 +1997,23 @@ function silentPagePostNeedsWork(post,mode){
   if(needsSummaryResolution(post)||needsSourceKindResolution(post))return true;
   if(mode==='full')return !post.fullResolved||needsFullCarouselResolution(post);
   return false;
+}
+function silentPagePostNeedsManualLoad(post){
+  if(!silentPagePostUsable(post))return false;
+  if(post.resolveFailedReason||summaryResolutionCoolingDown(post))return false;
+  return needsSummaryResolution(post)||needsSourceKindResolution(post);
+}
+function silentPageRefreshProgress(finished){
+  if(getSilentPageMode()==='off')return;
+  try{
+    const mode=getSilentPageMode();
+    const list=getFilteredSortedPosts().filter(p=>silentPagePostUsable(p)&&!p.resolveFailedReason);
+    let done=0;
+    for(const post of list){if(silentPagePostCached(post,mode))done++}
+    const fin=finished===undefined?Boolean(silentPageProgress.finished):Boolean(finished);
+    silentPageProgress={done,total:list.length,finished:fin};
+    syncSilentPageButtons();
+  }catch(_){}
 }
 function silentPageStartIndex(list,mode){
   for(let i=list.length-1;i>=0;i--){
@@ -2111,57 +2132,69 @@ async function runSilentPageDownload(token){
   const mode=getSilentPageMode();
   if(mode==='off')return;
   if(!activeImportFileName||!posts.length){syncSilentPageButtons();return}
-  silentPageProgress={done:0,total:0,finished:false};
   silentPageRunning=true;
-  syncSilentPageButtons();
+  silentPageRefreshProgress(false);
+  const visitedPages=new Set();
   try{
-    /* Work on the whole library, not only the page on screen. Cached answers are
-       applied first from local data, then loading continues after the last cached post.
-       When the posts on the visible page are done, the library turns to the next page
-       that still has work, just like a manual page change, and loading goes on. */
-    const fullList=getFilteredSortedPosts();
-    const list=fullList.filter(p=>silentPagePostUsable(p));
-    await silentPageApplyCachedSummaries(list,token);
+    /* The visible page is always loaded by the normal manual path. Silent
+       downloading waits for it, then turns to the next page that still has
+       posts to load and lets the same path load that page too. */
+    await silentPageApplyCachedSummaries(getFilteredSortedPosts().filter(p=>silentPagePostUsable(p)),token);
     if(token!==silentPageRunToken)return;
-    if(getSilentPageMode()==='off')return;
-    const startIdx=silentPageStartIndex(list,mode);
-    const queue=list.slice(startIdx).filter(p=>currentPost!==p._idx&&silentPagePostNeedsWork(p,mode));
-    const pageOfPost=new Map();
-    fullList.forEach((post,index)=>{if(post)pageOfPost.set(post,Math.floor(index/PAGE_SIZE)+1)});
-    silentPageProgress={done:0,total:queue.length,finished:false};
-    syncSilentPageButtons();
-    for(const post of queue){
+    for(;;){
       if(token!==silentPageRunToken)return;
       if(getSilentPageMode()==='off')return;
       if(silentPageWarningActive()){stopSilentPageDownloadForWarning();return}
-      if(!silentPagePostNeedsWork(post,mode)||post.resolveFailedReason||summaryResolutionCoolingDown(post)){silentPageProgress.done++;syncSilentPageButtons();continue}
-      const targetPage=pageOfPost.get(post);
-      if(targetPage&&targetPage!==currentPage){
-        if(token!==silentPageRunToken)return;
-        silentPageAutoTurn=true;
-        try{goToPage(targetPage)}finally{silentPageAutoTurn=false}
-        if(token!==silentPageRunToken)return;
-        if(currentPage!==targetPage)return;
-        try{await currentPageCachedPromise}catch(_){}
-        if(token!==silentPageRunToken)return;
-        if(getSilentPageMode()==='off')return;
-        if(silentPageWarningActive()){stopSilentPageDownloadForWarning();return}
-        if(!silentPagePostNeedsWork(post,mode)||post.resolveFailedReason||summaryResolutionCoolingDown(post)){silentPageProgress.done++;syncSilentPageButtons();continue}
-      }
-      const outcome=await silentResolveOnePost(post,mode,token);
+      try{await currentPageCachedPromise}catch(_){}
       if(token!==silentPageRunToken)return;
-      if(outcome==='warning'){stopSilentPageDownloadForWarning();return}
-      if(outcome==='cancelled')return;
-      if(outcome==='stop')break;
-      const check=await silentPageCheckWarning(token);
-      if(check==='warning'){stopSilentPageDownloadForWarning();return}
-      if(check==='cancelled')return;
-      silentPageProgress.done++;
-      syncSilentPageButtons();
+      if(getSilentPageMode()==='off')return;
+      if(silentPageWarningActive()){stopSilentPageDownloadForWarning();return}
+      let fullList=getFilteredSortedPosts();
+      let pagePosts=fullList.slice((currentPage-1)*PAGE_SIZE,currentPage*PAGE_SIZE);
+      const pendingManual=pagePosts.filter(p=>p&&currentPost!==p._idx&&silentPagePostNeedsManualLoad(p));
+      if(pendingManual.length){
+        /* The normal page loader stopped before the page was done, for example
+           on a temporary limit or an Instagram warning. Silent loading stops too. */
+        stopSilentPageDownloadForWarning();return;
+      }
+      if(mode==='full'){
+        const fullWork=pagePosts.filter(p=>p&&currentPost!==p._idx&&silentPagePostNeedsWork(p,'full'));
+        let halt=false;
+        for(const post of fullWork){
+          if(token!==silentPageRunToken)return;
+          if(getSilentPageMode()==='off')return;
+          if(silentPageWarningActive()){stopSilentPageDownloadForWarning();return}
+          if(!silentPagePostNeedsWork(post,'full')||post.resolveFailedReason||summaryResolutionCoolingDown(post))continue;
+          const outcome=await silentResolveOnePost(post,'full',token);
+          if(token!==silentPageRunToken)return;
+          if(outcome==='warning'){stopSilentPageDownloadForWarning();return}
+          if(outcome==='cancelled')return;
+          if(outcome==='stop'){halt=true;break}
+          const check=await silentPageCheckWarning(token);
+          if(check==='warning'){stopSilentPageDownloadForWarning();return}
+          if(check==='cancelled')return;
+          silentPageRefreshProgress(false);
+        }
+        if(halt)break;
+      }
+      silentPageRefreshProgress(false);
+      visitedPages.add(currentPage);
+      const totalPages=Math.max(1,Math.ceil(fullList.length/PAGE_SIZE));
+      const pageHasWork=pg=>{
+        const slice=fullList.slice((pg-1)*PAGE_SIZE,pg*PAGE_SIZE);
+        return slice.some(p=>p&&currentPost!==p._idx&&silentPagePostNeedsWork(p,mode));
+      };
+      let target=0;
+      for(let pg=currentPage+1;pg<=totalPages;pg++){if(!visitedPages.has(pg)&&pageHasWork(pg)){target=pg;break}}
+      if(!target)for(let pg=1;pg<currentPage;pg++){if(!visitedPages.has(pg)&&pageHasWork(pg)){target=pg;break}}
+      if(!target)break;
+      silentPageAutoTurn=true;
+      try{goToPage(target)}finally{silentPageAutoTurn=false}
+      if(token!==silentPageRunToken)return;
     }
   }catch(_){
   }finally{
-    if(token===silentPageRunToken){silentPageRunning=false;silentPageProgress.finished=true;syncSilentPageButtons()}
+    if(token===silentPageRunToken){silentPageRunning=false;silentPageRefreshProgress(true)}
   }
 }
 window.isNoDuplicatesEnabled=isNoDuplicatesEnabled
@@ -3614,6 +3647,7 @@ async function resolvePageCardSummaries(list,pageToken){
       post.resolveFailedReason='';
       scheduleSaveImportedPostsState();
       if(typeof post._idx==='number'){updateCardInDom(post._idx);updateCardSrcBadge(post._idx)}
+      if(typeof silentPageRefreshProgress==='function')silentPageRefreshProgress();
       outcome='ok';
     }else if(res.status==='transient'){
       refreshInstagramStatus(true);
@@ -3623,6 +3657,7 @@ async function resolvePageCardSummaries(list,pageToken){
       post.resolveFailedReason=res.reason||'unresolved';
       scheduleSaveImportedPostsState();
       if(typeof post._idx==='number')updateCardInDom(post._idx);
+      if(typeof silentPageRefreshProgress==='function')silentPageRefreshProgress();
       outcome='failed';
     }else{
       return;
@@ -3698,9 +3733,10 @@ function loadCurrentPagePosts(){
       if(token===currentPageLoadToken){
         const remaining=pagePosts.filter(p=>p&&currentPost!==p._idx&&p.url&&p.shortcode&&!String(p.shortcode).startsWith('Post #')&&(needsSummaryResolution(p)||needsSourceKindResolution(p))&&!p.resolveFailedReason&&!summaryResolutionCoolingDown(p));
         if(remaining.length){
-          /* When silent page downloading is on, its worker loads this page one post
-             at a time and stops on any Instagram warning. */
-          if(typeof getSilentPageMode!=='function'||getSilentPageMode()==='off')resolvePageCardSummaries(remaining,token);
+          /* The visible page always loads by the normal manual path, even when silent
+             page downloading is on. Silent downloading only turns to the next page
+             after this page is done. */
+          await resolvePageCardSummaries(remaining,token);
         }
         updateSrcStatusNote();
       }
@@ -9617,8 +9653,9 @@ function initializeSavedTheme(){
     setAppTheme('default',true);
   }
 }
-const APP_VERSION='2.137';
+const APP_VERSION='2.138';
 const VERSION_HISTORY=[
+  {version:'2.138',added:'No new features.',removed:'No removals.',fixed:'Posts on the page you are looking at load normally again while silent page downloading is on: the page loads from cache or fresh, one post at a time. Silent downloading now only turns to the next page after the current page is done, and the status only says all posts are loaded when every post is cached.',tone:'yellow'},
   {version:'2.137',added:'The window size setting now uses the same theme-aware drop-down style as the sort menu on the Saved Posts JSON tab.',removed:'The "Size" label above the window size drop-down.',fixed:'The Demonic Star idle now draws the star above the imp inside the sidebar panel, so the star and his head stay inside the panel during the whole animation.',tone:'yellow'},
   {version:'2.136',added:'No new features.',removed:'No removals.',fixed:'The top-bar controls now keep the same 10 px gap between the restart and settings group, the account button and the window controls at every window size.',tone:'yellow'},
   {version:'2.135',added:'No new features.',removed:'No removals.',fixed:'Silent page downloading now turns the library to the next page by itself when the posts on the current page are finished, just like a manual page change, and keeps loading until the library is done.',tone:'yellow'},
