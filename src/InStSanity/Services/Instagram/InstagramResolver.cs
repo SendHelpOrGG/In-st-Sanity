@@ -331,9 +331,11 @@ public sealed class InstagramResolver
 
 	/// <summary>
 	/// Reads a resolved post from memory or disk without sending anything to Instagram.
-	/// Only successful entries are returned, so a page can apply what it already knows.
+	/// Only successful entries with fresh signed media links are returned, so a page can
+	/// apply what it already knows. A cached post whose signed CDN link has expired is a
+	/// miss: the caller resolves it again for playable photo and video URLs.
 	/// </summary>
-	public async Task<ResolvedPost?> GetCachedAsync(string? url, CancellationToken cancellationToken)
+	public async Task<ResolvedPost?> GetCachedAsync(string? url, bool summaryOnly, CancellationToken cancellationToken)
 	{
 		var shortcode = TryGetShortcode(url);
 		if (shortcode is null)
@@ -344,7 +346,7 @@ public sealed class InstagramResolver
 		var now = DateTimeOffset.UtcNow;
 		if (_cache.TryGetValue(shortcode, out var cached) && cached.Expires > now)
 		{
-			if (cached.Post is { Ok: true } hit)
+			if (cached.Post is { Ok: true } hit && !HasExpiredMediaUrl(hit, summaryOnly))
 			{
 				hit.SessionResolved = cached.SessionResolved;
 				return hit;
@@ -366,7 +368,7 @@ public sealed class InstagramResolver
 			stored.NeedsSession,
 			stored.SessionResolved);
 
-		if (stored.ExpiresAt > now && stored.Post is { Ok: true } post)
+		if (stored.ExpiresAt > now && stored.Post is { Ok: true } post && !HasExpiredMediaUrl(post, summaryOnly))
 		{
 			post.SessionResolved = stored.SessionResolved;
 			return post;

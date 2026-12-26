@@ -92,11 +92,18 @@ public sealed class MediaProxyEndpoint : IApiEndpoint
 			{
 				try
 				{
+					// A video CDN link gets the video Accept/Sec-Fetch-Dest headers (the same
+					// request the download service makes), and its body is read on a longer
+					// timer than the 30 s client timeout, so a larger file is not cut off.
+					var isVideo = LooksLikeVideo(uri);
+					using var readTimeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+					readTimeout.CancelAfter(isVideo ? TimeSpan.FromMinutes(4) : TimeSpan.FromSeconds(60));
+
 					using var response = await _http.SendAsync(
-							_http.CreateMediaGet(uri),
+							_http.CreateMediaGet(uri, isVideo: isVideo),
 							InstagramRequestKind.Anonymous,
 							InstagramLane.Media,
-							HttpCompletionOption.ResponseContentRead,
+							isVideo ? HttpCompletionOption.ResponseHeadersRead : HttpCompletionOption.ResponseContentRead,
 							cancellationToken)
 						.ConfigureAwait(false);
 
@@ -110,7 +117,7 @@ public sealed class MediaProxyEndpoint : IApiEndpoint
 						return HttpResponseInfo.Error($"upstream_status_{(int)response.StatusCode}", 502);
 					}
 
-					original = await response.Content.ReadAsByteArrayAsync(cancellationToken).ConfigureAwait(false);
+					original = await response.Content.ReadAsByteArrayAsync(readTimeout.Token).ConfigureAwait(false);
 
 					if (original.Length == 0)
 					{
@@ -176,6 +183,40 @@ public sealed class MediaProxyEndpoint : IApiEndpoint
 
 		return HttpResponseInfo.Bytes(payload, contentType, 200, headers);
 	}
+
+	/// <summary>
+	/// True when a CDN URL points at a video: an <c>.mp4</c> path, an <c>/o1/v/t</c>
+	/// path, or an <c>efg</c> parameter whose base64 fragment names a video.
+	/// </summary>
+	static bool LooksLikeVideo(Uri uri)
+	{
+		var url = uri.AbsoluteUri;
+		if (url.Contains(".mp4", StringComparison.OrdinalIgnoreCase) ||
+			url.Contains("/o1/v/t", StringComparison.OrdinalIgnoreCase))
+		{
+			return true;
+		}
+
+		if (!url.Contains("efg=", StringComparison.OrdinalIgnoreCase))
+		{
+			return false;
+		}
+
+		foreach (var marker in VideoEfgMarkers)
+		{
+			if (url.Contains(marker, StringComparison.Ordinal))
+			{
+				return true;
+			}
+		}
+
+		return false;
+	}
+
+	static readonly string[] VideoEfgMarkers =
+	{
+		"dmlkZW8", "LnZpZGVv", "X3ZpZGVv", "Q0xJUFM", "IkNMSVBT",
+	};
 
 	/// <summary>Derives a sensible download name from the URL, falling back to the payload type.</summary>
 	internal static string SuggestFileName(Uri uri, byte[] payload)

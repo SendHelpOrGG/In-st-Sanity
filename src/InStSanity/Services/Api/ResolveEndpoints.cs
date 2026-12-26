@@ -83,7 +83,7 @@ public sealed class ResolvePostEndpoint : IApiEndpoint
 		// A cached full post opens at once: no cookie sync, no network request.
 		if (!refresh)
 		{
-			var cached = await _resolver.GetCachedAsync(url, cancellationToken).ConfigureAwait(false);
+			var cached = await _resolver.GetCachedAsync(url, summary, cancellationToken).ConfigureAwait(false);
 			if (cached is { Ok: true } && (summary || cached.FullResolved))
 			{
 				return HttpResponseInfo.Json(summary ? ResolveJson.Summarize(cached) : cached);
@@ -402,7 +402,7 @@ public sealed class CachedSummariesEndpoint : IApiEndpoint
 		var byShortcode = new Dictionary<string, object>(StringComparer.OrdinalIgnoreCase);
 		foreach (var url in urls)
 		{
-			var post = await _resolver.GetCachedAsync(url, cancellationToken).ConfigureAwait(false);
+			var post = await _resolver.GetCachedAsync(url, summaryOnly: true, cancellationToken).ConfigureAwait(false);
 			if (post is { Ok: true })
 			{
 				byShortcode[post.Shortcode.ToLowerInvariant()] = ResolveJson.Summarize(post);
