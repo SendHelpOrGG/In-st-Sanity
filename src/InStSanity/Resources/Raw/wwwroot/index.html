@@ -195,15 +195,18 @@ body .nav-label,body .crumb,body .heading-row p,body .caption,body .meta,body .l
 body .crumb b,body .detail-foot strong{color:var(--t-ink)}
 body .icon-btn,body .outline:not(.danger){background:var(--t-card-bg);border-color:var(--t-input-border);color:var(--t-ink)}
 body .window-controls{background:var(--t-card-bg);border-color:var(--t-input-border);color:var(--t-ink)}
-/* The exit button keeps a half-transparent red plate with a white icon in every theme, at rest and on hover. */
+/* The exit button keeps a red plate that is 75% transparent, with a white icon, in every theme and in every state. */
 body .window-controls .window-control-btn.exit-app-btn,
 body .window-controls .window-control-btn.exit-app-btn:hover,
 body .window-controls .window-control-btn.exit-app-btn:focus-visible,
 body .window-controls .window-control-btn.exit-app-btn:active,
 body .window-controls .window-control-btn.exit-app-btn:disabled{
-  background:rgba(220,38,38,.5);
+  background:rgba(220,38,38,.25);
   color:#ffffff;
 }
+/* The exit button has no glow ring, so its red plate lines up with the group edge. */
+body .window-controls .window-control-btn.exit-app-btn::before,
+body .window-controls .window-control-btn.exit-app-btn::after{ display:none; }
 body .nav,body .filter,body .settings-tab,body .page-btn,body .crop-ratio,body .ig-chrome-btn{background:var(--t-nav-bg);border-color:var(--t-nav-border);color:var(--t-nav-ink)}
 body .nav.active,body .filter.active{background:var(--t-nav-act-bg);border-color:var(--t-nav-act-border);color:var(--t-nav-act-ink);box-shadow:inset 2px 0 var(--t-nav-act-bar)}
 body .settings-tab.active,body .page-btn.active,body .crop-ratio.active,body .ig-chrome-btn.active{background:var(--t-nav-act-bg);border-color:var(--t-nav-act-border);color:var(--t-nav-act-ink);box-shadow:inset 0 0 0 1px var(--t-nav-act-border)}
@@ -1712,7 +1715,7 @@ body[data-theme="v15"] #dyiLinkWrap a { color:var(--t-accent2,#a8ffd1)!important
     <div class="version-history-list" id="versionHistoryList"></div>
   </section>
 </div>
-<button type="button" class="app-version-button" id="appVersionButton" onclick="showVersionHistory()" aria-label="Version 2.146; open version history">v.2.146</button>
+<button type="button" class="app-version-button" id="appVersionButton" onclick="showVersionHistory()" aria-label="Version 2.147; open version history">v.2.147</button>
 <div class="leaving-overlay" id="leavingPromptOverlay" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="leavingPromptTitle">
   <section class="leaving-dialog">
     <h2 id="leavingPromptTitle"><span class="brand-name leaving-title-brand" id="leavingPromptTitleText" data-text="Leaving already?"><span class="brand-part-sanity">Leaving already?</span></span></h2>
@@ -9754,8 +9757,9 @@ function initializeSavedTheme(){
     setAppTheme('default',true);
   }
 }
-const APP_VERSION='2.146';
+const APP_VERSION='2.147';
 const VERSION_HISTORY=[
+  {version:'2.147',added:'No new features.',removed:'No removals.',fixed:'The top-bar exit button now has a red background that is 75% transparent. The glow outline on this button is removed, so the red plate lines up with the edge of the top-bar group.',tone:'yellow'},
   {version:'2.146',added:'No new features.',removed:'No removals.',fixed:'The top-bar exit button now has a half-transparent red background with a white icon, in every theme and in every state.',tone:'yellow'},
   {version:'2.145',added:'No new features.',removed:'No removals.',fixed:'The Demonic Star idle now draws the star outside the sticker, just above its top-right corner in the open space of the sidebar panel, so the star sits in the right place while the imp draws it.',tone:'yellow'},
   {version:'2.144',added:'The library footer now groups the page buttons into one control and groups Download, Open folder and Open in Moment capture into one control, the same way as the top-bar controls, with a separate hover glow for each button. The three dots page button stays for typing a page number.',removed:'No removals.',fixed:'No fixes.',tone:'green'},
