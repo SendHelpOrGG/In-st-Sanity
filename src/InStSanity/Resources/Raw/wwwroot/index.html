@@ -1677,7 +1677,7 @@ body[data-theme="v15"] #dyiLinkWrap a { color:var(--t-accent2,#a8ffd1)!important
     <div class="version-history-list" id="versionHistoryList"></div>
   </section>
 </div>
-<button type="button" class="app-version-button" id="appVersionButton" onclick="showVersionHistory()" aria-label="Version 2.141; open version history">v.2.141</button>
+<button type="button" class="app-version-button" id="appVersionButton" onclick="showVersionHistory()" aria-label="Version 2.142; open version history">v.2.142</button>
 <div class="leaving-overlay" id="leavingPromptOverlay" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="leavingPromptTitle">
   <section class="leaving-dialog">
     <h2 id="leavingPromptTitle"><span class="brand-name leaving-title-brand" id="leavingPromptTitleText" data-text="Leaving already?"><span class="brand-part-sanity">Leaving already?</span></span></h2>
@@ -2435,6 +2435,7 @@ async function retryPostResolve(idx){
   const p=posts[idx];if(!p)return;
   p.summaryAttemptedAt=0;p.resolveFailedReason='';delete p._summaryResolveToken;
   const scLower=String(p.shortcode||'').toLowerCase();
+  p._videoResolveFailed=null;
   coverErrorAttempted.delete(scLower);coverErrorInFlight.delete(scLower);
   if(currentPost===idx){p.loading=true;renderDetail();await resolveSinglePostVisual(p,true);scheduleSaveImportedPostsState();updateCardInDom(idx);if(currentPost===idx)renderDetail();return}
   updateCardInDom(idx);
@@ -2462,7 +2463,14 @@ function handleVideoError(el){
   if(!el.dataset.triedRaw&&el.dataset.rawVideo){el.dataset.triedRaw='1';el.src=el.dataset.rawVideo;return}
   if(el.dataset.retried)return;el.dataset.retried='1';
   const post=currentPost>=0?posts[currentPost]:null;if(!post)return;
-  (async()=>{await resolveSinglePostVisual(post,true);renderDetail()})();
+  /* Resolve each failing video URL at most once per open post. Rendering the tile
+     again rebuilds the same <video>, so an unguarded retry looped resolve requests
+     and redrew the media grid over and over (the hovered tile outline blinked). */
+  const failedKey=String(el.dataset.rawVideo||el.currentSrc||el.src||'');
+  const failed=post._videoResolveFailed||(post._videoResolveFailed=new Set());
+  if(failedKey&&failed.has(failedKey))return;
+  if(failedKey)failed.add(failedKey);
+  (async()=>{await resolveSinglePostVisual(post,true);if(currentPost>=0&&posts[currentPost]===post)renderDetail()})();
 }
 function scheduleNextPageWarm(){
   const run=()=>{try{warmNextPage()}catch(_){}};
@@ -2818,7 +2826,7 @@ function needsSourceKindResolution(post){if(!post||!post.shortcode||String(post.
 const SUMMARY_RETRY_COOLDOWN_MS=6*60*60*1000;const SUMMARY_RETRY_COOLDOWN_MS_API_SINGLE=5*60*1000;const SUMMARY_RETRY_COOLDOWN_MS_SOURCE_KIND=2*60*1000;const SUMMARY_RETRY_COOLDOWN_MS_RATE_LIMIT=10*60*1000;
 function summaryResolutionCoolingDown(post){const attemptedAt=Number(post?.summaryAttemptedAt)||0;if(!attemptedAt)return false;if(String(post?.resolveFailedReason||'')==='http_429')return Date.now()<attemptedAt+SUMMARY_RETRY_COOLDOWN_MS_RATE_LIMIT;if(needsSourceKindResolution(post))return Date.now()<attemptedAt+SUMMARY_RETRY_COOLDOWN_MS_SOURCE_KIND;const isApiSingle=!post.fullResolved&&String(post.sourceKind||'')==='api'&&Number(post.photoCount)===1&&Number(post.videoCount)===0;const cd=isApiSingle?SUMMARY_RETRY_COOLDOWN_MS_API_SINGLE:SUMMARY_RETRY_COOLDOWN_MS;return Date.now()<attemptedAt+cd}
 function needsFullCarouselResolution(post){if(!post)return false;if(!post.mediaLoaded||!Array.isArray(post.pictures)||!post.pictures.length)return true;if(String(post.shortcode||'').toLowerCase()==='dewe8ltizn2')return post.pictures.length<9;const pics=post.pictures;if(pics.some(pic=>(pic?.isVideo||isVideoCdnUrl(pic?.rawUrl||pic?.imgUrl))&&!pic?.videoUrl))return true;const {photoCount,videoCount}=getPostMediaCounts(post);if(pics.length<(photoCount+videoCount))return true;if(pics.length>1)return false;if(post.confirmedSingleMedia&&post.fullResolved&&post.serverResolved)return false;return true}
-function openPost(i){if(currentPost>=0&&currentPost!==i){const prev=posts[currentPost];if(prev){if(prev.mediaLoaded)syncPostSelectedIndicesFromPictures(prev);prev.pictures=[];prev.mediaLoaded=false}}currentPost=i;const post=posts[i];if(!post)return;if(post.detailHideVideos===undefined)post.detailHideVideos=hideVideos;const scLower=String(post.shortcode||'').toLowerCase();if(scLower==='dewe8ltizn2'&&!post.mediaLoaded){post.pictures=Array.from({length:9},(_,j)=>({artIndex:6+j,selected:false,isVideo:false}));applySelectedIndicesToPictures(post);post.mediaLoaded=true;post.fullResolved=true}else if(Array.isArray(post.seedSpec)&&!post.mediaLoaded){post.pictures=post.seedSpec.map(s=>({artIndex:s.artIndex,selected:false,isVideo:Boolean(s.isVideo)}));applySelectedIndicesToPictures(post);post.mediaLoaded=true;post.fullResolved=true}cancelImpButtonClickFx();resetStickerTransforms();renderDetail();document.getElementById('postDetail').classList.add('show');document.body.classList.add('post-detail-open');if(typeof window.startPostModalSneakPeek==='function')window.startPostModalSneakPeek();if(!isRemovedPostReason(post.resolveFailedReason)&&(!post.mediaLoaded||needsFullCarouselResolution(post))){resolveSinglePostVisual(post,true).then(()=>{scheduleSaveImportedPostsState();updateCardInDom(i);if(currentPost===i)renderDetail()})}}
+function openPost(i){if(currentPost>=0&&currentPost!==i){const prev=posts[currentPost];if(prev){if(prev.mediaLoaded)syncPostSelectedIndicesFromPictures(prev);prev.pictures=[];prev.mediaLoaded=false}}currentPost=i;const post=posts[i];if(!post)return;post._videoResolveFailed=null;if(post.detailHideVideos===undefined)post.detailHideVideos=hideVideos;const scLower=String(post.shortcode||'').toLowerCase();if(scLower==='dewe8ltizn2'&&!post.mediaLoaded){post.pictures=Array.from({length:9},(_,j)=>({artIndex:6+j,selected:false,isVideo:false}));applySelectedIndicesToPictures(post);post.mediaLoaded=true;post.fullResolved=true}else if(Array.isArray(post.seedSpec)&&!post.mediaLoaded){post.pictures=post.seedSpec.map(s=>({artIndex:s.artIndex,selected:false,isVideo:Boolean(s.isVideo)}));applySelectedIndicesToPictures(post);post.mediaLoaded=true;post.fullResolved=true}cancelImpButtonClickFx();resetStickerTransforms();renderDetail();document.getElementById('postDetail').classList.add('show');document.body.classList.add('post-detail-open');if(typeof window.startPostModalSneakPeek==='function')window.startPostModalSneakPeek();if(!isRemovedPostReason(post.resolveFailedReason)&&(!post.mediaLoaded||needsFullCarouselResolution(post))){resolveSinglePostVisual(post,true).then(()=>{scheduleSaveImportedPostsState();updateCardInDom(i);if(currentPost===i)renderDetail()})}}
 async function copyPostUrlInput(inputEl){if(!inputEl)return;const url=String(inputEl.value||'').trim();if(!url)return;playUiClick();try{inputEl.focus();inputEl.select();inputEl.setSelectionRange(0,url.length)}catch(_){}let copied=false;if(navigator.clipboard&&navigator.clipboard.writeText){try{await navigator.clipboard.writeText(url);copied=true}catch(_){}}if(!copied){try{const ta=document.createElement('textarea');ta.value=url;ta.setAttribute('readonly','');ta.style.position='fixed';ta.style.opacity='0';document.body.appendChild(ta);ta.select();copied=document.execCommand('copy');document.body.removeChild(ta)}catch(_){}}const lbl=inputEl.parentElement?.querySelector('span');if(lbl){lbl.textContent='POST URL · COPIED TO CLIPBOARD ✓';clearTimeout(lbl._copyTimer);lbl._copyTimer=setTimeout(()=>{lbl.textContent='POST URL'},1800)}toast('Post URL copied to clipboard')}
 let photoZoomScale=1, photoZoomX=0, photoZoomY=0, photoZoomDragging=false, photoZoomStartX=0, photoZoomStartY=0, photoZoomOriginX=0, photoZoomOriginY=0;
 function getPhotoZoomImg(){const m=document.getElementById('photoFullSizeMedia'); return m?m.querySelector('img,svg'):null;}
@@ -9711,8 +9719,9 @@ function initializeSavedTheme(){
     setAppTheme('default',true);
   }
 }
-const APP_VERSION='2.141';
+const APP_VERSION='2.142';
 const VERSION_HISTORY=[
+  {version:'2.142',added:'No new features.',removed:'No removals.',fixed:'A video slide that fails to load no longer resolves the open post and redraws its media grid in a loop. This stopped the repeated requests and the blinking outline on hovered photos.',tone:'green'},
   {version:'2.141',added:'The removed post sticker and the Post removed text are bigger, and the sticker moves and cries falling tears.',removed:'No removals.',fixed:'No fixes.',tone:'green'},
   {version:'2.140',added:'No new features.',removed:'The silent downloading warning toast appearing when the top bar had no warning.',fixed:'Silent downloading now shows the warning in the top bar when it stops for an Instagram warning, so the top bar and the toast agree. It no longer calls a stopped manual page load an Instagram warning.',tone:'yellow'},
   {version:'2.139',added:'No new features.',removed:'Silent page downloading changing the visible Library page.',fixed:'Silent downloading now stays in the background and never turns the page. It loads uncached posts newest first, starting from the most recent uncached post, and leaves posts on the page you are watching to the normal manual loading path.',tone:'yellow'},
