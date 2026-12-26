@@ -459,7 +459,7 @@ body [aria-disabled="true"]::before,body [aria-disabled="true"]::after{
    segment. The page "…" buttons stay in the group for the manual page jump. */
 .segmented-control{position:relative;isolation:isolate;display:inline-flex;align-items:stretch;box-sizing:border-box;padding:0;border:1px solid #496073;border-radius:10px;background:linear-gradient(145deg,#25313d,#1a232c);color:#e2e8f0;flex:0 0 auto}
 body .segmented-control{background:var(--t-card-bg);border-color:var(--t-input-border);color:var(--t-ink)}
-.segmented-control.pagination-group{height:32px;min-height:32px;max-height:32px}
+.segmented-control.pagination-group{height:37px;min-height:37px;max-height:37px}
 .segmented-control.footer-actions{height:37px;min-height:37px;max-height:37px;gap:0;margin-left:auto}
 body .segmented-control > button{position:relative;isolation:isolate;height:100%!important;min-height:0!important;max-height:none!important;margin:0;padding:0 12px;border:0!important;border-left:1px solid rgba(148,163,184,.22)!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;color:var(--t-ink,#e2e8f0)!important;display:inline-flex;align-items:center;justify-content:center;gap:7px;line-height:1;flex:0 0 auto;cursor:pointer;font-family:inherit;font-size:12px;font-weight:600;white-space:nowrap;transition:background .15s,color .15s}
 body .segmented-control > button:first-child{border-left:0!important;border-radius:9px 0 0 9px!important}
@@ -469,7 +469,25 @@ body .segmented-control > button:disabled{opacity:.45;cursor:not-allowed}
 body .segmented-control.pagination-group > button::before,
 body .segmented-control.pagination-group > button::after,
 body .segmented-control.footer-actions > button::before,
-body .segmented-control.footer-actions > button::after{border-radius:8px;opacity:0;animation:none}
+body .segmented-control.footer-actions > button::after{opacity:0;animation:none}
+/* Segment outlines follow the segment shape: rounded only at the outer ends of the group. */
+body .segmented-control.pagination-group > button:first-child::before{border-radius:10px 0 0 10px}
+body .segmented-control.pagination-group > button:last-child::before{border-radius:0 10px 10px 0}
+body .segmented-control.pagination-group > button:not(:first-child):not(:last-child)::before{border-radius:0}
+body .segmented-control.pagination-group > button:first-child::after{border-radius:11.5px 0 0 11.5px}
+body .segmented-control.pagination-group > button:last-child::after{border-radius:0 11.5px 11.5px 0}
+body .segmented-control.pagination-group > button:not(:first-child):not(:last-child)::after{border-radius:0}
+body .segmented-control.footer-actions > button::before,
+body .segmented-control.footer-actions > button::after{border-radius:0}
+body .segmented-control.footer-actions > button.seg-first{border-radius:9px 0 0 9px!important}
+body .segmented-control.footer-actions > button.seg-last{border-radius:0 9px 9px 0!important}
+body .segmented-control.footer-actions > button.seg-first.seg-last{border-radius:9px!important}
+body .segmented-control.footer-actions > button.seg-first::before{border-radius:10px 0 0 10px}
+body .segmented-control.footer-actions > button.seg-last::before{border-radius:0 10px 10px 0}
+body .segmented-control.footer-actions > button.seg-first::after{border-radius:11.5px 0 0 11.5px}
+body .segmented-control.footer-actions > button.seg-last::after{border-radius:0 11.5px 11.5px 0}
+body .segmented-control.footer-actions > button.seg-first.seg-last::before{border-radius:10px}
+body .segmented-control.footer-actions > button.seg-first.seg-last::after{border-radius:11.5px}
 body .segmented-control.pagination-group > button.page-btn{min-width:34px;padding:0 11px;font-size:11px;color:var(--t-nav-ink,#cbd5e1)!important}
 body .segmented-control.pagination-group > button.page-ellipsis{min-width:30px;padding:0 8px;height:100%!important;color:#9fb1c1!important}
 body .segmented-control.pagination-group > .page-jump-input{width:52px!important;height:100%!important;padding:0 4px!important;border:0!important;border-left:1px solid rgba(148,163,184,.22)!important;border-radius:0!important;background:rgba(148,163,184,.10)!important;color:var(--t-ink,#f8fafc)!important;font:inherit;font-size:11px;font-weight:600;text-align:center;outline:none;box-shadow:none!important}
@@ -478,7 +496,22 @@ body .segmented-control.footer-actions > button:hover:not(:disabled){background:
 body .segmented-control.pagination-group > button.page-btn.active{background:var(--t-nav-act-bg)!important;color:var(--t-nav-act-ink,#99f6e4)!important;font-weight:700}
 body .segmented-control.footer-actions > #openDownloadFolderBtn,
 body .segmented-control.footer-actions > #openSelectedVideosMomentCaptureBtn{width:37px;min-width:37px;flex:0 0 37px;padding:0!important}
-body .segmented-control.footer-actions > #downloadBtn{padding:0 14px!important;min-width:0;flex:0 1 auto}
+body .segmented-control.footer-actions > #downloadBtn{background:var(--t-btn-bg)!important;color:var(--t-btn-ink)!important;padding:0 16px!important;gap:8px!important;font-weight:650!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;line-height:1!important;min-width:0;flex:0 1 auto}
+body .segmented-control.footer-actions > #downloadBtn:hover:not(:disabled){background:var(--t-btn-bg)!important;color:var(--t-btn-ink)!important}
+body .segmented-control.footer-actions > #downloadBtn svg{display:block;flex:0 0 auto;width:14px;height:14px}
+/* Top-bar segment outlines follow the segment shape too: rounded only at the outer ends of the group. */
+body .window-controls .window-control-btn{border-radius:0!important}
+body .window-controls .window-control-btn.seg-first{border-radius:9px 0 0 9px!important}
+body .window-controls .window-control-btn.seg-last{border-radius:0 9px 9px 0!important}
+body .window-controls .window-control-btn.seg-first.seg-last{border-radius:9px!important}
+body .window-controls .window-control-btn::before,
+body .window-controls .window-control-btn::after{border-radius:0}
+body .window-controls .window-control-btn.seg-first::before{border-radius:10px 0 0 10px}
+body .window-controls .window-control-btn.seg-last::before{border-radius:0 10px 10px 0}
+body .window-controls .window-control-btn.seg-first::after{border-radius:11.5px 0 0 11.5px}
+body .window-controls .window-control-btn.seg-last::after{border-radius:0 11.5px 11.5px 0}
+body .window-controls .window-control-btn.seg-first.seg-last::before{border-radius:10px}
+body .window-controls .window-control-btn.seg-first.seg-last::after{border-radius:11.5px}
 
 /* Variant 2A: Random-Time 60/120FPS Horizontal Slice-Tear & RGB Split Shred on .logo + In[st]Sanity */
 body .logo{position:relative;isolation:isolate;overflow:visible;will-change:transform}
@@ -1715,7 +1748,7 @@ body[data-theme="v15"] #dyiLinkWrap a { color:var(--t-accent2,#a8ffd1)!important
     <div class="version-history-list" id="versionHistoryList"></div>
   </section>
 </div>
-<button type="button" class="app-version-button" id="appVersionButton" onclick="showVersionHistory()" aria-label="Version 2.147; open version history">v.2.147</button>
+<button type="button" class="app-version-button" id="appVersionButton" onclick="showVersionHistory()" aria-label="Version 2.148; open version history">v.2.148</button>
 <div class="leaving-overlay" id="leavingPromptOverlay" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="leavingPromptTitle">
   <section class="leaving-dialog">
     <h2 id="leavingPromptTitle"><span class="brand-name leaving-title-brand" id="leavingPromptTitleText" data-text="Leaving already?"><span class="brand-part-sanity">Leaving already?</span></span></h2>
@@ -9757,8 +9790,9 @@ function initializeSavedTheme(){
     setAppTheme('default',true);
   }
 }
-const APP_VERSION='2.147';
+const APP_VERSION='2.148';
 const VERSION_HISTORY=[
+  {version:'2.148',added:'No new features.',removed:'No removals.',fixed:'The library footer controls now have the same height as the top-bar controls. The Download button again uses the theme button background, like before the controls were grouped, and its icon and label are centered. The hover outline on each grouped control segment now follows the shape of that segment, so outer corners are rounded and inner edges are straight.',tone:'yellow'},
   {version:'2.147',added:'No new features.',removed:'No removals.',fixed:'The top-bar exit button now has a red background that is 75% transparent. The glow outline on this button is removed, so the red plate lines up with the edge of the top-bar group.',tone:'yellow'},
   {version:'2.146',added:'No new features.',removed:'No removals.',fixed:'The top-bar exit button now has a half-transparent red background with a white icon, in every theme and in every state.',tone:'yellow'},
   {version:'2.145',added:'No new features.',removed:'No removals.',fixed:'The Demonic Star idle now draws the star outside the sticker, just above its top-right corner in the open space of the sidebar panel, so the star sits in the right place while the imp draws it.',tone:'yellow'},
@@ -15073,6 +15107,23 @@ window.playImpJsonThrowRandom = function(fileName, totalCount){
   if(v === 2) return window.playImpJsonGrabAndThrow1B(fileName, totalCount);
   return play(v, fileName, totalCount);
 };
+})();
+</script>
+<script>
+/* Mark the first and last visible segment of each grouped control, so the outline matches the visible group. */
+(function initSegmentEnds(){
+  const groups=[...document.querySelectorAll('.window-controls, .segmented-control.footer-actions')];
+  const sync=(g)=>{
+    const kids=[...g.children].filter(el=>el.nodeType===1);
+    const vis=kids.filter(el=>getComputedStyle(el).display!=='none');
+    kids.forEach(el=>el.classList.remove('seg-first','seg-last'));
+    if(vis[0]) vis[0].classList.add('seg-first');
+    if(vis[vis.length-1]) vis[vis.length-1].classList.add('seg-last');
+  };
+  groups.forEach(g=>{
+    sync(g);
+    new MutationObserver(()=>sync(g)).observe(g,{attributes:true,subtree:true,attributeFilter:['style','hidden']});
+  });
 })();
 </script>
 </body></html>
