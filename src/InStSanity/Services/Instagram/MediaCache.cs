@@ -10,12 +10,17 @@ namespace InStSanity.Services.Instagram;
 /// Covers are requested repeatedly (grid, detail view, full-size view), and CDN URLs are
 /// signed and expire, so caching by URL keeps navigation instant and survives expired links
 /// for anything already downloaded. Resized thumbnails are stored under the same URL plus
-/// a width tag, so a repeat grid visit never re-decodes the original.
+/// a width tag, so a repeat grid visit never re-decodes the original. Files older than the
+/// user's storage time in <see cref="CacheSettingsStore"/> are dropped, and the whole cache
+/// can be cleared from Settings.
 /// </remarks>
 public sealed class MediaCache
 {
-	public MediaCache()
+	readonly CacheSettingsStore _settings;
+
+	public MediaCache(CacheSettingsStore settings)
 	{
+		_settings = settings;
 		Directory = Path.Combine(
 			Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
 			"InStSanity",
@@ -34,9 +39,18 @@ public sealed class MediaCache
 
 		try
 		{
-			return File.Exists(path)
-				? await File.ReadAllBytesAsync(path, cancellationToken).ConfigureAwait(false)
-				: null;
+			if (!File.Exists(path))
+			{
+				return null;
+			}
+
+			if (IsExpired(path))
+			{
+				TryDelete(path);
+				return null;
+			}
+
+			return await File.ReadAllBytesAsync(path, cancellationToken).ConfigureAwait(false);
 		}
 		catch (IOException)
 		{
@@ -85,13 +99,109 @@ public sealed class MediaCache
 		return Path.Combine(Directory, hash);
 	}
 
-	static void TryDelete(string path)
+	/// <summary>Number of cached media files on disk.</summary>
+	public int Count() => GetFiles().Length;
+
+	/// <summary>Total size of the cached media files in bytes.</summary>
+	public long TotalBytes()
+	{
+		long total = 0;
+		foreach (var file in GetFiles())
+		{
+			try
+			{
+				var info = new FileInfo(file);
+				if (info.Exists)
+				{
+					total += info.Length;
+				}
+			}
+			catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+			{
+				// skip an unreadable file
+			}
+		}
+
+		return total;
+	}
+
+	/// <summary>Deletes cached media files older than the storage time and any half-written temp files.</summary>
+	public int PurgeExpired()
+	{
+		var removed = 0;
+		foreach (var file in GetFiles())
+		{
+			try
+			{
+				if (file.EndsWith(".tmp", StringComparison.OrdinalIgnoreCase) || IsExpired(file))
+				{
+					File.Delete(file);
+					removed++;
+				}
+			}
+			catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+			{
+				// keep going
+			}
+		}
+
+		return removed;
+	}
+
+	/// <summary>Deletes every cached media file. Returns how many files were removed.</summary>
+	public int Clear()
+	{
+		var removed = 0;
+		foreach (var file in GetFiles())
+		{
+			if (TryDelete(file))
+			{
+				removed++;
+			}
+		}
+
+		return removed;
+	}
+
+	bool IsExpired(string path)
+	{
+		if (_settings.Retention is not { } retention)
+		{
+			return false;
+		}
+
+		try
+		{
+			return DateTime.UtcNow - File.GetLastWriteTimeUtc(path) > retention;
+		}
+		catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException)
+		{
+			return false;
+		}
+	}
+
+	string[] GetFiles()
+	{
+		try
+		{
+			return System.IO.Directory.Exists(Directory)
+				? System.IO.Directory.GetFiles(Directory, "*", SearchOption.TopDirectoryOnly)
+				: Array.Empty<string>();
+		}
+		catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+		{
+			return Array.Empty<string>();
+		}
+	}
+
+	static bool TryDelete(string path)
 	{
 		try
 		{
 			if (File.Exists(path))
 			{
 				File.Delete(path);
+				return true;
 			}
 		}
 		catch (IOException)
@@ -102,5 +212,7 @@ public sealed class MediaCache
 		{
 			// ignored
 		}
+
+		return false;
 	}
 }

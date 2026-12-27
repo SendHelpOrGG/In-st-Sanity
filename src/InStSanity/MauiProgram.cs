@@ -130,6 +130,7 @@ public static class MauiProgram
 		// It talks to that host exactly as it talked to its own local backend, so its
 		// /api/* calls never leave the machine.
 		builder.Services.AddSingleton<InstagramGate>();
+		builder.Services.AddSingleton<CacheSettingsStore>();
 		builder.Services.AddSingleton<ResolvedPostStore>();
 		builder.Services.AddSingleton<InstagramHttp>();
 		builder.Services.AddSingleton<SaveFreeClient>();
@@ -186,6 +187,7 @@ public static class MauiProgram
 		builder.Services.AddSingleton<IApiEndpoint, ResolveOwnersEndpoint>();
 		builder.Services.AddSingleton<IApiEndpoint, CachedPostsEndpoint>();
 		builder.Services.AddSingleton<IApiEndpoint, CachedSummariesEndpoint>();
+		builder.Services.AddSingleton<IApiEndpoint, CacheEndpoint>();
 		builder.Services.AddSingleton<IApiEndpoint, InstagramStatusEndpoint>();
 
 		// The visible Instagram browser is hosted natively by MainPage and opened via

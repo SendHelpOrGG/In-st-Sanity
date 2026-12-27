@@ -37,8 +37,11 @@ public sealed class ResolvedPostStore
 		PropertyNameCaseInsensitive = true,
 	};
 
-	public ResolvedPostStore()
+	readonly CacheSettingsStore _settings;
+
+	public ResolvedPostStore(CacheSettingsStore settings)
 	{
+		_settings = settings;
 		Directory = Path.Combine(
 			Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
 			"InStSanity",
@@ -132,17 +135,95 @@ public sealed class ResolvedPostStore
 		return entries;
 	}
 
-	public int Count()
+	public int Count() => GetFiles("*.json").Length;
+
+	/// <summary>Total size of the resolved-post records in bytes.</summary>
+	public long TotalBytes()
+	{
+		long total = 0;
+		foreach (var file in GetFiles("*.json"))
+		{
+			try
+			{
+				var info = new FileInfo(file);
+				if (info.Exists)
+				{
+					total += info.Length;
+				}
+			}
+			catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+			{
+				// skip an unreadable file
+			}
+		}
+
+		return total;
+	}
+
+	/// <summary>
+	/// Deletes records that are past their own expiry or older than the user's storage time,
+	/// and drops temp files left by a crashed write.
+	/// </summary>
+	public async Task PurgeExpiredAsync(CancellationToken cancellationToken)
+	{
+		var now = DateTimeOffset.UtcNow;
+		foreach (var file in GetFiles("*.json"))
+		{
+			cancellationToken.ThrowIfCancellationRequested();
+			try
+			{
+				var text = await File.ReadAllTextAsync(file, cancellationToken).ConfigureAwait(false);
+				var entry = JsonSerializer.Deserialize<StoredResolve>(text, JsonOptions);
+				if (entry is null || !_settings.IsFresh(entry.SavedAt, entry.ExpiresAt, now))
+				{
+					TryDelete(file);
+				}
+			}
+			catch (JsonException)
+			{
+				TryDelete(file);
+			}
+			catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+			{
+				// keep going
+			}
+		}
+
+		foreach (var temporary in GetFiles("*.tmp"))
+		{
+			TryDelete(temporary);
+		}
+	}
+
+	/// <summary>Deletes every resolved-post record. Returns how many files were removed.</summary>
+	public int Clear()
+	{
+		var removed = 0;
+		foreach (var pattern in new[] { "*.json", "*.tmp" })
+		{
+			foreach (var file in GetFiles(pattern))
+			{
+				if (TryDelete(file))
+				{
+					removed++;
+				}
+			}
+		}
+
+		return removed;
+	}
+
+	string[] GetFiles(string pattern)
 	{
 		try
 		{
 			return System.IO.Directory.Exists(Directory)
-				? System.IO.Directory.GetFiles(Directory, "*.json").Length
-				: 0;
+				? System.IO.Directory.GetFiles(Directory, pattern, SearchOption.TopDirectoryOnly)
+				: Array.Empty<string>();
 		}
 		catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
 		{
-			return 0;
+			return Array.Empty<string>();
 		}
 	}
 
@@ -161,18 +242,21 @@ public sealed class ResolvedPostStore
 		return safe.Length == 0 ? string.Empty : Path.Combine(Directory, safe + ".json");
 	}
 
-	static void TryDelete(string path)
+	static bool TryDelete(string path)
 	{
 		try
 		{
 			if (File.Exists(path))
 			{
 				File.Delete(path);
+				return true;
 			}
 		}
 		catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
 		{
 			// ignored
 		}
+
+		return false;
 	}
 }

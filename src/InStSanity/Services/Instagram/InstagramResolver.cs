@@ -108,9 +108,6 @@ public sealed class ResolvedPost
 /// </remarks>
 public sealed class InstagramResolver
 {
-	/// <summary>How long a good resolution stays fresh.</summary>
-	static readonly TimeSpan CacheLifetime = TimeSpan.FromHours(6);
-
 	/// <summary>How long a failed one is remembered, so a dead post is not retried in a loop.</summary>
 	static readonly TimeSpan FailureLifetime = TimeSpan.FromMinutes(10);
 
@@ -154,15 +151,10 @@ public sealed class InstagramResolver
 		RegexOptions.CultureInvariant | RegexOptions.Compiled);
 
 
-	/// <summary>How long a good anonymous resolution stays fresh on disk.</summary>
-	static readonly TimeSpan AnonymousCacheLifetime = TimeSpan.FromDays(7);
-
-	/// <summary>How long a resolution that needed the session stays fresh on disk.</summary>
-	static readonly TimeSpan SessionCacheLifetime = TimeSpan.FromDays(30);
-
 	readonly InstagramHttp _http;
 	readonly InstagramGate _gate;
 	readonly ResolvedPostStore _store;
+	readonly CacheSettingsStore _cacheSettings;
 	readonly SaveFreeClient? _saveFree;
 	readonly ILogger<InstagramResolver> _logger;
 	readonly ConcurrentDictionary<string, CacheEntry> _cache = new(StringComparer.OrdinalIgnoreCase);
@@ -177,9 +169,10 @@ public sealed class InstagramResolver
 
 	sealed class CacheEntry
 	{
-		public CacheEntry(ResolvedPost? post, DateTimeOffset expires, string reason, bool needsSession, bool sessionResolved)
+		public CacheEntry(ResolvedPost? post, DateTimeOffset savedAt, DateTimeOffset expires, string reason, bool needsSession, bool sessionResolved)
 		{
 			Post = post;
+			SavedAt = savedAt;
 			Expires = expires;
 			Reason = reason;
 			NeedsSession = needsSession;
@@ -187,6 +180,8 @@ public sealed class InstagramResolver
 		}
 
 		public ResolvedPost? Post { get; }
+
+		public DateTimeOffset SavedAt { get; }
 
 		public DateTimeOffset Expires { get; }
 
@@ -202,15 +197,21 @@ public sealed class InstagramResolver
 		InstagramHttp http,
 		InstagramGate gate,
 		ResolvedPostStore store,
+		CacheSettingsStore cacheSettings,
 		ILogger<InstagramResolver> logger,
 		SaveFreeClient? saveFree = null)
 	{
 		_http = http;
 		_gate = gate;
 		_store = store;
+		_cacheSettings = cacheSettings;
 		_logger = logger;
 		_saveFree = saveFree;
 	}
+
+	/// <summary>True while the entry is inside its expiry and the current storage time.</summary>
+	bool IsEntryFresh(CacheEntry entry, DateTimeOffset now) =>
+		_cacheSettings.IsFresh(entry.SavedAt, entry.Expires, now);
 
 	/// <summary>Pulls the shortcode out of any Instagram post URL (p / reel / reels / tv).</summary>
 	public static string? TryGetShortcode(string? url)
@@ -238,7 +239,7 @@ public sealed class InstagramResolver
 
 		foreach (var pair in _cache)
 		{
-			if (pair.Value.Post is { Ok: true } post && pair.Value.Expires > now)
+			if (pair.Value.Post is { Ok: true } post && IsEntryFresh(pair.Value, now))
 			{
 				post.SessionResolved = pair.Value.SessionResolved;
 				result[pair.Key] = post;
@@ -255,7 +256,7 @@ public sealed class InstagramResolver
 		var result = new Dictionary<string, ResolvedPost>(StringComparer.OrdinalIgnoreCase);
 		foreach (var pair in _cache)
 		{
-			if (pair.Value.Post is { Ok: true } post && pair.Value.Expires > now)
+			if (pair.Value.Post is { Ok: true } post && IsEntryFresh(pair.Value, now))
 			{
 				post.SessionResolved = pair.Value.SessionResolved;
 				result[pair.Key] = post;
@@ -264,7 +265,7 @@ public sealed class InstagramResolver
 
 		foreach (var entry in await _store.ReadAllAsync(cancellationToken).ConfigureAwait(false))
 		{
-			if (entry.Post is { Ok: true } post && entry.ExpiresAt > now && post.Shortcode.Length > 0)
+			if (entry.Post is { Ok: true } post && _cacheSettings.IsFresh(entry.SavedAt, entry.ExpiresAt, now) && post.Shortcode.Length > 0)
 			{
 				post.SessionResolved = entry.SessionResolved;
 				result[post.Shortcode] = post;
@@ -344,7 +345,7 @@ public sealed class InstagramResolver
 		}
 
 		var now = DateTimeOffset.UtcNow;
-		if (_cache.TryGetValue(shortcode, out var cached) && cached.Expires > now)
+		if (_cache.TryGetValue(shortcode, out var cached) && IsEntryFresh(cached, now))
 		{
 			if (cached.Post is { Ok: true } hit && !HasExpiredMediaUrl(hit, summaryOnly))
 			{
@@ -363,12 +364,13 @@ public sealed class InstagramResolver
 
 		_cache[shortcode] = new CacheEntry(
 			stored.Post,
+			stored.SavedAt,
 			stored.ExpiresAt,
 			stored.Reason,
 			stored.NeedsSession,
 			stored.SessionResolved);
 
-		if (stored.ExpiresAt > now && stored.Post is { Ok: true } post && !HasExpiredMediaUrl(post, summaryOnly))
+		if (_cacheSettings.IsFresh(stored.SavedAt, stored.ExpiresAt, now) && stored.Post is { Ok: true } post && !HasExpiredMediaUrl(post, summaryOnly))
 		{
 			post.SessionResolved = stored.SessionResolved;
 			return post;
@@ -406,6 +408,7 @@ public sealed class InstagramResolver
 			{
 				entry = new CacheEntry(
 					stored.Post,
+					stored.SavedAt,
 					stored.ExpiresAt,
 					stored.Reason,
 					stored.NeedsSession,
@@ -416,7 +419,7 @@ public sealed class InstagramResolver
 
 		var previousPost = entry?.Post is { Ok: true } prior ? prior : null;
 
-		if (!forceRefresh && entry is not null && entry.Expires > now)
+		if (!forceRefresh && entry is not null && IsEntryFresh(entry, now))
 		{
 			if (entry.Post is { Ok: true } cachedPost && (summaryOnly || cachedPost.FullResolved))
 			{
@@ -481,14 +484,15 @@ public sealed class InstagramResolver
 			previousPost.SessionResolved = entry?.SessionResolved ?? previousPost.SessionResolved;
 			Interlocked.Increment(ref _resolved);
 			_failureReasons.TryRemove(shortcode, out _);
-			var keepUntil = DateTimeOffset.UtcNow + FailureLifetime;
-			var keep = new CacheEntry(previousPost, keepUntil, string.Empty, true, entry?.SessionResolved ?? false);
+			var keepSavedAt = DateTimeOffset.UtcNow;
+			var keepUntil = keepSavedAt + FailureLifetime;
+			var keep = new CacheEntry(previousPost, keepSavedAt, keepUntil, string.Empty, true, entry?.SessionResolved ?? false);
 			_cache[shortcode] = keep;
 			await _store.WriteAsync(
 					shortcode,
 					new StoredResolve
 					{
-						SavedAt = DateTimeOffset.UtcNow,
+						SavedAt = keepSavedAt,
 						ExpiresAt = keepUntil,
 						Post = previousPost,
 						Reason = string.Empty,
@@ -521,7 +525,9 @@ public sealed class InstagramResolver
 		DateTimeOffset expires;
 		if (post is { Ok: true })
 		{
-			expires = written + (usedSession ? SessionCacheLifetime : AnonymousCacheLifetime);
+			// The Cache settings page picks how long cached posts stay fresh; 0 keeps them
+			// until the cache is cleared.
+			expires = _cacheSettings.ExpiryFor(written) ?? DateTimeOffset.MaxValue;
 			_failureReasons.TryRemove(shortcode, out _);
 		}
 		else
@@ -530,7 +536,7 @@ public sealed class InstagramResolver
 			expires = transient ? written : written + FailureLifetime;
 		}
 
-		_cache[shortcode] = new CacheEntry(post, expires, reason, needsSession, usedSession);
+		_cache[shortcode] = new CacheEntry(post, written, expires, reason, needsSession, usedSession);
 
 		if (!transient)
 		{
