@@ -259,7 +259,7 @@ body .segmented-control.browser-nav-group > button{width:37px!important;min-widt
 .account-text{display:flex;flex-direction:column;gap:2px;min-width:0;flex:1 1 auto}
 .account-handle{color:var(--t-muted);font-size:10px}
 #igLogoutBtn{flex:0 0 auto;padding:10px 16px;font-size:12px;font-weight:650;border-radius:8px}
-.account-avatar-fallback{display:inline-flex;align-items:center;justify-content:center;background:color-mix(in srgb,var(--t-muted) 18%,transparent);color:var(--t-muted)}
+.account-avatar-fallback{display:inline-flex;align-items:center;justify-content:center;background:color-mix(in srgb,var(--t-muted) 18%,transparent);color:var(--t-muted)}.account-avatar-fallback[hidden]{display:none}
 .account-status{display:inline-flex;align-items:center;gap:6px}
 .status-dot{width:7px;height:7px;border-radius:50%;flex:0 0 auto;background:#f87171}
 .account-status.is-in .status-dot{background:#6ee7b7}
@@ -976,6 +976,13 @@ body.theme-swapping,body.theme-swapping *,body.theme-swapping *::before,body.the
   #leavingYesButton:hover,#leavingNotYetButton:hover { background:var(--t-btn-bg,linear-gradient(118deg,#cbd5e1 0%,#99f6e4 50%,#2dd4bf 100%)); border-color:var(--t-btn-border,#f1f5f9); color:var(--t-btn-ink,#091318); }
   #leavingYesButton:focus,#leavingNotYetButton:focus { outline:none; }
   #leavingYesButton:focus-visible,#leavingNotYetButton:focus-visible { outline:2px solid var(--t-accent,#38bdf8); outline-offset:2px; }
+  .clear-cache-dialog p { margin:12px 0 20px; color:var(--t-muted,#94a3b8); font-size:13px; line-height:1.6; }
+  #clearCacheConfirmBtn { border-color:color-mix(in srgb,var(--t-accent2,#ec4899) 58%,var(--t-card-border,#496073)); color:var(--t-accent2,#ec4899); }
+  #clearCacheCancelBtn { background:var(--t-card-bg,linear-gradient(120deg,#25313d,#1a232c)); border-color:var(--t-input-border,#496073); color:var(--t-muted,#94a3b8); }
+  #clearCacheConfirmBtn,#clearCacheCancelBtn { transition:background .16s ease,border-color .16s ease,color .16s ease; }
+  #clearCacheConfirmBtn:hover,#clearCacheCancelBtn:hover { background:var(--t-btn-bg,linear-gradient(118deg,#cbd5e1 0%,#99f6e4 50%,#2dd4bf 100%)); border-color:var(--t-btn-border,#f1f5f9); color:var(--t-btn-ink,#091318); }
+  #clearCacheConfirmBtn:focus,#clearCacheCancelBtn:focus { outline:none; }
+  #clearCacheConfirmBtn:focus-visible,#clearCacheCancelBtn:focus-visible { outline:2px solid var(--t-accent,#38bdf8); outline-offset:2px; }
   @media(max-width:480px) { .leaving-dialog { padding:22px 18px 18px; } }
   @media(prefers-reduced-motion:reduce) { .leaving-overlay,.leaving-dialog { transition:none; } #leavingStickerArt svg,#leavingStickerArt svg * { animation:none!important; } #leavingStickerArt .leaving-sad-expression { transition:none; } }
 </style>
@@ -1803,8 +1810,8 @@ body[data-theme="v15"] #dyiLinkWrap a { color:var(--t-accent2,#a8ffd1)!important
             <div class="anim-group" style="margin-top:18px">
               <div class="anim-group-title">Cache size</div>
               <p class="hint" id="cacheSizeInfo" role="status">Reading cache size…</p>
-              <div class="background-actions" style="margin-top:15px">
-                <button type="button" class="outline" id="clearCacheBtn" onclick="clearPostCache()">Clear cache</button>
+              <div class="background-actions" style="margin-top:13px">
+                <button type="button" class="outline" id="clearCacheBtn" onclick="showClearCacheConfirm()">Clear cache</button>
               </div>
               <p class="hint" id="cacheActionStatus" role="status"></p>
             </div>
@@ -1823,7 +1830,7 @@ body[data-theme="v15"] #dyiLinkWrap a { color:var(--t-accent2,#a8ffd1)!important
     <div class="version-history-list" id="versionHistoryList"></div>
   </section>
 </div>
-<button type="button" class="app-version-button" id="appVersionButton" onclick="showVersionHistory()" aria-label="Version 2.168; open version history">v.2.168</button>
+<button type="button" class="app-version-button" id="appVersionButton" onclick="showVersionHistory()" aria-label="Version 2.169; open version history">v.2.169</button>
 <div class="leaving-overlay" id="leavingPromptOverlay" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="leavingPromptTitle">
   <section class="leaving-dialog">
     <h2 id="leavingPromptTitle"><span class="brand-name leaving-title-brand" id="leavingPromptTitleText" data-text="Leaving already?"><span class="brand-part-sanity">Leaving already?</span></span></h2>
@@ -1832,6 +1839,16 @@ body[data-theme="v15"] #dyiLinkWrap a { color:var(--t-accent2,#a8ffd1)!important
     <div class="leaving-actions">
       <button type="button" class="outline" id="leavingYesButton" onclick="confirmLeavingFromPrompt()">Yes</button>
       <button type="button" class="outline" id="leavingNotYetButton" onclick="try{handleNotYetClick()}catch(e){try{dismissLeavingPrompt()}catch(_){}}">Not yet</button>
+    </div>
+  </section>
+</div>
+<div class="leaving-overlay" id="clearCacheConfirmOverlay" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="clearCacheConfirmTitle" aria-describedby="clearCacheConfirmMessage" onclick="if(event.target===this)dismissClearCacheConfirm()">
+  <section class="leaving-dialog clear-cache-dialog">
+    <h2 id="clearCacheConfirmTitle">Clear cache?</h2>
+    <p id="clearCacheConfirmMessage">Everything in the cache will be cleared: cached post details, cached photos and cached videos. Your library list, downloaded files and settings stay as they are. Posts download again when you open them.</p>
+    <div class="leaving-actions">
+      <button type="button" class="outline" id="clearCacheCancelBtn" onclick="dismissClearCacheConfirm()">Cancel</button>
+      <button type="button" class="outline" id="clearCacheConfirmBtn" onclick="confirmClearCache()">Clear cache</button>
     </div>
   </section>
 </div>
@@ -7937,6 +7954,46 @@ async function setCacheRetentionDays(days){
     cacheUiBusy=false;
   }
 }
+let clearCacheReturnFocus=null;
+function showClearCacheConfirm(){
+  const overlay=document.getElementById('clearCacheConfirmOverlay');
+  if(!overlay||overlay.classList.contains('show'))return;
+  clearCacheReturnFocus=document.activeElement instanceof HTMLElement?document.activeElement:null;
+  overlay.classList.add('show');
+  overlay.setAttribute('aria-hidden','false');
+  document.addEventListener('keydown',handleClearCacheConfirmKeydown,true);
+  playUiClick();
+  const cancel=document.getElementById('clearCacheCancelBtn');
+  if(cancel)try{cancel.focus({preventScroll:true})}catch(_){}
+}
+function dismissClearCacheConfirm(){
+  const overlay=document.getElementById('clearCacheConfirmOverlay');
+  if(!overlay)return;
+  overlay.classList.remove('show');
+  overlay.setAttribute('aria-hidden','true');
+  document.removeEventListener('keydown',handleClearCacheConfirmKeydown,true);
+  if(clearCacheReturnFocus?.isConnected&&clearCacheReturnFocus!==document.body){
+    try{clearCacheReturnFocus.focus({preventScroll:true})}catch(_){}
+  }
+  clearCacheReturnFocus=null;
+}
+function handleClearCacheConfirmKeydown(event){
+  const overlay=document.getElementById('clearCacheConfirmOverlay');
+  if(!overlay?.classList.contains('show'))return;
+  if(event.key==='Escape'){
+    event.preventDefault();event.stopPropagation();dismissClearCacheConfirm();return;
+  }
+  if(event.key==='Tab'){
+    const buttons=[...overlay.querySelectorAll('button:not([disabled])')];
+    if(!buttons.length)return;
+    const first=buttons[0],last=buttons[buttons.length-1];
+    if(!overlay.contains(document.activeElement)){
+      event.preventDefault();(event.shiftKey?last:first).focus({preventScroll:true});
+    }else if(event.shiftKey&&document.activeElement===first){event.preventDefault();last.focus({preventScroll:true})}
+    else if(!event.shiftKey&&document.activeElement===last){event.preventDefault();first.focus({preventScroll:true})}
+  }
+}
+function confirmClearCache(){dismissClearCacheConfirm();clearPostCache()}
 async function clearPostCache(){
   if(cacheUiBusy)return;
   cacheUiBusy=true;
@@ -9998,8 +10055,9 @@ function initializeSavedTheme(){
     setAppTheme('default',true);
   }
 }
-const APP_VERSION='2.168';
+const APP_VERSION='2.169';
 const VERSION_HISTORY=[
+  {version:'2.169',added:'A confirmation window for Clear cache in Settings → Cache. It warns that all cached post details, photos and videos will be cleared. Choose Clear cache to continue or Cancel to stop. The placeholder account icon no longer shows next to your real profile picture in Settings → Privacy → My Account.',removed:'No removals.',fixed:'The Clear cache button and the note under it in Settings → Cache are 2 px higher.',tone:'green'},
   {version:'2.168',added:'Thumbnails + Full media size is the new name of the full cache option in Settings → Cache → Post cache, formerly Thumbnails + media files.',removed:'No removals.',fixed:'The Clear cache button and the note under it in Settings → Cache are 3 px higher.',tone:'green'},
   {version:'2.167',added:'Theme-aware hover hints across the app. Every hover hint now uses one custom tooltip that follows the active theme, in the main window, the Image Edit notes and the Browser queue overlay.',removed:'Native browser tooltips that kept the operating system colors in every theme.',fixed:'No fixes.',tone:'green'},
   {version:'2.166',added:'No new features.',removed:'No removals.',fixed:'The save-free.net fallback request now counts in the session total and the top-bar status tooltip. It shows as its own destination line, for example "Other (save-free.net): 2", and its category line is "Other". Other outside hosts show as "Other (host)".',tone:'green'},

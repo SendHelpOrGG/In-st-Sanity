@@ -569,7 +569,11 @@ try {
         -not $document.Content.Contains("await postCacheAction({action:'clear'})") -or
         -not $document.Content.Contains('id="cacheMediaModeButtons"') -or
         -not $document.Content.Contains('>Thumbnails + Full media size</button>') -or
-        -not ($document.Content -match '<div class="background-actions" style="margin-top:15px">\s*<button type="button" class="outline" id="clearCacheBtn" onclick="clearPostCache\(\)">Clear cache</button>') -or
+        -not ($document.Content -match '<div class="background-actions" style="margin-top:13px">\s*<button type="button" class="outline" id="clearCacheBtn" onclick="showClearCacheConfirm\(\)">Clear cache</button>') -or
+        -not $document.Content.Contains('id="clearCacheConfirmOverlay"') -or
+        -not $document.Content.Contains('id="clearCacheConfirmTitle">Clear cache?</h2>') -or
+        -not $document.Content.Contains('id="clearCacheCancelBtn"') -or
+        -not $document.Content.Contains('id="clearCacheConfirmBtn"') -or
         -not $document.Content.Contains("await postCacheAction({mediaMode:mode})") -or
         -not $document.Content.Contains("runAppStartupStep('post cache',()=>{try{loadCacheSettings()}catch(_){}})")) {
         throw 'The Cache settings tab must show the cache size, change the storage time and stored media type, and clear the cache.'
@@ -1513,8 +1517,8 @@ try {
 
     $projectPath = Join-Path $PSScriptRoot '..\src\InStSanity\InStSanity.csproj'
     $projectSource = Get-Content -LiteralPath $projectPath -Raw
-    if (-not $projectSource.Contains('<ApplicationDisplayVersion>2.168</ApplicationDisplayVersion>') -or
-        -not $projectSource.Contains('<ApplicationVersion>236</ApplicationVersion>')) {
+    if (-not $projectSource.Contains('<ApplicationDisplayVersion>2.169</ApplicationDisplayVersion>') -or
+        -not $projectSource.Contains('<ApplicationVersion>237</ApplicationVersion>')) {
         throw 'The display version and integer application version code must be bumped for this release.'
     }
 
@@ -1525,6 +1529,13 @@ try {
         -not $overlayScriptSource.Contains("const HINT_ATTR = 'data-isg-hint';") -or
         -not $overlayScriptSource.Contains('hintTip.scan();')) {
         throw 'Hover hints must use the theme-aware tooltip in the main window and the Browser overlay.'
+    }
+
+    if (-not $document.Content.Contains('.account-avatar-fallback[hidden]{display:none}') -or
+        -not $document.Content.Contains('function showClearCacheConfirm()') -or
+        -not $document.Content.Contains('function dismissClearCacheConfirm()') -or
+        -not $document.Content.Contains('function confirmClearCache()')) {
+        throw 'The placeholder account icon must hide when a profile picture exists, and Clear cache must ask for confirmation first.'
     }
 
     if (-not $document.Content.Contains('async function resolvePostsBatchChunk') -or
