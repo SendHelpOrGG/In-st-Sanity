@@ -115,7 +115,8 @@ public sealed class MediaProxyEndpoint : IApiEndpoint
 							InstagramRequestKind.Anonymous,
 							InstagramLane.Media,
 							isVideo ? HttpCompletionOption.ResponseHeadersRead : HttpCompletionOption.ResponseContentRead,
-							cancellationToken)
+							cancellationToken,
+							category: width > 0 ? InstagramRequestCategory.Thumbnail : InstagramRequestCategory.MediaFile)
 						.ConfigureAwait(false);
 
 					if (!response.IsSuccessStatusCode)

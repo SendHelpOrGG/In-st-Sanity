@@ -226,7 +226,7 @@ public sealed class InstagramResolver
 	}
 
 	/// <summary>Current stop state, for <c>/__health</c> and <c>/api/instagram-status</c>.</summary>
-	public InstagramGuardStatus GuardStatus => _gate.GetStatus(_http.HasInstagramSession, _http.RequestsSent);
+	public InstagramGuardStatus GuardStatus => _gate.GetStatus(_http.HasInstagramSession, _http.RequestsSent, _http.RequestStats);
 
 	/// <summary>Number of cached resolve files on disk.</summary>
 	public int DiskCacheCount => _store.Count();
@@ -799,6 +799,9 @@ public sealed class InstagramResolver
 				var built = BuildFromMedia(item, shortcode);
 				if (built is not null)
 				{
+					_http.RecordUsefulRequest(kind == InstagramRequestKind.Session
+						? InstagramRequestCategory.Session
+						: InstagramRequestCategory.MediaInfo);
 					return (built, string.Empty);
 				}
 			}
@@ -871,9 +874,13 @@ public sealed class InstagramResolver
 		if (html is not null)
 		{
 			var direct = ParseFromPageJson(html, shortcode) ?? ParseFromOpenGraph(html, shortcode);
-			return direct is not null
-				? (WithShortcodeTimestamp(direct, shortcode), string.Empty)
-				: (null, IsRemovedPage(html) ? "post_removed" : "no_media");
+			if (direct is not null)
+			{
+				_http.RecordUsefulRequest(InstagramRequestCategory.CaptionedEmbed);
+				return (WithShortcodeTimestamp(direct, shortcode), string.Empty);
+			}
+
+			return (null, IsRemovedPage(html) ? "post_removed" : "no_media");
 		}
 
 		// Keep a wall or a network reason from the HTML fetch. When the HTML fetch failed
@@ -945,6 +952,7 @@ public sealed class InstagramResolver
 			var pagePost = ParseFromPageJson(pageHtml, shortcode) ?? ParseFromOpenGraph(pageHtml, shortcode);
 			if (pagePost is not null)
 			{
+				_http.RecordUsefulRequest(InstagramRequestCategory.Session);
 				return (WithShortcodeTimestamp(pagePost, shortcode), string.Empty);
 			}
 

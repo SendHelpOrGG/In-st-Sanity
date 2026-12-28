@@ -1813,7 +1813,7 @@ body[data-theme="v15"] #dyiLinkWrap a { color:var(--t-accent2,#a8ffd1)!important
     <div class="version-history-list" id="versionHistoryList"></div>
   </section>
 </div>
-<button type="button" class="app-version-button" id="appVersionButton" onclick="showVersionHistory()" aria-label="Version 2.163; open version history">v.2.163</button>
+<button type="button" class="app-version-button" id="appVersionButton" onclick="showVersionHistory()" aria-label="Version 2.164; open version history">v.2.164</button>
 <div class="leaving-overlay" id="leavingPromptOverlay" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="leavingPromptTitle">
   <section class="leaving-dialog">
     <h2 id="leavingPromptTitle"><span class="brand-name leaving-title-brand" id="leavingPromptTitleText" data-text="Leaving already?"><span class="brand-part-sanity">Leaving already?</span></span></h2>
@@ -9988,8 +9988,9 @@ function initializeSavedTheme(){
     setAppTheme('default',true);
   }
 }
-const APP_VERSION='2.163';
+const APP_VERSION='2.164';
 const VERSION_HISTORY=[
+  {version:'2.164',added:'A request breakdown on the top-bar status tooltip: media info, captioned embed, your session, thumbnails, and full-size media, each with the count sent and how many were useful.',removed:'No removals.',fixed:'No fixes.',tone:'green'},
   {version:'2.163',added:'No new features.',removed:'No removals.',fixed:'The account name button always shows your own account again. The app reads the name from the signed-in page account request and the sidebar Profile link, not from the title or avatar of the profile you open. The Download icon sits 2 px lower again, back at its normal height, in the post window and the library footer.',tone:'yellow'},
   {version:'2.162',added:'A Post cards setting in Settings → UI: choose the size of the media cards inside a post, from 160 px to 420 px. The default is 278 px, and the post window stays the same.',removed:'No removals.',fixed:'The Download label now sits closer to its icon, and the icon sits 2 px left and 2 px up, in the post window and the library footer.',tone:'green'},
   {version:'2.161',added:'No new features.',removed:'No removals.',fixed:'The Clear cache button in Settings → Cache now has the same space above and below it, between the cache size text and the note under it.',tone:'yellow'},
@@ -10452,6 +10453,23 @@ function igStatusTextFor(s){
   }
   return bits.join(' ')+igRequestCountSuffix(s);
 }
+function igStatusTooltip(s){
+  if(!s)return '';
+  const lines=[(s.paused||s.sessionBlocked)?igStatusTextFor(s):("No warnings, everything's fine"+igRequestCountSuffix(s))];
+  const st=s.requestStats;
+  if(st){
+    const rows=[];
+    const add=(label,o,verb)=>{if(o)rows.push(`${label}: ${o.sent} sent, ${o.useful} ${verb}`)};
+    add('Media info (JSON)',st.mediaInfo,'gave a post');
+    add('Captioned embed (HTML)',st.captionedEmbed,'gave a post');
+    add('Your session',st.session,'gave a post');
+    add('Thumbnails (CDN)',st.thumbnails,'loaded');
+    add('Full-size media (CDN)',st.mediaFiles,'loaded');
+    if(st.other&&Number(st.other.sent)>0)add('Other',st.other,'loaded');
+    if(rows.length)lines.push('',...rows,'','Gave a post = the request returned a post instead of nothing. Loaded = the file came back.');
+  }
+  return lines.join('\n');
+}
 var IG_STATUS_OK_ICON="<svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"10\" fill=\"none\" stroke=\"#9ec4aa\" stroke-width=\"2\"/><path d=\"M7.5 12.4l3 3L16.5 9\" fill=\"none\" stroke=\"#9ec4aa\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg>";
 var IG_STATUS_WARN_ICON="<svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><rect x=\"3\" y=\"3\" width=\"18\" height=\"18\" rx=\"4\" fill=\"none\" stroke=\"#caa685\" stroke-width=\"2\"/><path d=\"M12 7v6.5\" fill=\"none\" stroke=\"#caa685\" stroke-width=\"2\" stroke-linecap=\"round\"/><circle cx=\"12\" cy=\"16.8\" r=\"1.2\" fill=\"#caa685\"/></svg>";
 function applyInstagramStatus(status){
@@ -10468,10 +10486,10 @@ function applyInstagramStatus(status){
   if(!active){
     banner.classList.remove('warn','session');
     if(iconEl)iconEl.innerHTML=IG_STATUS_OK_ICON;
-    const okStatusText="No warnings, everything's fine"+igRequestCountSuffix(s);
     textEl.textContent="All clear"+igRequestCountSuffix(s);
-    textEl.title=okStatusText;
-    banner.title=okStatusText;
+    const tip=igStatusTooltip(s);
+    textEl.title=tip;
+    banner.title=tip;
     document.getElementById('igStatusOpenBrowser').hidden=true;
     document.getElementById('igStatusResumeSession').hidden=true;
     if(prev&&(prev.paused||prev.sessionBlocked)){try{toast('Instagram requests resumed')}catch(_){}}
@@ -10479,8 +10497,9 @@ function applyInstagramStatus(status){
   }
   banner.classList.add('warn');
   banner.classList.toggle('session',Boolean(s.sessionBlocked&&!s.paused));
-  textEl.title='';
-  banner.title='';
+  const activeTip=igStatusTooltip(s);
+  textEl.title=activeTip;
+  banner.title=activeTip;
   if(iconEl)iconEl.innerHTML=IG_STATUS_WARN_ICON;
   textEl.textContent=igStatusTextFor(s);
   document.getElementById('igStatusOpenBrowser').hidden=!s.sessionBlocked;
@@ -10514,7 +10533,7 @@ function startInstagramStatusWatch(){
       const banner=document.getElementById('igStatusBanner');
       if(banner&&!banner.hidden){
         const el=document.getElementById('igStatusText');
-        if(el)el.textContent=igStatusTextFor(s);
+        if(el){el.textContent=igStatusTextFor(s);el.title=igStatusTooltip(s);banner.title=el.title}
       }
       if(igRemainingLabel(s.pausedUntilUtc)==='0 s')refreshInstagramStatus();
     }

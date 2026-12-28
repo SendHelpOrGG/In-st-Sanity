@@ -2,6 +2,30 @@ using System.Net;
 
 namespace InStSanity.Services.Instagram;
 
+/// <summary>Why one Instagram request was sent; the top-bar tooltip shows one line per category.</summary>
+public enum InstagramRequestCategory
+{
+	MediaInfo,
+	CaptionedEmbed,
+	Session,
+	Thumbnail,
+	MediaFile,
+	Other,
+}
+
+/// <summary>Requests sent and useful ones (the request returned a post or a file) for one category.</summary>
+public sealed record InstagramRequestCount(long Sent, long Useful);
+
+/// <summary>Request counts since the app started, per category, for the top-bar tooltip.</summary>
+public sealed record InstagramRequestStats(
+	long Total,
+	InstagramRequestCount MediaInfo,
+	InstagramRequestCount CaptionedEmbed,
+	InstagramRequestCount Session,
+	InstagramRequestCount Thumbnails,
+	InstagramRequestCount MediaFiles,
+	InstagramRequestCount Other);
+
 /// <summary>
 /// The single owner of every HTTP connection the app makes to Instagram.
 /// </summary>
@@ -45,6 +69,8 @@ public sealed class InstagramHttp
 
 	readonly InstagramGate _gate;
 	readonly HttpClient _manualRedirectsClient;
+	readonly long[] _sentByCategory = new long[6];
+	readonly long[] _usefulByCategory = new long[6];
 	long _requestsSent;
 
 	public InstagramHttp(InstagramGate gate)
@@ -109,6 +135,30 @@ public sealed class InstagramHttp
 	/// <summary>Requests sent to Instagram or its CDN since the app started.</summary>
 	public long RequestsSent => Interlocked.Read(ref _requestsSent);
 
+	/// <summary>Requests sent and useful ones per category since the app started.</summary>
+	public InstagramRequestStats RequestStats
+	{
+		get
+		{
+			InstagramRequestCount Count(InstagramRequestCategory category) => new(
+				Interlocked.Read(ref _sentByCategory[(int)category]),
+				Interlocked.Read(ref _usefulByCategory[(int)category]));
+
+			return new InstagramRequestStats(
+				RequestsSent,
+				Count(InstagramRequestCategory.MediaInfo),
+				Count(InstagramRequestCategory.CaptionedEmbed),
+				Count(InstagramRequestCategory.Session),
+				Count(InstagramRequestCategory.Thumbnail),
+				Count(InstagramRequestCategory.MediaFile),
+				Count(InstagramRequestCategory.Other));
+		}
+	}
+
+	/// <summary>Marks one sent request as useful: it returned a post instead of nothing.</summary>
+	public void RecordUsefulRequest(InstagramRequestCategory category) =>
+		Interlocked.Increment(ref _usefulByCategory[(int)category]);
+
 	/// <summary>
 	/// Sends one request through <see cref="InstagramGate"/>: waits for the lane slot and pacing
 	/// gap, picks the client for <paramref name="kind"/>, and reads the response for warning
@@ -121,13 +171,16 @@ public sealed class InstagramHttp
 		InstagramLane lane,
 		HttpCompletionOption completionOption,
 		CancellationToken cancellationToken,
-		bool manualRedirects = false)
+		bool manualRedirects = false,
+		InstagramRequestCategory? category = null)
 	{
 		using var lease = await _gate.EnterAsync(lane, kind, cancellationToken).ConfigureAwait(false);
 		var client = manualRedirects
 			? _manualRedirectsClient
 			: kind == InstagramRequestKind.Session ? SessionClient : PublicClient;
+		var requestCategory = category ?? ClassifyRequest(request, kind, lane);
 		Interlocked.Increment(ref _requestsSent);
+		Interlocked.Increment(ref _sentByCategory[(int)requestCategory]);
 		HttpResponseMessage response;
 		try
 		{
@@ -138,8 +191,42 @@ public sealed class InstagramHttp
 			throw;
 		}
 
+		if ((requestCategory is InstagramRequestCategory.Thumbnail or InstagramRequestCategory.MediaFile) &&
+			response.IsSuccessStatusCode)
+		{
+			Interlocked.Increment(ref _usefulByCategory[(int)requestCategory]);
+		}
+
 		_gate.Observe(kind, lane, response);
 		return response;
+	}
+
+	/// <summary>Picks the tooltip category from the request itself.</summary>
+	static InstagramRequestCategory ClassifyRequest(HttpRequestMessage request, InstagramRequestKind kind, InstagramLane lane)
+	{
+		if (kind == InstagramRequestKind.Session)
+		{
+			return InstagramRequestCategory.Session;
+		}
+
+		if (lane == InstagramLane.Media)
+		{
+			return InstagramRequestCategory.MediaFile;
+		}
+
+		var path = request.RequestUri?.AbsolutePath ?? string.Empty;
+		if (path.Contains("/embed/captioned", StringComparison.OrdinalIgnoreCase))
+		{
+			return InstagramRequestCategory.CaptionedEmbed;
+		}
+
+		if (path.Contains("/api/v1/media/", StringComparison.OrdinalIgnoreCase) &&
+			path.EndsWith("/info/", StringComparison.OrdinalIgnoreCase))
+		{
+			return InstagramRequestCategory.MediaInfo;
+		}
+
+		return InstagramRequestCategory.Other;
 	}
 
 	/// <summary>

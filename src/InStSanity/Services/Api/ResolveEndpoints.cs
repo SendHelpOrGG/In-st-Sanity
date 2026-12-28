@@ -442,6 +442,6 @@ public sealed class InstagramStatusEndpoint : IApiEndpoint
 			return Task.FromResult(HttpResponseInfo.Error("method_not_allowed", 405));
 		}
 
-		return Task.FromResult(HttpResponseInfo.Json(_gate.GetStatus(_http.HasInstagramSession, _http.RequestsSent)));
+		return Task.FromResult(HttpResponseInfo.Json(_gate.GetStatus(_http.HasInstagramSession, _http.RequestsSent, _http.RequestStats)));
 	}
 }
