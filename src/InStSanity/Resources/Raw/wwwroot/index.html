@@ -539,6 +539,9 @@ body .top-actions .login-btn{height:35px;min-height:35px}
 .hint-tip-row{margin:7px 0 0;display:flex;align-items:center;gap:8px}
 .hint-tip{display:inline-grid;place-items:center;width:16px;height:16px;padding:0;margin:0;border:1px solid var(--t-input-border,#496073);border-radius:50%;background:transparent;color:var(--t-muted,#9fb1c1);font:inherit;font-size:10px;font-weight:700;line-height:1;cursor:help;vertical-align:middle}
 .hint-tip:hover,.hint-tip:focus-visible{color:var(--t-accent,#38bdf8);border-color:var(--t-accent,#38bdf8);outline:0}
+/* Theme-aware hover hints: one custom tip replaces every native title tooltip. */
+.app-hint-tip{position:fixed;left:0;top:0;z-index:100040;max-width:min(340px,calc(100vw - 16px));padding:8px 11px;border:1px solid var(--t-card-border,rgba(255,255,255,.16));border-radius:8px;background:var(--t-modal-bg,var(--t-card-bg,rgba(15,23,42,.96)));color:var(--t-ink,#f1f5f9);box-shadow:var(--shadow,0 18px 50px rgba(0,0,0,.55));font:500 12px/1.5 Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;text-align:left;white-space:pre-line;overflow-wrap:anywhere;pointer-events:none;opacity:0;transform:translateY(3px);transition:opacity .12s ease,transform .12s ease;visibility:hidden;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+.app-hint-tip.show{opacity:1;transform:none;visibility:visible}
 .save-url-link-bar{margin:0 0 12px}
 .save-url-link-bar .post-url-input{gap:0}
 .save-url-link-bar .post-url-actions[hidden]{display:none!important}
@@ -1064,6 +1067,7 @@ body[data-theme="v15"] #dyiLinkWrap a { color:var(--t-accent2,#a8ffd1)!important
 </head>
 <body class="app-startup-blocked">
 <div id="lsBoot" aria-hidden="true"></div><script>(function(){try{var S={default:'#0a0f18',v1:'#130f1c',v2:'#161f26',v3:'#090a0c',v4:'#0e090b',v5:'#150e27',v6:'#141909',v7:'#1b120b',v8:'#0b152c',v9:'#121722',v10:'#181c2b',v11:'#11170f',v12:'#0f0f0f',v13:'#0f0f1a',v14:'#0a0f1e',v15:'#0a0f14'};var id=localStorage.getItem('stillSane.uiThemeV2')||'default';if(!Object.prototype.hasOwnProperty.call(S,id))id='default';var el=document.getElementById('lsBoot');if(el)el.style.background=S[id];if(document.body&&id!=='default')document.body.setAttribute('data-theme',id);}catch(e){}})();</script>
+<div id="appHintTip" class="app-hint-tip" role="tooltip" aria-hidden="true"></div>
 <div class="app">
 <aside class="sidebar">
   <div class="brand" id="sidebarBrandHeader"><span class="logo" id="sidebarBrandLogo"><svg viewBox="0 0 24 24" fill="none" stroke="url(#evilGrad5)" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><defs><linearGradient id="evilGrad5" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" style="stop-color:var(--t-logo-c1,#38bdf8)"/><stop offset="50%" style="stop-color:var(--t-logo-c2,#818cf8)"/><stop offset="100%" style="stop-color:var(--t-logo-c3,#ec4899)"/></linearGradient></defs><g class="imp-mini-face" id="sidebarBrandImpFace" style="transform-origin:12px 12px"><path d="M5.8 5.8 5.5 8 10.6 10.2M18.2 5.8 18.5 8 13.4 10.2"/><g class="imp-mini-eyes" id="sidebarBrandImpEyes" style="transform-origin:12px 11.6px"><circle cx="8.3" cy="11.6" r="1.35" fill="url(#evilGrad5)" stroke="none"/><circle cx="15.7" cy="11.6" r="1.35" fill="url(#evilGrad5)" stroke="none"/></g><path d="M6.4 14.3Q12 19.5 17.6 14.3"/></g></svg></span><span class="brand-name" id="sidebarBrandName" data-text="In[st]Sanity"><span class="brand-part-in">In</span><span class="brand-part-bracket" id="sidebarBrandBracket"><span class="br-char">[</span><span class="st-core">st</span><span class="br-char">]</span></span><span class="brand-part-sanity">Sanity</span></span></div>
@@ -1819,7 +1823,7 @@ body[data-theme="v15"] #dyiLinkWrap a { color:var(--t-accent2,#a8ffd1)!important
     <div class="version-history-list" id="versionHistoryList"></div>
   </section>
 </div>
-<button type="button" class="app-version-button" id="appVersionButton" onclick="showVersionHistory()" aria-label="Version 2.166; open version history">v.2.166</button>
+<button type="button" class="app-version-button" id="appVersionButton" onclick="showVersionHistory()" aria-label="Version 2.167; open version history">v.2.167</button>
 <div class="leaving-overlay" id="leavingPromptOverlay" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="leavingPromptTitle">
   <section class="leaving-dialog">
     <h2 id="leavingPromptTitle"><span class="brand-name leaving-title-brand" id="leavingPromptTitleText" data-text="Leaving already?"><span class="brand-part-sanity">Leaving already?</span></span></h2>
@@ -9994,8 +9998,9 @@ function initializeSavedTheme(){
     setAppTheme('default',true);
   }
 }
-const APP_VERSION='2.166';
+const APP_VERSION='2.167';
 const VERSION_HISTORY=[
+  {version:'2.167',added:'Theme-aware hover hints across the app. Every hover hint now uses one custom tooltip that follows the active theme, in the main window, the Image Edit notes and the Browser queue overlay.',removed:'Native browser tooltips that kept the operating system colors in every theme.',fixed:'No fixes.',tone:'green'},
   {version:'2.166',added:'No new features.',removed:'No removals.',fixed:'The save-free.net fallback request now counts in the session total and the top-bar status tooltip. It shows as its own destination line, for example "Other (save-free.net): 2", and its category line is "Other". Other outside hosts show as "Other (host)".',tone:'green'},
   {version:'2.165',added:'A "Where requests went" section in the top-bar status tooltip. It lists each destination host, like Instagram or the Instagram CDN, and the number of requests sent there.',removed:'No removals.',fixed:'The Browser + Add button is lowered only on the home feed again, so it stays near the top-right corner of an opened post. The Browser tab no longer scrolls: the built-in browser fits the window below the address bar and controls. The Browser, Image Edit and Settings pages use the free space at both sides of the window, like the JSON page.',tone:'green'},
   {version:'2.164',added:'A request breakdown on the top-bar status tooltip: media info, captioned embed, your session, thumbnails, and full-size media, each with the count sent and how many were useful.',removed:'No removals.',fixed:'No fixes.',tone:'green'},
@@ -15347,6 +15352,170 @@ window.playImpJsonThrowRandom = function(fileName, totalCount){
   if(v === 2) return window.playImpJsonGrabAndThrow1B(fileName, totalCount);
   return play(v, fileName, totalCount);
 };
+})();
+</script>
+<script>
+/* Theme-aware hover hints: every title becomes a custom tip that follows the active theme. */
+(function initThemeAwareHints(){
+  'use strict';
+  var HINT_ATTR='data-hint-tip';
+  var SHOW_DELAY=180;
+  var tip=null;
+  var activeEl=null;
+  var pendingEl=null;
+  var showTimer=0;
+
+  function getTip(){
+    if(tip&&tip.isConnected) return tip;
+    tip=document.getElementById('appHintTip');
+    if(!tip){
+      tip=document.createElement('div');
+      tip.id='appHintTip';
+      tip.className='app-hint-tip';
+      tip.setAttribute('role','tooltip');
+      tip.setAttribute('aria-hidden','true');
+      document.body.appendChild(tip);
+    }
+    return tip;
+  }
+
+  function hintText(el){
+    return el&&el.getAttribute?String(el.getAttribute(HINT_ATTR)||''):'';
+  }
+
+  function hide(){
+    if(showTimer){clearTimeout(showTimer);showTimer=0;}
+    pendingEl=null;
+    activeEl=null;
+    if(tip){tip.classList.remove('show');tip.setAttribute('aria-hidden','true');}
+  }
+
+  function place(el){
+    if(!el||!el.isConnected){hide();return;}
+    var text=hintText(el);
+    if(!text.trim()){hide();return;}
+    var t=getTip();
+    activeEl=el;
+    t.textContent=text;
+    t.classList.remove('show');
+    t.style.visibility='hidden';
+    t.style.left='0px';
+    t.style.top='0px';
+    var rect=el.getBoundingClientRect();
+    var tw=t.offsetWidth,th=t.offsetHeight;
+    var vw=window.innerWidth||document.documentElement.clientWidth||0;
+    var vh=window.innerHeight||document.documentElement.clientHeight||0;
+    var gap=8,pad=8;
+    var left=rect.left+rect.width/2-tw/2;
+    left=Math.max(pad,Math.min(left,vw-tw-pad));
+    if(vw-tw-pad<pad) left=pad;
+    var top=rect.bottom+gap;
+    if(top+th>vh-pad){
+      var above=rect.top-gap-th;
+      top=above>=pad?above:Math.max(pad,vh-th-pad);
+    }
+    t.style.left=Math.round(left)+'px';
+    t.style.top=Math.round(top)+'px';
+    t.style.visibility='';
+    void t.offsetWidth;
+    t.classList.add('show');
+    t.setAttribute('aria-hidden','false');
+  }
+
+  function show(el){
+    if(!el||!el.isConnected) return;
+    if(showTimer){clearTimeout(showTimer);showTimer=0;}
+    pendingEl=null;
+    if(!hintText(el).trim()){hide();return;}
+    place(el);
+  }
+
+  function request(el){
+    if(!el||!hintText(el).trim()){hide();return;}
+    if(el===activeEl){place(el);return;}
+    if(el===pendingEl&&showTimer) return;
+    if(activeEl||showTimer) hide();
+    pendingEl=el;
+    showTimer=setTimeout(function(){
+      showTimer=0;
+      var target=pendingEl;
+      pendingEl=null;
+      if(target&&target.isConnected) show(target);
+    },SHOW_DELAY);
+  }
+
+  function liftTitle(el){
+    if(!el||el.nodeType!==1||!el.hasAttribute||!el.hasAttribute('title')) return;
+    var text=el.getAttribute('title');
+    el.removeAttribute('title');
+    if(text&&text.trim()) el.setAttribute(HINT_ATTR,text);
+    else el.removeAttribute(HINT_ATTR);
+    if(activeEl&&(el===activeEl||el.contains(activeEl))) show(activeEl);
+    else if(pendingEl&&(el===pendingEl||el.contains(pendingEl))) request(pendingEl);
+  }
+
+  function liftTree(root){
+    if(!root||root.nodeType!==1) return;
+    liftTitle(root);
+    if(root.querySelectorAll){
+      var list=root.querySelectorAll('[title]');
+      for(var i=0;i<list.length;i++) liftTitle(list[i]);
+    }
+  }
+
+  function hintTarget(node){
+    if(!node||node.nodeType!==1) return null;
+    return node.closest?node.closest('['+HINT_ATTR+']'):null;
+  }
+
+  document.addEventListener('mouseover',function(e){
+    var el=hintTarget(e.target);
+    if(el){request(el);return;}
+    if(activeEl||pendingEl) hide();
+  },true);
+  document.addEventListener('mouseout',function(e){
+    var el=hintTarget(e.target);
+    if(!el) return;
+    if(e.relatedTarget&&el.contains(e.relatedTarget)) return;
+    if(el===activeEl||el===pendingEl) hide();
+  },true);
+  document.addEventListener('mousedown',hide,true);
+  document.addEventListener('touchstart',hide,true);
+  document.addEventListener('scroll',hide,true);
+  document.addEventListener('wheel',hide,{capture:true,passive:true});
+  document.addEventListener('keydown',function(e){if(e.key==='Escape') hide();},true);
+  window.addEventListener('resize',hide,{passive:true});
+  window.addEventListener('blur',hide);
+  document.documentElement.addEventListener('mouseleave',hide);
+
+  /* The "?" hint buttons carry the full note, so focus shows it too. */
+  document.addEventListener('focusin',function(e){
+    var el=hintTarget(e.target);
+    if(el&&el.classList&&el.classList.contains('hint-tip')) show(el);
+  },true);
+  document.addEventListener('focusout',function(e){
+    var el=hintTarget(e.target);
+    if(el&&el===activeEl) hide();
+  },true);
+
+  try{
+    var observer=new MutationObserver(function(mutations){
+      for(var i=0;i<mutations.length;i++){
+        var m=mutations[i];
+        if(m.type==='attributes'){
+          liftTitle(m.target);
+        }else{
+          for(var j=0;j<m.addedNodes.length;j++){
+            var n=m.addedNodes[j];
+            if(n.nodeType===1) liftTree(n);
+          }
+        }
+      }
+      if(activeEl&&!activeEl.isConnected) hide();
+    });
+    observer.observe(document.documentElement,{childList:true,subtree:true,attributes:true,attributeFilter:['title']});
+  }catch(_){}
+  liftTree(document.body||document.documentElement);
 })();
 </script>
 </body></html>

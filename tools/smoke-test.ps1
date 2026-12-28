@@ -1512,9 +1512,18 @@ try {
 
     $projectPath = Join-Path $PSScriptRoot '..\src\InStSanity\InStSanity.csproj'
     $projectSource = Get-Content -LiteralPath $projectPath -Raw
-    if (-not $projectSource.Contains('<ApplicationDisplayVersion>2.166</ApplicationDisplayVersion>') -or
-        -not $projectSource.Contains('<ApplicationVersion>234</ApplicationVersion>')) {
+    if (-not $projectSource.Contains('<ApplicationDisplayVersion>2.167</ApplicationDisplayVersion>') -or
+        -not $projectSource.Contains('<ApplicationVersion>235</ApplicationVersion>')) {
         throw 'The display version and integer application version code must be bumped for this release.'
+    }
+
+    if (-not $document.Content.Contains('.app-hint-tip{position:fixed;') -or
+        -not $document.Content.Contains('id="appHintTip" class="app-hint-tip"') -or
+        -not $document.Content.Contains('function initThemeAwareHints()') -or
+        -not $overlayScriptSource.Contains('#inst-sanity-tooltip{position:fixed;') -or
+        -not $overlayScriptSource.Contains("const HINT_ATTR = 'data-isg-hint';") -or
+        -not $overlayScriptSource.Contains('hintTip.scan();')) {
+        throw 'Hover hints must use the theme-aware tooltip in the main window and the Browser overlay.'
     }
 
     if (-not $document.Content.Contains('async function resolvePostsBatchChunk') -or

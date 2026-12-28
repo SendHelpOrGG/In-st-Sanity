@@ -117,6 +117,8 @@ internal static class InstagramMediaOverlayScript
 	    .isg-footer{padding:6px 10px 8px;color:var(--isg-muted,#9fb1c1);font-size:9px}
 	    #inst-sanity-notice{position:fixed;z-index:2147483647;left:50%;bottom:18px;max-width:min(460px,calc(100vw - 32px));transform:translate(-50%,12px);opacity:0;pointer-events:none;border:1px solid var(--isg-border,#ffffff30);border-radius:9px;padding:8px 11px;background:transparent;--isg-surface:var(--isg-panel,rgba(17,24,32,.97));color:var(--isg-ink,#f8fafc);font:600 11px/1.4 "Segoe UI",sans-serif;box-shadow:0 7px 28px #0008;transition:opacity .18s,transform .18s;isolation:isolate;backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)}
 	    #inst-sanity-notice[data-show="true"]{opacity:1;transform:translate(-50%,0)}
+	    #inst-sanity-tooltip{position:fixed;z-index:2147483647;max-width:min(320px,calc(100vw - 16px));padding:7px 10px;border:1px solid var(--isg-border,#ffffff30);border-radius:8px;background:var(--isg-panel,rgba(17,24,32,.97));color:var(--isg-ink,#f8fafc);box-shadow:0 12px 30px #0007;font:600 11px/1.45 "Segoe UI",sans-serif;text-align:left;white-space:pre-line;overflow-wrap:anywhere;pointer-events:none;opacity:0;transform:translateY(3px);transition:opacity .12s ease,transform .12s ease;visibility:hidden;backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)}
+	    #inst-sanity-tooltip[data-show="true"]{opacity:1;transform:none;visibility:visible}
 	    @media(max-width:540px){#inst-sanity-tray{right:8px;bottom:8px;width:min(320px,calc(100vw - 16px));max-height:min(360px,calc(100vh - 16px))}#inst-sanity-select{padding:7px 10px;font-size:11px}}
 	  `;
 
@@ -325,6 +327,150 @@ internal static class InstagramMediaOverlayScript
 	      if (typeof value === 'string' && value.length < 600) root.style.setProperty(name, value);
 	    }
 	  }
+
+	  /* Theme-aware hover hints: overlay titles become one custom tip with the --isg-* theme colors. */
+	  const hintTip = (() => {
+	    const HINT_ATTR = 'data-isg-hint';
+	    const SHOW_DELAY = 180;
+	    let tip = null;
+	    let activeEl = null;
+	    let pendingEl = null;
+	    let showTimer = 0;
+	    const observedRoots = new WeakSet();
+
+	    function isOverlayRoot(el) {
+	      return !!(el && el.closest && el.closest('#inst-sanity-select,#inst-sanity-tray,#inst-sanity-notice'));
+	    }
+	    function getTip() {
+	      if (tip && tip.isConnected) return tip;
+	      tip = document.getElementById('inst-sanity-tooltip');
+	      if (!tip) {
+	        tip = document.createElement('div');
+	        tip.id = 'inst-sanity-tooltip';
+	        tip.setAttribute('role', 'tooltip');
+	        tip.setAttribute('aria-hidden', 'true');
+	        document.documentElement.appendChild(tip);
+	      }
+	      return tip;
+	    }
+	    function hintText(el) { return el && el.getAttribute ? String(el.getAttribute(HINT_ATTR) || '') : ''; }
+	    function hide() {
+	      if (showTimer) { clearTimeout(showTimer); showTimer = 0; }
+	      pendingEl = null;
+	      activeEl = null;
+	      if (tip) { tip.dataset.show = 'false'; tip.setAttribute('aria-hidden', 'true'); }
+	    }
+	    function place(el) {
+	      if (!el || !el.isConnected) { hide(); return; }
+	      const text = hintText(el);
+	      if (!text.trim()) { hide(); return; }
+	      const t = getTip();
+	      activeEl = el;
+	      t.textContent = text;
+	      t.dataset.show = 'false';
+	      t.style.visibility = 'hidden';
+	      t.style.left = '0px';
+	      t.style.top = '0px';
+	      const rect = el.getBoundingClientRect();
+	      const tw = t.offsetWidth;
+	      const th = t.offsetHeight;
+	      const vw = window.innerWidth || document.documentElement.clientWidth || 0;
+	      const vh = window.innerHeight || document.documentElement.clientHeight || 0;
+	      const gap = 8;
+	      const pad = 8;
+	      let left = rect.left + rect.width / 2 - tw / 2;
+	      left = Math.max(pad, Math.min(left, vw - tw - pad));
+	      if (vw - tw - pad < pad) left = pad;
+	      let top = rect.bottom + gap;
+	      if (top + th > vh - pad) {
+	        const above = rect.top - gap - th;
+	        top = above >= pad ? above : Math.max(pad, vh - th - pad);
+	      }
+	      t.style.left = Math.round(left) + 'px';
+	      t.style.top = Math.round(top) + 'px';
+	      t.style.visibility = '';
+	      void t.offsetWidth;
+	      t.dataset.show = 'true';
+	      t.setAttribute('aria-hidden', 'false');
+	    }
+	    function show(el) {
+	      if (!el || !el.isConnected) return;
+	      if (showTimer) { clearTimeout(showTimer); showTimer = 0; }
+	      pendingEl = null;
+	      if (!hintText(el).trim()) { hide(); return; }
+	      place(el);
+	    }
+	    function request(el) {
+	      if (!el || !hintText(el).trim()) { hide(); return; }
+	      if (el === activeEl) { place(el); return; }
+	      if (el === pendingEl && showTimer) return;
+	      if (activeEl || showTimer) hide();
+	      pendingEl = el;
+	      showTimer = setTimeout(() => {
+	        showTimer = 0;
+	        const target = pendingEl;
+	        pendingEl = null;
+	        if (target && target.isConnected) show(target);
+	      }, SHOW_DELAY);
+	    }
+	    function liftTitle(el) {
+	      if (!el || el.nodeType !== 1 || !el.hasAttribute || !el.hasAttribute('title')) return;
+	      if (!isOverlayRoot(el)) return;
+	      const text = el.getAttribute('title');
+	      el.removeAttribute('title');
+	      if (text && text.trim()) el.setAttribute(HINT_ATTR, text);
+	      else el.removeAttribute(HINT_ATTR);
+	      if (activeEl && (el === activeEl || el.contains(activeEl))) show(activeEl);
+	      else if (pendingEl && (el === pendingEl || el.contains(pendingEl))) request(pendingEl);
+	    }
+	    function liftTree(root) {
+	      if (!root || root.nodeType !== 1) return;
+	      if (isOverlayRoot(root)) liftTitle(root);
+	      if (!root.querySelectorAll) return;
+	      root.querySelectorAll('#inst-sanity-select[title],#inst-sanity-select [title],#inst-sanity-tray[title],#inst-sanity-tray [title],#inst-sanity-notice[title],#inst-sanity-notice [title]').forEach(liftTitle);
+	    }
+	    function observeRoot(root) {
+	      if (!root || observedRoots.has(root)) return;
+	      observedRoots.add(root);
+	      new MutationObserver(mutations => {
+	        for (const m of mutations) {
+	          if (m.type === 'attributes') liftTitle(m.target);
+	          else if (m.type === 'childList') {
+	            for (const n of m.addedNodes) if (n.nodeType === 1) liftTree(n);
+	          }
+	        }
+	        if (activeEl && !activeEl.isConnected) hide();
+	      }).observe(root, { childList: true, subtree: true, attributes: true, attributeFilter: ['title'] });
+	    }
+	    function scan() {
+	      document.querySelectorAll('#inst-sanity-select,#inst-sanity-tray,#inst-sanity-notice').forEach(root => {
+	        liftTree(root);
+	        observeRoot(root);
+	      });
+	    }
+	    function hintTarget(node) {
+	      if (!node || node.nodeType !== 1) return null;
+	      return node.closest ? node.closest('[' + HINT_ATTR + ']') : null;
+	    }
+	    document.addEventListener('mouseover', event => {
+	      const el = hintTarget(event.target);
+	      if (el) { request(el); return; }
+	      if (activeEl || pendingEl) hide();
+	    }, true);
+	    document.addEventListener('mouseout', event => {
+	      const el = hintTarget(event.target);
+	      if (!el) return;
+	      if (event.relatedTarget && el.contains(event.relatedTarget)) return;
+	      if (el === activeEl || el === pendingEl) hide();
+	    }, true);
+	    document.addEventListener('mousedown', hide, true);
+	    document.addEventListener('keydown', event => { if (event.key === 'Escape') hide(); }, true);
+	    window.addEventListener('scroll', hide, true);
+	    window.addEventListener('resize', hide, { passive: true });
+	    window.addEventListener('blur', hide);
+	    new MutationObserver(() => scan()).observe(document.documentElement, { childList: true });
+	    return { scan, hide };
+	  })();
 
 	  function showNotice(message) {
 	    ensureUi();
@@ -1357,6 +1503,7 @@ internal static class InstagramMediaOverlayScript
 	    }
 	    debugLog('install-start', { readyState: document.readyState || 'unknown' });
 	    ensureUi();
+	    hintTip.scan();
 	    window.__instSanityMediaOverlayInstalled = true;
 	    window.__instSanityReceiveQueueState = receiveQueueState;
 	    document.addEventListener('pointerover', onPointerOver, true);
