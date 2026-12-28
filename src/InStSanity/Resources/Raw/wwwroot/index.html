@@ -915,9 +915,9 @@ body.theme-swapping,body.theme-swapping *,body.theme-swapping *::before,body.the
   body:not([data-theme]) #libraryPage .library-footer::before { background:linear-gradient(180deg,transparent,rgba(10,15,24,.26)); }
   body:not([data-theme]) #paginationBar { gap:4px; }
   body:not([data-theme]) #paginationBar .page-info { font-size:10px; margin-right:2px; }
-  body:not([data-theme]) #paginationBar .page-btn { height:30px; min-width:30px; padding:0 8px; }
+  body:not([data-theme]) #paginationBar .page-btn { height:30px; min-width:34px; padding:0 11px; }
   body:not([data-theme]) #paginationBar button.page-ellipsis, body:not([data-theme]) #paginationBar .page-jump-input { height:30px; }
-  body:not([data-theme]) #paginationBar button.page-ellipsis { min-width:30px; padding:0 8px; }
+  body:not([data-theme]) #paginationBar button.page-ellipsis { min-width:34px; padding:0 11px; }
   .app.sidebar-hidden #libraryPage .library-footer { left:0; }
   #openDownloadFolderBtn { display:grid; grid-template-columns:minmax(0,1fr); grid-template-rows:minmax(0,1fr); place-items:center; justify-content:center; align-content:center; width:37px; min-width:37px; height:37px; flex:0 0 37px; padding:0; line-height:0; }
   #openDownloadFolderBtn svg { width:16px; height:16px; display:block; position:static!important; inset:auto!important; margin:0!important; pointer-events:none; justify-self:center; align-self:center; }
@@ -1849,7 +1849,7 @@ body[data-theme="v15"] #dyiLinkWrap a { color:var(--t-accent2,#a8ffd1)!important
     <div class="version-history-list" id="versionHistoryList"></div>
   </section>
 </div>
-<button type="button" class="app-version-button" id="appVersionButton" onclick="showVersionHistory()" aria-label="Version 2.175; open version history">v.2.175</button>
+<button type="button" class="app-version-button" id="appVersionButton" onclick="showVersionHistory()" aria-label="Version 2.176; open version history">v.2.176</button>
 <div class="leaving-overlay" id="leavingPromptOverlay" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="leavingPromptTitle">
   <section class="leaving-dialog">
     <h2 id="leavingPromptTitle"><span class="brand-name leaving-title-brand" id="leavingPromptTitleText" data-text="Leaving already?"><span class="brand-part-sanity">Leaving already?</span></span></h2>
@@ -10112,8 +10112,9 @@ function initializeSavedTheme(){
     setAppTheme('default',true);
   }
 }
-const APP_VERSION='2.175';
+const APP_VERSION='2.176';
 const VERSION_HISTORY=[
+  {version:'2.176',added:'No new features.',removed:'No removals.',fixed:'The pages pill in the default UI is no longer narrower than in the themed UIs: numbered page buttons and the “…” button now use the same minimum width and padding as in every other theme.',tone:'green'},
   {version:'2.175',added:'The top-bar status hint (hover “All clear” or the warning) now shows a styled card in every UI: a status header with icon, a request counter tile, uppercase section labels, two-column rows with themed accent counts, a pill for each destination, and a muted footer. The hover hint box itself now uses a themed accent border.',removed:'No removals.',fixed:'No fixes.',tone:'green'},
   {version:'2.174',added:'No new features.',removed:'No removals.',fixed:'The pagination “…” button now has the same width as the numbered page buttons in every UI.',tone:'green'},
   {version:'2.173',added:'No new features.',removed:'The “Choose videos to capture” text row in Moment capture.',fixed:'The Select all and Clear videos controls now share the Choose videos row, and the video queue moves up below it like Resize did in v2.172.',tone:'green'},

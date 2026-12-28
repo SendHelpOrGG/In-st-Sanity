@@ -1529,8 +1529,8 @@ try {
 
     $projectPath = Join-Path $PSScriptRoot '..\src\InStSanity\InStSanity.csproj'
     $projectSource = Get-Content -LiteralPath $projectPath -Raw
-    if (-not $projectSource.Contains('<ApplicationDisplayVersion>2.175</ApplicationDisplayVersion>') -or
-        -not $projectSource.Contains('<ApplicationVersion>243</ApplicationVersion>')) {
+    if (-not $projectSource.Contains('<ApplicationDisplayVersion>2.176</ApplicationDisplayVersion>') -or
+        -not $projectSource.Contains('<ApplicationVersion>244</ApplicationVersion>')) {
         throw 'The display version and integer application version code must be bumped for this release.'
     }
 
@@ -2113,8 +2113,10 @@ try {
     }
 
     if (-not $document.Content.Contains('body .segmented-control.pagination-group > button.page-ellipsis{min-width:34px;padding:0 11px;height:100%!important;color:#9fb1c1!important}') -or
-        -not $document.Content.Contains('body:not([data-theme]) #paginationBar button.page-ellipsis { min-width:30px; padding:0 8px; }')) {
-        throw 'The pagination ellipsis button must use the same width and padding as the numbered page buttons.'
+        -not $document.Content.Contains('body .segmented-control.pagination-group > button.page-btn{min-width:34px;padding:0 11px;') -or
+        -not $document.Content.Contains('body:not([data-theme]) #paginationBar .page-btn { height:30px; min-width:34px; padding:0 11px; }') -or
+        -not $document.Content.Contains('body:not([data-theme]) #paginationBar button.page-ellipsis { min-width:34px; padding:0 11px; }')) {
+        throw 'The pagination ellipsis button must use the same width and padding as the numbered page buttons, in the default UI and in every theme.'
     }
 
     if ($document.Content.Contains('const BRAND_Y=CY+95')) {
