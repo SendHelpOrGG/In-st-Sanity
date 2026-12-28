@@ -568,6 +568,7 @@ try {
         -not $document.Content.Contains("await postCacheAction({retentionDays:Number(days)})") -or
         -not $document.Content.Contains("await postCacheAction({action:'clear'})") -or
         -not $document.Content.Contains('id="cacheMediaModeButtons"') -or
+        -not ($document.Content -match '<div class="background-actions" style="margin-top:18px">\s*<button type="button" class="outline" id="clearCacheBtn" onclick="clearPostCache\(\)">Clear cache</button>') -or
         -not $document.Content.Contains("await postCacheAction({mediaMode:mode})") -or
         -not $document.Content.Contains("runAppStartupStep('post cache',()=>{try{loadCacheSettings()}catch(_){}})")) {
         throw 'The Cache settings tab must show the cache size, change the storage time and stored media type, and clear the cache.'
@@ -1501,8 +1502,8 @@ try {
 
     $projectPath = Join-Path $PSScriptRoot '..\src\InStSanity\InStSanity.csproj'
     $projectSource = Get-Content -LiteralPath $projectPath -Raw
-    if (-not $projectSource.Contains('<ApplicationDisplayVersion>2.160</ApplicationDisplayVersion>') -or
-        -not $projectSource.Contains('<ApplicationVersion>228</ApplicationVersion>')) {
+    if (-not $projectSource.Contains('<ApplicationDisplayVersion>2.161</ApplicationDisplayVersion>') -or
+        -not $projectSource.Contains('<ApplicationVersion>229</ApplicationVersion>')) {
         throw 'The display version and integer application version code must be bumped for this release.'
     }
 

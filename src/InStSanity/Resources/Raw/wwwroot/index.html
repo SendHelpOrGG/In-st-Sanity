@@ -1771,7 +1771,7 @@ body[data-theme="v15"] #dyiLinkWrap a { color:var(--t-accent2,#a8ffd1)!important
             <div class="anim-group" style="margin-top:18px">
               <div class="anim-group-title">Cache size</div>
               <p class="hint" id="cacheSizeInfo" role="status">Reading cache size…</p>
-              <div class="background-actions">
+              <div class="background-actions" style="margin-top:18px">
                 <button type="button" class="outline" id="clearCacheBtn" onclick="clearPostCache()">Clear cache</button>
               </div>
               <p class="hint" id="cacheActionStatus" role="status"></p>
@@ -1791,7 +1791,7 @@ body[data-theme="v15"] #dyiLinkWrap a { color:var(--t-accent2,#a8ffd1)!important
     <div class="version-history-list" id="versionHistoryList"></div>
   </section>
 </div>
-<button type="button" class="app-version-button" id="appVersionButton" onclick="showVersionHistory()" aria-label="Version 2.160; open version history">v.2.160</button>
+<button type="button" class="app-version-button" id="appVersionButton" onclick="showVersionHistory()" aria-label="Version 2.161; open version history">v.2.161</button>
 <div class="leaving-overlay" id="leavingPromptOverlay" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="leavingPromptTitle">
   <section class="leaving-dialog">
     <h2 id="leavingPromptTitle"><span class="brand-name leaving-title-brand" id="leavingPromptTitleText" data-text="Leaving already?"><span class="brand-part-sanity">Leaving already?</span></span></h2>
@@ -9959,8 +9959,9 @@ function initializeSavedTheme(){
     setAppTheme('default',true);
   }
 }
-const APP_VERSION='2.160';
+const APP_VERSION='2.161';
 const VERSION_HISTORY=[
+  {version:'2.161',added:'No new features.',removed:'No removals.',fixed:'The Clear cache button in Settings → Cache now has the same space above and below it, between the cache size text and the note under it.',tone:'yellow'},
   {version:'2.160',added:'No new features.',removed:'No removals.',fixed:'The left corners of the exit button in the window-control pill are straight now, so the button sits in the pill like the other window controls.',tone:'yellow'},
   {version:'2.159',added:'A Stored media setting in Settings → Cache → Post cache: Thumbnails only or Thumbnails + media files.',removed:'No removals.',fixed:'The post window leaves room at both sides for the peeking sticker again, and every media card is 278 px wide. The close X is back in the top-right corner of the post header, a little further in from the window edge. The exit button is back inside the window-control pill with the profile button style. The top-bar status stays left-aligned in full screen. Hide app now works in full screen. The Browser + Add button sits lower, below the Subscribe and three-dots controls, and follows the photo while scrolling. Cached thumbnails no longer keep a full-size copy beside them.',tone:'green'},
   {version:'2.158',added:'No new features.',removed:'No removals.',fixed:'The post window close X now sits inside the header, after the Download group, instead of floating at the outer corner of the window.',tone:'yellow'},
