@@ -136,8 +136,8 @@ public sealed class SaveFreeClient
 			request.Headers.TryAddWithoutValidation("Referer", "https://save-free.net/en");
 			request.Headers.TryAddWithoutValidation("X-Requested-With", "XMLHttpRequest");
 
-			using var response = await _http.PublicClient
-				.SendAsync(request, HttpCompletionOption.ResponseContentRead, timeout.Token)
+			using var response = await _http
+				.SendThirdPartyAsync(request, HttpCompletionOption.ResponseContentRead, timeout.Token)
 				.ConfigureAwait(false);
 
 			if (!response.IsSuccessStatusCode)
@@ -155,6 +155,7 @@ public sealed class SaveFreeClient
 
 			if (slides.Count > 0)
 			{
+				_http.RecordUsefulRequest(InstagramRequestCategory.Other);
 				_logger.LogDebug(
 					"save-free: {Count} slide(s) for {Shortcode}",
 					slides.Count,

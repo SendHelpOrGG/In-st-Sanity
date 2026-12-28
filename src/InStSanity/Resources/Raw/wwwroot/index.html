@@ -1819,7 +1819,7 @@ body[data-theme="v15"] #dyiLinkWrap a { color:var(--t-accent2,#a8ffd1)!important
     <div class="version-history-list" id="versionHistoryList"></div>
   </section>
 </div>
-<button type="button" class="app-version-button" id="appVersionButton" onclick="showVersionHistory()" aria-label="Version 2.165; open version history">v.2.165</button>
+<button type="button" class="app-version-button" id="appVersionButton" onclick="showVersionHistory()" aria-label="Version 2.166; open version history">v.2.166</button>
 <div class="leaving-overlay" id="leavingPromptOverlay" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="leavingPromptTitle">
   <section class="leaving-dialog">
     <h2 id="leavingPromptTitle"><span class="brand-name leaving-title-brand" id="leavingPromptTitleText" data-text="Leaving already?"><span class="brand-part-sanity">Leaving already?</span></span></h2>
@@ -9994,8 +9994,9 @@ function initializeSavedTheme(){
     setAppTheme('default',true);
   }
 }
-const APP_VERSION='2.165';
+const APP_VERSION='2.166';
 const VERSION_HISTORY=[
+  {version:'2.166',added:'No new features.',removed:'No removals.',fixed:'The save-free.net fallback request now counts in the session total and the top-bar status tooltip. It shows as its own destination line, for example "Other (save-free.net): 2", and its category line is "Other". Other outside hosts show as "Other (host)".',tone:'green'},
   {version:'2.165',added:'A "Where requests went" section in the top-bar status tooltip. It lists each destination host, like Instagram or the Instagram CDN, and the number of requests sent there.',removed:'No removals.',fixed:'The Browser + Add button is lowered only on the home feed again, so it stays near the top-right corner of an opened post. The Browser tab no longer scrolls: the built-in browser fits the window below the address bar and controls. The Browser, Image Edit and Settings pages use the free space at both sides of the window, like the JSON page.',tone:'green'},
   {version:'2.164',added:'A request breakdown on the top-bar status tooltip: media info, captioned embed, your session, thumbnails, and full-size media, each with the count sent and how many were useful.',removed:'No removals.',fixed:'No fixes.',tone:'green'},
   {version:'2.163',added:'No new features.',removed:'No removals.',fixed:'The account name button always shows your own account again. The app reads the name from the signed-in page account request and the sidebar Profile link, not from the title or avatar of the profile you open. The Download icon sits 2 px lower again, back at its normal height, in the post window and the library footer.',tone:'yellow'},

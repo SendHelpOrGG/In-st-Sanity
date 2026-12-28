@@ -1512,8 +1512,8 @@ try {
 
     $projectPath = Join-Path $PSScriptRoot '..\src\InStSanity\InStSanity.csproj'
     $projectSource = Get-Content -LiteralPath $projectPath -Raw
-    if (-not $projectSource.Contains('<ApplicationDisplayVersion>2.165</ApplicationDisplayVersion>') -or
-        -not $projectSource.Contains('<ApplicationVersion>233</ApplicationVersion>')) {
+    if (-not $projectSource.Contains('<ApplicationDisplayVersion>2.166</ApplicationDisplayVersion>') -or
+        -not $projectSource.Contains('<ApplicationVersion>234</ApplicationVersion>')) {
         throw 'The display version and integer application version code must be bumped for this release.'
     }
 
@@ -1665,6 +1665,13 @@ try {
         -not $document.Content.Contains('if(Array.isArray(st.destinations)&&st.destinations.length){') -or
         -not $document.Content.Contains("rows.push('Where requests went:',...st.destinations.map(")) {
         throw 'The top-bar status tooltip must show where the requests went (Instagram, the Instagram CDN, or another host) and how many went to each destination.'
+    }
+    if (-not $instagramHttpSource.Contains('public async Task<HttpResponseMessage> SendThirdPartyAsync(') -or
+        -not $instagramHttpSource.Contains('$"Other ({value})"') -or
+        -not $saveFreeSource.Contains('SendThirdPartyAsync(request, HttpCompletionOption.ResponseContentRead, timeout.Token)') -or
+        -not $saveFreeSource.Contains('_http.RecordUsefulRequest(InstagramRequestCategory.Other)') -or
+        $saveFreeSource.Contains('_http.PublicClient')) {
+        throw 'The save-free.net fallback request must go through the request counter and show as its own Other (save-free.net) destination line.'
     }
     if (-not $overlayScriptSource.Contains('const onHomeFeed = String(location.pathname || ''/'') === ''/'' && !media.closest(''[role="dialog"]'');') -or
         -not $overlayScriptSource.Contains('const top = Math.max(8, Math.min(innerHeight - 42, rect.top + (onHomeFeed ? 60 : 10)));') -or

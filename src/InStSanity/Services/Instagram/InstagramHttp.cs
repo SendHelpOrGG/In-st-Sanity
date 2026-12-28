@@ -138,10 +138,10 @@ public sealed class InstagramHttp
 
 	public CookieContainer Cookies { get; }
 
-	/// <summary>Requests sent to Instagram or its CDN since the app started.</summary>
+	/// <summary>Requests sent to Instagram, its CDN, or a counted fallback service since the app started.</summary>
 	public long RequestsSent => Interlocked.Read(ref _requestsSent);
 
-	/// <summary>Requests sent and useful ones per category since the app started.</summary>
+	/// <summary>Requests sent and useful ones per category and destination since the app started.</summary>
 	public InstagramRequestStats RequestStats
 	{
 		get
@@ -217,7 +217,24 @@ public sealed class InstagramHttp
 		return response;
 	}
 
-	/// <summary>Puts one host under the tooltip destination label: Instagram, the Instagram CDN, or the host itself.</summary>
+	/// <summary>
+	/// Sends one request to a service other than Instagram (save-free.net) and counts it in the
+	/// request stats as Other. It does not use the Instagram gate: no pacing, no stop switch,
+	/// and no Instagram warning check.
+	/// </summary>
+	public async Task<HttpResponseMessage> SendThirdPartyAsync(
+		HttpRequestMessage request,
+		HttpCompletionOption completionOption,
+		CancellationToken cancellationToken)
+	{
+		var host = request.RequestUri?.Host ?? string.Empty;
+		Interlocked.Increment(ref _requestsSent);
+		Interlocked.Increment(ref _sentByCategory[(int)InstagramRequestCategory.Other]);
+		_sentByHost.AddOrUpdate(host, 1, (_, count) => count + 1);
+		return await PublicClient.SendAsync(request, completionOption, cancellationToken).ConfigureAwait(false);
+	}
+
+	/// <summary>Puts one host under the tooltip destination label: Instagram, the Instagram CDN, or Other (host).</summary>
 	static string DestinationLabel(string host)
 	{
 		var value = host.Trim().TrimEnd('.').ToLowerInvariant();
@@ -236,7 +253,7 @@ public sealed class InstagramHttp
 			return "Instagram CDN (fbcdn.net)";
 		}
 
-		return string.IsNullOrEmpty(value) ? "Other" : value;
+		return string.IsNullOrEmpty(value) ? "Other" : $"Other ({value})";
 	}
 
 	/// <summary>Picks the tooltip category from the request itself.</summary>
