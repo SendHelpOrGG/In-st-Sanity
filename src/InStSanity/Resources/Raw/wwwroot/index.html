@@ -1378,7 +1378,7 @@ body[data-theme="v15"] #dyiLinkWrap a { color:var(--t-accent2,#a8ffd1)!important
                 <button type="button" class="outline ui-toggle-btn" id="silentPageThumbsBtn" aria-pressed="false" onclick="setSilentPageMode('thumbs')">Thumbnails only</button>
                 <button type="button" class="outline ui-toggle-btn" id="silentPageFullBtn" aria-pressed="false" onclick="setSilentPageMode('full')">Thumbnails + post content</button>
               </div>
-              <p class="hint">Thumbnails only loads the card previews and stores each thumbnail in the local media cache. Thumbnails + post content also loads every photo and video link and stores the previews in the local media cache (and full photos when Stored media is set to Thumbnails + media files), so opening a post needs no wait. The page you are looking at loads as usual. Silent downloading never changes the page; it loads uncached posts in the background, newest first, starting from the most recent post that still needs loading. Requests run one post at a time with the shared pause switch, and full post content never uses your browser session.</p>
+              <p class="hint">Thumbnails only loads the card previews and stores each thumbnail in the local media cache. Thumbnails + post content also loads every photo and video link and stores the previews in the local media cache (and full photos when Stored media is set to Thumbnails + Full media size), so opening a post needs no wait. The page you are looking at loads as usual. Silent downloading never changes the page; it loads uncached posts in the background, newest first, starting from the most recent post that still needs loading. Requests run one post at a time with the shared pause switch, and full post content never uses your browser session.</p>
               <p class="hint" id="silentPageStatus" role="status">Off. Nothing is downloaded silently.</p>
               <p class="hint">If Instagram sends a warning, silent downloading stops at once, switches back to Off, and tells you that it stopped.</p>
             </div>
@@ -1796,14 +1796,14 @@ body[data-theme="v15"] #dyiLinkWrap a { color:var(--t-accent2,#a8ffd1)!important
               <div class="anim-group-title">Stored media</div>
               <div class="background-actions" id="cacheMediaModeButtons" role="group" aria-label="Cached media type">
                 <button type="button" class="outline ui-toggle-btn" data-media-mode="thumbs" aria-pressed="false" onclick="setCacheMediaMode('thumbs')">Thumbnails only</button>
-                <button type="button" class="outline ui-toggle-btn" data-media-mode="full" aria-pressed="false" onclick="setCacheMediaMode('full')">Thumbnails + media files</button>
+                <button type="button" class="outline ui-toggle-btn" data-media-mode="full" aria-pressed="false" onclick="setCacheMediaMode('full')">Thumbnails + Full media size</button>
               </div>
-              <p class="hint">Thumbnails only keeps small previews in the cache. Show full size and downloads still load the full file but do not keep it. Thumbnails + media files also keeps full photos and videos in the cache. Switching from media files to thumbnails only clears the cached photos and videos; cached post details stay.</p>
+              <p class="hint">Thumbnails only keeps small previews in the cache. Show full size and downloads still load the full file but do not keep it. Thumbnails + Full media size also keeps full photos and videos in the cache. Switching from Full media size to Thumbnails only clears the cached photos and videos; cached post details stay.</p>
             </div>
             <div class="anim-group" style="margin-top:18px">
               <div class="anim-group-title">Cache size</div>
               <p class="hint" id="cacheSizeInfo" role="status">Reading cache size…</p>
-              <div class="background-actions" style="margin-top:18px">
+              <div class="background-actions" style="margin-top:15px">
                 <button type="button" class="outline" id="clearCacheBtn" onclick="clearPostCache()">Clear cache</button>
               </div>
               <p class="hint" id="cacheActionStatus" role="status"></p>
@@ -1823,7 +1823,7 @@ body[data-theme="v15"] #dyiLinkWrap a { color:var(--t-accent2,#a8ffd1)!important
     <div class="version-history-list" id="versionHistoryList"></div>
   </section>
 </div>
-<button type="button" class="app-version-button" id="appVersionButton" onclick="showVersionHistory()" aria-label="Version 2.167; open version history">v.2.167</button>
+<button type="button" class="app-version-button" id="appVersionButton" onclick="showVersionHistory()" aria-label="Version 2.168; open version history">v.2.168</button>
 <div class="leaving-overlay" id="leavingPromptOverlay" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="leavingPromptTitle">
   <section class="leaving-dialog">
     <h2 id="leavingPromptTitle"><span class="brand-name leaving-title-brand" id="leavingPromptTitleText" data-text="Leaving already?"><span class="brand-part-sanity">Leaving already?</span></span></h2>
@@ -7871,7 +7871,7 @@ function formatCacheBytes(bytes){
 }
 function cacheCountLabel(count,singular,plural){const n=Number(count)||0;return `${n} ${n===1?singular:plural}`;}
 function cacheRetentionLabel(days){const n=Number(days);return n===0?'Forever':cacheCountLabel(n,'day','days');}
-function cacheMediaModeLabel(mode){return mode==='full'?'Thumbnails + media files':'Thumbnails only';}
+function cacheMediaModeLabel(mode){return mode==='full'?'Thumbnails + Full media size':'Thumbnails only';}
 function cacheFullMediaEnabled(){return Boolean(cacheStatsState&&cacheStatsState.mediaMode==='full');}
 function syncCacheMediaModeButtons(mode){
   const current=mode==='full'?'full':'thumbs';
@@ -9998,8 +9998,9 @@ function initializeSavedTheme(){
     setAppTheme('default',true);
   }
 }
-const APP_VERSION='2.167';
+const APP_VERSION='2.168';
 const VERSION_HISTORY=[
+  {version:'2.168',added:'Thumbnails + Full media size is the new name of the full cache option in Settings → Cache → Post cache, formerly Thumbnails + media files.',removed:'No removals.',fixed:'The Clear cache button and the note under it in Settings → Cache are 3 px higher.',tone:'green'},
   {version:'2.167',added:'Theme-aware hover hints across the app. Every hover hint now uses one custom tooltip that follows the active theme, in the main window, the Image Edit notes and the Browser queue overlay.',removed:'Native browser tooltips that kept the operating system colors in every theme.',fixed:'No fixes.',tone:'green'},
   {version:'2.166',added:'No new features.',removed:'No removals.',fixed:'The save-free.net fallback request now counts in the session total and the top-bar status tooltip. It shows as its own destination line, for example "Other (save-free.net): 2", and its category line is "Other". Other outside hosts show as "Other (host)".',tone:'green'},
   {version:'2.165',added:'A "Where requests went" section in the top-bar status tooltip. It lists each destination host, like Instagram or the Instagram CDN, and the number of requests sent there.',removed:'No removals.',fixed:'The Browser + Add button is lowered only on the home feed again, so it stays near the top-right corner of an opened post. The Browser tab no longer scrolls: the built-in browser fits the window below the address bar and controls. The Browser, Image Edit and Settings pages use the free space at both sides of the window, like the JSON page.',tone:'green'},

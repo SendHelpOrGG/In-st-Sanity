@@ -21,7 +21,7 @@ namespace InStSanity.Services.Api;
 /// Optional <c>&amp;w=16…1024</c> asks for a downscaled copy (grid thumbnails), which is
 /// resized once and cached under the width-tagged key. A thumbnail request stores only the
 /// resized copy in Thumbnails only mode; the full original is cached only when Stored media
-/// is set to Thumbnails + media files. Responses carry an ETag and accept
+/// is set to Thumbnails + Full media size. Responses carry an ETag and accept
 /// byte ranges, so revisits answer <c>304</c>/<c>206</c> and video playback can seek; the
 /// proxyed payload is content-addressed by URL, hence the long <c>immutable</c> caching.
 /// </para>
@@ -94,7 +94,7 @@ public sealed class MediaProxyEndpoint : IApiEndpoint
 		{
 			// A thumbnail request can reuse a full file that is already in the cache.
 			// A full file fetched from Instagram is stored beside the preview only in
-			// Thumbnails + media files mode; Thumbnails only keeps just the resized copy.
+			// Thumbnails + Full media size mode; Thumbnails only keeps just the resized copy.
 			byte[]? original = width > 0
 				? await _cache.TryReadAsync(uri, 0, cancellationToken).ConfigureAwait(false)
 				: null;
