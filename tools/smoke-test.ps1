@@ -571,7 +571,8 @@ try {
         -not $document.Content.Contains('>Thumbnails + Full media size</button>') -or
         -not ($document.Content -match '<div class="background-actions" style="margin-top:13px">\s*<button type="button" class="outline" id="clearCacheBtn" onclick="showClearCacheConfirm\(\)">Clear cache</button>') -or
         -not $document.Content.Contains('id="clearCacheConfirmOverlay"') -or
-        -not $document.Content.Contains('id="clearCacheConfirmTitle">Clear cache?</h2>') -or
+        -not $document.Content.Contains('id="clearCacheConfirmTitle"><span class="brand-name leaving-title-brand" id="clearCacheTitleText" data-text="Clear cache?">') -or
+        -not $document.Content.Contains('id="clearCacheStickerArt"') -or
         -not $document.Content.Contains('id="clearCacheCancelBtn"') -or
         -not $document.Content.Contains('id="clearCacheConfirmBtn"') -or
         -not $document.Content.Contains("await postCacheAction({mediaMode:mode})") -or
@@ -1517,8 +1518,8 @@ try {
 
     $projectPath = Join-Path $PSScriptRoot '..\src\InStSanity\InStSanity.csproj'
     $projectSource = Get-Content -LiteralPath $projectPath -Raw
-    if (-not $projectSource.Contains('<ApplicationDisplayVersion>2.170</ApplicationDisplayVersion>') -or
-        -not $projectSource.Contains('<ApplicationVersion>238</ApplicationVersion>')) {
+    if (-not $projectSource.Contains('<ApplicationDisplayVersion>2.171</ApplicationDisplayVersion>') -or
+        -not $projectSource.Contains('<ApplicationVersion>239</ApplicationVersion>')) {
         throw 'The display version and integer application version code must be bumped for this release.'
     }
 
@@ -1534,8 +1535,16 @@ try {
     if (-not $document.Content.Contains('.account-avatar-fallback[hidden]{display:none}') -or
         -not $document.Content.Contains('function showClearCacheConfirm()') -or
         -not $document.Content.Contains('function dismissClearCacheConfirm()') -or
-        -not $document.Content.Contains('function confirmClearCache()')) {
-        throw 'The placeholder account icon must hide when a profile picture exists, and Clear cache must ask for confirmation first.'
+        -not $document.Content.Contains('function confirmClearCache()') -or
+        -not $document.Content.Contains('function renderStickerArt(targetId,uidPrefix)') -or
+        -not $document.Content.Contains('function renderClearCacheSticker()') -or
+        -not $document.Content.Contains('function bindClearCacheReactionEvents()') -or
+        -not $document.Content.Contains('id="clearCacheStickerArt"') -or
+        -not $document.Content.Contains('id="clearCacheTitleText"') -or
+        -not $document.Content.Contains('.leaving-sticker-art[data-reaction="idle"] svg') -or
+        -not $document.Content.Contains('body[data-theme="v14"] #clearCacheConfirmBtn{color:#fef3c7!important;border-color:#f59e0b!important}') -or
+        -not $document.Content.Contains('body[data-theme="v14"] #clearCacheCancelBtn{color:#fef3c7!important}')) {
+        throw 'The placeholder account icon must hide when a profile picture exists, and Clear cache must ask for confirmation with the same sticker, title animation and theme button styles as the exit window.'
     }
 
     if (-not $document.Content.Contains('async function resolvePostsBatchChunk') -or

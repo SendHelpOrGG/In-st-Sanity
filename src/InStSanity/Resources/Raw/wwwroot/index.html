@@ -176,7 +176,7 @@ body[data-theme="v14"] main::-webkit-scrollbar-track,body[data-theme="v14"] .det
 body[data-theme="v14"] .sidebar-sticker-slot svg,body[data-theme="v14"] .main-bg-sticker svg{filter:drop-shadow(0 8px 20px rgba(245,158,11,.22))}
 body[data-theme="v14"] #lsBoot .pip.on{background:#f59e0b;box-shadow:0 0 8px rgba(245,158,11,.7)}
 body[data-theme="v14"] .ls-restart-ring{border-color:rgba(245,158,11,.24);border-top-color:#f59e0b}
-body[data-theme="v14"] #leavingYesButton{color:#fef3c7!important;border-color:#f59e0b!important}body[data-theme="v14"] #leavingNotYetButton{color:#fef3c7!important}body[data-theme="v14"] #leavingYesButton:hover,body[data-theme="v14"] #leavingNotYetButton:hover{color:#0a0f1e!important}
+body[data-theme="v14"] #leavingYesButton{color:#fef3c7!important;border-color:#f59e0b!important}body[data-theme="v14"] #leavingNotYetButton{color:#fef3c7!important}body[data-theme="v14"] #leavingYesButton:hover,body[data-theme="v14"] #leavingNotYetButton:hover{color:#0a0f1e!important}body[data-theme="v14"] #clearCacheConfirmBtn{color:#fef3c7!important;border-color:#f59e0b!important}body[data-theme="v14"] #clearCacheCancelBtn{color:#fef3c7!important}body[data-theme="v14"] #clearCacheConfirmBtn:hover,body[data-theme="v14"] #clearCacheCancelBtn:hover{color:#0a0f1e!important}
 body[data-theme="v15"]{--t-body-bg:radial-gradient(circle at 82% 14%,rgba(30,58,95,.18),transparent 44%),linear-gradient(140deg,#0a0f14 0%,#0e141e 55%,#0a0f14 100%);--t-sidebar-bg:linear-gradient(175deg,#0e141e 0%,#0a0f14 100%);--t-line:#1a2a3d;--t-ink:#d6e2f5;--t-muted:#7aa0c4;--t-accent:#1e3a5f;--t-accent2:#a8ffd1;--t-btn-bg:linear-gradient(135deg,#1e3a5f 0%,#2d5a8e 50%,#a8ffd1 100%);--t-btn-border:#1e3a5f;--t-btn-ink:#d6e2f5;--t-nav-bg:linear-gradient(105deg,rgba(30,58,95,.055),rgba(168,255,209,.045));--t-nav-border:rgba(30,58,95,.18);--t-nav-ink:#d6e2f5;--t-nav-act-bg:linear-gradient(100deg,rgba(30,58,95,.16),rgba(168,255,209,.12));--t-nav-act-border:#1e3a5f;--t-nav-act-ink:#d6e2f5;--t-nav-act-bar:#1e3a5f;--t-card-bg:rgba(14,20,32,.62);--t-modal-bg:linear-gradient(155deg,#0e141e 0%,#0a0f14 100%);--t-card-border:rgba(30,58,95,.32);--t-input-bg:rgba(14,20,32,.92);--t-input-border:rgba(30,58,95,.3);--t-count-bg:#1a2a3d;--t-count-border:#1e3a5f;--t-count-ink:#d6e2f5;--t-brand-grad:linear-gradient(135deg,#1e3a5f 0%,#a8ffd1 48%,#d6e2f5 100%);--t-logo-bg:#0e141e;--t-logo-c1:#1e3a5f;--t-logo-c2:#a8ffd1;--t-logo-c3:#d6e2f5}
 body[data-theme="v15"] .sort-control select option{background:#0E141E;color:#D6E2F5}
 body[data-theme="v15"] .theme-option{background:rgba(14,20,32,.92);border-color:rgba(30,58,95,.32);color:#D6E2F5}
@@ -940,27 +940,27 @@ body.theme-swapping,body.theme-swapping *,body.theme-swapping *::before,body.the
   .leaving-sticker-slot { display:grid; place-items:center; width:177px; height:177px; margin:14px auto 18px; opacity:var(--sticker-opacity,.5); transition:opacity .15s ease; }
   body.sticker-hidden .leaving-sticker-slot { opacity:0; }
   .leaving-sticker-slot svg { display:block; width:100%; height:100%; overflow:visible; filter:drop-shadow(0 8px 20px rgba(0,0,0,.3)); pointer-events:none; transform-origin:50% 60%; }
-  #leavingStickerArt[data-reaction="idle"] svg { animation:leavingSway 4.1s ease-in-out infinite; }
-  #leavingStickerArt[data-reaction="sad"] svg { animation:leavingSniffleBody 1.05s ease-in-out infinite; }
-  #leavingStickerArt[data-reaction="cackle"] svg { animation:leavingCackleBody .5s ease-in-out infinite alternate; }
-  #leavingStickerArt svg .imp-outer-frame { transform-origin:80px 80px; will-change:transform; }
-  #leavingStickerArt svg .imp-face-group { transform-origin:80px 80px; will-change:transform; }
-  #leavingStickerArt svg .imp-horns { transform-origin:80px 72px; will-change:transform; }
-  #leavingStickerArt svg .imp-eyes-blink { transform-origin:80px 83px; animation:leavingBlink 5.2s ease-in-out infinite; will-change:transform; }
-  #leavingStickerArt svg .imp-eyes-track,
-  #leavingStickerArt .leaving-sad-eyes-track { transform-origin:80px 83px; will-change:transform; }
-  #leavingStickerArt svg .imp-eye-glow-halo { opacity:0; will-change:opacity; pointer-events:none; }
-  #leavingStickerArt[data-reaction="sad"] svg .imp-eyes-blink,
-  #leavingStickerArt[data-reaction="sad"] svg .imp-grin { opacity:0; animation:none!important; }
-  #leavingStickerArt[data-reaction="cackle"] svg .imp-eyes-blink { animation:none!important; }
-  #leavingStickerArt .leaving-sad-expression { opacity:0; transition:opacity .16s ease; pointer-events:none; }
-  #leavingStickerArt .leaving-sad-expression .reaction-eyes,
-  #leavingStickerArt .leaving-sad-expression .reaction-mouth,
-  #leavingStickerArt .leaving-sad-expression .reaction-tears { transform-box:fill-box; transform-origin:center; }
-  #leavingStickerArt[data-reaction="sad"] .leaving-sad-expression { opacity:1; }
-  #leavingStickerArt[data-reaction="sad"] .leaving-sad-expression .reaction-eyes { animation:leavingSniffleEyes 1.1s ease-in-out infinite; }
-  #leavingStickerArt[data-reaction="sad"] .leaving-sad-expression .reaction-mouth { animation:leavingSniffleMouth .7s ease-in-out infinite; }
-  #leavingStickerArt[data-reaction="sad"] .leaving-sad-expression .reaction-tears { animation:leavingSniffleTears .85s ease-in infinite; }
+  .leaving-sticker-art[data-reaction="idle"] svg { animation:leavingSway 4.1s ease-in-out infinite; }
+  .leaving-sticker-art[data-reaction="sad"] svg { animation:leavingSniffleBody 1.05s ease-in-out infinite; }
+  .leaving-sticker-art[data-reaction="cackle"] svg { animation:leavingCackleBody .5s ease-in-out infinite alternate; }
+  .leaving-sticker-art svg .imp-outer-frame { transform-origin:80px 80px; will-change:transform; }
+  .leaving-sticker-art svg .imp-face-group { transform-origin:80px 80px; will-change:transform; }
+  .leaving-sticker-art svg .imp-horns { transform-origin:80px 72px; will-change:transform; }
+  .leaving-sticker-art svg .imp-eyes-blink { transform-origin:80px 83px; animation:leavingBlink 5.2s ease-in-out infinite; will-change:transform; }
+  .leaving-sticker-art svg .imp-eyes-track,
+  .leaving-sticker-art .leaving-sad-eyes-track { transform-origin:80px 83px; will-change:transform; }
+  .leaving-sticker-art svg .imp-eye-glow-halo { opacity:0; will-change:opacity; pointer-events:none; }
+  .leaving-sticker-art[data-reaction="sad"] svg .imp-eyes-blink,
+  .leaving-sticker-art[data-reaction="sad"] svg .imp-grin { opacity:0; animation:none!important; }
+  .leaving-sticker-art[data-reaction="cackle"] svg .imp-eyes-blink { animation:none!important; }
+  .leaving-sticker-art .leaving-sad-expression { opacity:0; transition:opacity .16s ease; pointer-events:none; }
+  .leaving-sticker-art .leaving-sad-expression .reaction-eyes,
+  .leaving-sticker-art .leaving-sad-expression .reaction-mouth,
+  .leaving-sticker-art .leaving-sad-expression .reaction-tears { transform-box:fill-box; transform-origin:center; }
+  .leaving-sticker-art[data-reaction="sad"] .leaving-sad-expression { opacity:1; }
+  .leaving-sticker-art[data-reaction="sad"] .leaving-sad-expression .reaction-eyes { animation:leavingSniffleEyes 1.1s ease-in-out infinite; }
+  .leaving-sticker-art[data-reaction="sad"] .leaving-sad-expression .reaction-mouth { animation:leavingSniffleMouth .7s ease-in-out infinite; }
+  .leaving-sticker-art[data-reaction="sad"] .leaving-sad-expression .reaction-tears { animation:leavingSniffleTears .85s ease-in infinite; }
   @keyframes leavingBlink { 0%,45%,48%,100% { transform:scaleY(1); } 46.5% { transform:scaleY(.08); } }
   @keyframes leavingSway { 0%,100% { transform:translate(0,1px) rotate(-2deg); } 50% { transform:translate(0,-4px) rotate(2deg); } }
   @keyframes leavingSniffleBody { 0%,100% { transform:translateY(3px) rotate(-2deg); } 30% { transform:translateY(5px) rotate(-4deg); } 55% { transform:translateY(2px) rotate(1deg); } }
@@ -970,21 +970,15 @@ body.theme-swapping,body.theme-swapping *,body.theme-swapping *::before,body.the
   @keyframes leavingSniffleTears { 0% { transform:translateY(-2px); opacity:.35; } 70% { opacity:1; } 100% { transform:translateY(8px); opacity:0; } }
   .leaving-actions { display:flex; justify-content:center; gap:10px; }
   .leaving-actions button { display:flex; align-items:center; justify-content:center; flex:1 1 0; min-height:40px; font:inherit; }
-  #leavingYesButton { border-color:color-mix(in srgb,var(--t-accent2,#ec4899) 58%,var(--t-card-border,#496073)); color:var(--t-accent2,#ec4899); }
-  #leavingNotYetButton { background:var(--t-card-bg,linear-gradient(120deg,#25313d,#1a232c)); border-color:var(--t-input-border,#496073); color:var(--t-muted,#94a3b8); }
-  #leavingYesButton,#leavingNotYetButton { transition:background .16s ease,border-color .16s ease,color .16s ease; }
-  #leavingYesButton:hover,#leavingNotYetButton:hover { background:var(--t-btn-bg,linear-gradient(118deg,#cbd5e1 0%,#99f6e4 50%,#2dd4bf 100%)); border-color:var(--t-btn-border,#f1f5f9); color:var(--t-btn-ink,#091318); }
-  #leavingYesButton:focus,#leavingNotYetButton:focus { outline:none; }
-  #leavingYesButton:focus-visible,#leavingNotYetButton:focus-visible { outline:2px solid var(--t-accent,#38bdf8); outline-offset:2px; }
-  .clear-cache-dialog p { margin:12px 0 20px; color:var(--t-muted,#94a3b8); font-size:13px; line-height:1.6; }
-  #clearCacheConfirmBtn { border-color:color-mix(in srgb,var(--t-accent2,#ec4899) 58%,var(--t-card-border,#496073)); color:var(--t-accent2,#ec4899); }
-  #clearCacheCancelBtn { background:var(--t-card-bg,linear-gradient(120deg,#25313d,#1a232c)); border-color:var(--t-input-border,#496073); color:var(--t-muted,#94a3b8); }
-  #clearCacheConfirmBtn,#clearCacheCancelBtn { transition:background .16s ease,border-color .16s ease,color .16s ease; }
-  #clearCacheConfirmBtn:hover,#clearCacheCancelBtn:hover { background:var(--t-btn-bg,linear-gradient(118deg,#cbd5e1 0%,#99f6e4 50%,#2dd4bf 100%)); border-color:var(--t-btn-border,#f1f5f9); color:var(--t-btn-ink,#091318); }
-  #clearCacheConfirmBtn:focus,#clearCacheCancelBtn:focus { outline:none; }
-  #clearCacheConfirmBtn:focus-visible,#clearCacheCancelBtn:focus-visible { outline:2px solid var(--t-accent,#38bdf8); outline-offset:2px; }
+  #leavingYesButton,#clearCacheConfirmBtn { border-color:color-mix(in srgb,var(--t-accent2,#ec4899) 58%,var(--t-card-border,#496073)); color:var(--t-accent2,#ec4899); }
+  #leavingNotYetButton,#clearCacheCancelBtn { background:var(--t-card-bg,linear-gradient(120deg,#25313d,#1a232c)); border-color:var(--t-input-border,#496073); color:var(--t-muted,#94a3b8); }
+  #leavingYesButton,#leavingNotYetButton,#clearCacheConfirmBtn,#clearCacheCancelBtn { transition:background .16s ease,border-color .16s ease,color .16s ease; }
+  #leavingYesButton:hover,#leavingNotYetButton:hover,#clearCacheConfirmBtn:hover,#clearCacheCancelBtn:hover { background:var(--t-btn-bg,linear-gradient(118deg,#cbd5e1 0%,#99f6e4 50%,#2dd4bf 100%)); border-color:var(--t-btn-border,#f1f5f9); color:var(--t-btn-ink,#091318); }
+  #leavingYesButton:focus,#leavingNotYetButton:focus,#clearCacheConfirmBtn:focus,#clearCacheCancelBtn:focus { outline:none; }
+  #leavingYesButton:focus-visible,#leavingNotYetButton:focus-visible,#clearCacheConfirmBtn:focus-visible,#clearCacheCancelBtn:focus-visible { outline:2px solid var(--t-accent,#38bdf8); outline-offset:2px; }
+  .clear-cache-dialog p { margin:0 0 20px; color:var(--t-muted,#94a3b8); font-size:13px; line-height:1.6; }
   @media(max-width:480px) { .leaving-dialog { padding:22px 18px 18px; } }
-  @media(prefers-reduced-motion:reduce) { .leaving-overlay,.leaving-dialog { transition:none; } #leavingStickerArt svg,#leavingStickerArt svg * { animation:none!important; } #leavingStickerArt .leaving-sad-expression { transition:none; } }
+  @media(prefers-reduced-motion:reduce) { .leaving-overlay,.leaving-dialog { transition:none; } .leaving-sticker-art svg,.leaving-sticker-art svg * { animation:none!important; } .leaving-sticker-art .leaving-sad-expression { transition:none; } }
 </style>
 <style id="theme-aware-ui-fixes">
 /* Keep the translucent treatment theme-aware without fading the panel contents. */
@@ -1830,12 +1824,12 @@ body[data-theme="v15"] #dyiLinkWrap a { color:var(--t-accent2,#a8ffd1)!important
     <div class="version-history-list" id="versionHistoryList"></div>
   </section>
 </div>
-<button type="button" class="app-version-button" id="appVersionButton" onclick="showVersionHistory()" aria-label="Version 2.170; open version history">v.2.170</button>
+<button type="button" class="app-version-button" id="appVersionButton" onclick="showVersionHistory()" aria-label="Version 2.171; open version history">v.2.171</button>
 <div class="leaving-overlay" id="leavingPromptOverlay" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="leavingPromptTitle">
   <section class="leaving-dialog">
     <h2 id="leavingPromptTitle"><span class="brand-name leaving-title-brand" id="leavingPromptTitleText" data-text="Leaving already?"><span class="brand-part-sanity">Leaving already?</span></span></h2>
     <!-- Concept 02: shy idle, tearful sniffle on Yes, continuous villain cackle on Not yet. -->
-    <div class="leaving-sticker-slot" id="leavingStickerArt" data-concept="02" data-reaction="idle" aria-hidden="true"></div>
+    <div class="leaving-sticker-slot leaving-sticker-art" id="leavingStickerArt" data-concept="02" data-reaction="idle" aria-hidden="true"></div>
     <div class="leaving-actions">
       <button type="button" class="outline" id="leavingYesButton" onclick="confirmLeavingFromPrompt()">Yes</button>
       <button type="button" class="outline" id="leavingNotYetButton" onclick="try{handleNotYetClick()}catch(e){try{dismissLeavingPrompt()}catch(_){}}">Not yet</button>
@@ -1844,7 +1838,8 @@ body[data-theme="v15"] #dyiLinkWrap a { color:var(--t-accent2,#a8ffd1)!important
 </div>
 <div class="leaving-overlay" id="clearCacheConfirmOverlay" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="clearCacheConfirmTitle" aria-describedby="clearCacheConfirmMessage" onclick="if(event.target===this)dismissClearCacheConfirm()">
   <section class="leaving-dialog clear-cache-dialog">
-    <h2 id="clearCacheConfirmTitle">Clear cache?</h2>
+    <h2 id="clearCacheConfirmTitle"><span class="brand-name leaving-title-brand" id="clearCacheTitleText" data-text="Clear cache?"><span class="brand-part-sanity">Clear cache?</span></span></h2>
+    <div class="leaving-sticker-slot leaving-sticker-art" id="clearCacheStickerArt" data-concept="02" data-reaction="idle" aria-hidden="true"></div>
     <p id="clearCacheConfirmMessage">Everything in the cache will be cleared: cached post details, cached photos and cached videos. Your library list, downloaded files and settings stay as they are. Posts download again when you open them.</p>
     <div class="leaving-actions">
       <button type="button" class="outline" id="clearCacheCancelBtn" onclick="dismissClearCacheConfirm()">Cancel</button>
@@ -7507,13 +7502,13 @@ const LEAVING_CACKLE_CYCLE=1450;
 function leavingSadExpressionMarkup(pal){
   return `<g class="leaving-sad-eyes-track"><g class="reaction-eyes"><path d="M58 74 Q66 70 76 79 M84 79 Q94 70 102 74" fill="none" stroke="${pal.line}" stroke-width="3" stroke-linecap="round"/><path d="M60 82 Q68 77 76 83 M84 83 Q92 77 100 82" fill="none" stroke="${pal.c1}" stroke-width="4.5" stroke-linecap="round"/><circle cx="68" cy="84" r="2" fill="${pal.mouthFill}"/><circle cx="92" cy="84" r="2" fill="${pal.mouthFill}"/><path d="M61 80 Q68 77 75 80 M85 80 Q92 77 99 80" fill="none" stroke="${pal.pupil}" stroke-width="1.5" stroke-linecap="round"/></g><g class="reaction-tears"><path d="M60 85 C57 91 57 96 60 98 C63 96 63 91 60 85Z M100 85 C97 91 97 96 100 98 C103 96 103 91 100 85Z" fill="${pal.c1}"/><path d="M60 99 C57 105 58 108 60 109 C63 108 63 104 60 99Z M100 99 C97 105 98 108 100 109 C103 108 103 104 100 99Z" fill="${pal.c1}" opacity=".9"/></g></g><g class="reaction-mouth"><ellipse cx="80" cy="101" rx="4.2" ry="5.5" fill="${pal.mouthFill}" stroke="${pal.line}" stroke-width="2.5"/><path d="M76 107 Q80 109 84 107" fill="none" stroke="${pal.c1}" stroke-width="2" stroke-linecap="round"/></g>`;
 }
-function renderLeavingSticker(){
-  const target=document.getElementById('leavingStickerArt');
+function renderStickerArt(targetId,uidPrefix){
+  const target=document.getElementById(targetId);
   if(!target)return;
   const themeId=currentStickerThemeId||'default';
   const template=THEME_STICKER_SVGS[themeId]||THEME_STICKER_SVGS.default;
   const palette=STICKER_THEME_PALETTES[themeId]||STICKER_THEME_PALETTES.default;
-  const uid='leaving_'+themeId;
+  const uid=uidPrefix+'_'+themeId;
   target.dataset.reaction='idle';
   target.innerHTML=decorateStickerEyeGlow(template.replace(/\{uid\}/g,uid),uid,themeId);
   const svg=target.querySelector('svg');
@@ -7542,9 +7537,11 @@ function renderLeavingSticker(){
     target._leavingNodes={svg,outer,face,horns,hornPath,defaultHornD:hornPath?.getAttribute('d')||'M56 56 L52 72 L71 78 M104 56 L108 72 L89 78',eyes,eyesBlink,halo,grin,defaultEyes,exprEyes,defaultMouth,exprMouth,sadExpression,sadEyesTrack,palette};
   }
 }
-function updateLeavingStickerEyes(clientX,clientY){
-  const overlay=document.getElementById('leavingPromptOverlay');
-  const target=document.getElementById('leavingStickerArt');
+function renderLeavingSticker(){renderStickerArt('leavingStickerArt','leaving')}
+function renderClearCacheSticker(){renderStickerArt('clearCacheStickerArt','clearcache')}
+function updateStickerArtEyes(overlayId,targetId,clientX,clientY){
+  const overlay=document.getElementById(overlayId);
+  const target=document.getElementById(targetId);
   const n=target?target._leavingNodes:null;
   if(!overlay?.classList.contains('show')||!n?.svg)return;
   const rect=n.svg.getBoundingClientRect();
@@ -7567,8 +7564,12 @@ function updateLeavingStickerEyes(clientX,clientY){
   if(n.face)n.face.style.transform=`translate3d(${(cos*4.0).toFixed(2)}px,${(sin*3.2).toFixed(2)}px,0) rotate(${(cos*5.4).toFixed(2)}deg) scale(${faceScale.toFixed(3)})`;
   if(n.halo)n.halo.style.opacity=prox.toFixed(3);
 }
-function resetLeavingStickerEyes(){
-  const target=document.getElementById('leavingStickerArt');
+function updateLeavingStickerEyes(clientX,clientY){
+  updateStickerArtEyes('leavingPromptOverlay','leavingStickerArt',clientX,clientY);
+  updateStickerArtEyes('clearCacheConfirmOverlay','clearCacheStickerArt',clientX,clientY);
+}
+function resetStickerArtEyes(targetId){
+  const target=document.getElementById(targetId);
   const n=target?target._leavingNodes:null;
   if(!n)return;
   const neutral='translate3d(0px,0px,0) scale(1)';
@@ -7577,6 +7578,10 @@ function resetLeavingStickerEyes(){
   if(n.face)n.face.style.transform='translate3d(0px,0px,0) rotate(0deg) scale(1)';
   if(n.outer)n.outer.style.transform='translate3d(0px,0px,0)';
   if(n.halo)n.halo.style.opacity='0';
+}
+function resetLeavingStickerEyes(){
+  resetStickerArtEyes('leavingStickerArt');
+  resetStickerArtEyes('clearCacheStickerArt');
 }
 function resetLeavingCackle(state){
   const n=state.nodes;
@@ -7626,8 +7631,8 @@ function startLeavingCackle(target){
   if(nodes.eyesBlink)nodes.eyesBlink.style.animation='none';
   drawLeavingCackle(state,state.started);
 }
-function setLeavingReaction(reaction){
-  const target=document.getElementById('leavingStickerArt');
+function setLeavingReaction(reaction,targetId){
+  const target=document.getElementById(targetId||'leavingStickerArt');
   if(!target)return;
   if(reaction==='cackle'){
     if(leavingCackleState?.target===target)return;
@@ -7660,6 +7665,27 @@ function bindLeavingPromptReactionEvents(){
   try{ notYet.addEventListener('click', function(e){ e.preventDefault(); try{ handleNotYetClick(); }catch(_){ try{ dismissLeavingPrompt(); }catch(__){} } }); }catch(_){}
   try{ yes.addEventListener('click', function(e){ if(e.target.id==='leavingYesButton'){ e.preventDefault(); try{ confirmLeavingFromPrompt(); }catch(_){} } }); }catch(_){}
   leavingPromptReactionEventsBound=true;
+}
+let clearCacheReactionEventsBound=false;
+function syncClearCacheReactionFromControls(){
+  const overlay=document.getElementById('clearCacheConfirmOverlay');
+  if(!overlay?.classList.contains('show')){setLeavingReaction('idle','clearCacheStickerArt');return;}
+  const cancel=document.getElementById('clearCacheCancelBtn');
+  const confirmBtn=document.getElementById('clearCacheConfirmBtn');
+  if(cancel?.matches(':hover')){setLeavingReaction('cackle','clearCacheStickerArt');return;}
+  if(confirmBtn?.matches(':hover')){setLeavingReaction('sad','clearCacheStickerArt');return;}
+  setLeavingReaction('idle','clearCacheStickerArt');
+}
+function bindClearCacheReactionEvents(){
+  if(clearCacheReactionEventsBound)return;
+  const confirmBtn=document.getElementById('clearCacheConfirmBtn');
+  const cancel=document.getElementById('clearCacheCancelBtn');
+  if(!confirmBtn||!cancel)return;
+  confirmBtn.addEventListener('pointerenter',()=>setLeavingReaction('sad','clearCacheStickerArt'));
+  confirmBtn.addEventListener('pointerleave',()=>requestAnimationFrame(syncClearCacheReactionFromControls));
+  cancel.addEventListener('pointerenter',()=>setLeavingReaction('cackle','clearCacheStickerArt'));
+  cancel.addEventListener('pointerleave',()=>requestAnimationFrame(syncClearCacheReactionFromControls));
+  clearCacheReactionEventsBound=true;
 }
 function handleLeavingPromptKeydown(event){
   const overlay=document.getElementById('leavingPromptOverlay');
@@ -7959,8 +7985,12 @@ function showClearCacheConfirm(){
   const overlay=document.getElementById('clearCacheConfirmOverlay');
   if(!overlay||overlay.classList.contains('show'))return;
   clearCacheReturnFocus=document.activeElement instanceof HTMLElement?document.activeElement:null;
+  renderClearCacheSticker();
+  bindClearCacheReactionEvents();
+  setLeavingReaction('idle','clearCacheStickerArt');
   overlay.classList.add('show');
   overlay.setAttribute('aria-hidden','false');
+  if(typeof window.syncStickerEyesToLastCursor==='function')window.syncStickerEyesToLastCursor();
   document.addEventListener('keydown',handleClearCacheConfirmKeydown,true);
   playUiClick();
   const cancel=document.getElementById('clearCacheCancelBtn');
@@ -7969,8 +7999,10 @@ function showClearCacheConfirm(){
 function dismissClearCacheConfirm(){
   const overlay=document.getElementById('clearCacheConfirmOverlay');
   if(!overlay)return;
+  setLeavingReaction('idle','clearCacheStickerArt');
   overlay.classList.remove('show');
   overlay.setAttribute('aria-hidden','true');
+  resetStickerArtEyes('clearCacheStickerArt');
   document.removeEventListener('keydown',handleClearCacheConfirmKeydown,true);
   if(clearCacheReturnFocus?.isConnected&&clearCacheReturnFocus!==document.body){
     try{clearCacheReturnFocus.focus({preventScroll:true})}catch(_){}
@@ -9535,6 +9567,8 @@ function setAppTheme(themeId,quiet=false){
   const word=document.getElementById('sidebarBrandName');
   const bracket=document.getElementById('sidebarBrandBracket');
   const titleWord=document.getElementById('leavingPromptTitleText');
+  const clearCacheTitleWord=document.getElementById('clearCacheTitleText');
+  const promptTitles=[titleWord,clearCacheTitleWord].filter(Boolean);
   if(!brand||!logo||!face||!eyes||!word||!bracket)return;
 
   let queuedAftershock=false;
@@ -9566,14 +9600,14 @@ function setAppTheme(themeId,quiet=false){
     word.style.transform='translate3d(0,0,0) skewX(0deg)';
     bracket.style.transform='translate3d(0,0,0) scale(1)';
     bracket.style.filter='none';
-    if(titleWord){
-      titleWord.style.setProperty('--g2a-slice-op','0');
-      titleWord.style.setProperty('--g2a-tx1','0px');
-      titleWord.style.setProperty('--g2a-ty1','0px');
-      titleWord.style.setProperty('--g2a-tx2','0px');
-      titleWord.style.setProperty('--g2a-ty2','0px');
-      titleWord.style.transform='translate3d(0,0,0) skewX(0deg)';
-    }
+    promptTitles.forEach(t=>{
+      t.style.setProperty('--g2a-slice-op','0');
+      t.style.setProperty('--g2a-tx1','0px');
+      t.style.setProperty('--g2a-ty1','0px');
+      t.style.setProperty('--g2a-tx2','0px');
+      t.style.setProperty('--g2a-ty2','0px');
+      t.style.transform='translate3d(0,0,0) skewX(0deg)';
+    });
   }
   window.resetBrandHeaderGlitchRestState=resetRestState;
 
@@ -9590,8 +9624,8 @@ function setAppTheme(themeId,quiet=false){
   }
 
   function runBurst(){
-    const leavingPromptVisible=Boolean(document.getElementById('leavingPromptOverlay')?.classList.contains('show'));
-    if(!logoAnimEnabled||(document.body.classList.contains('sidebar-collapsed')&&!leavingPromptVisible)){
+    const promptTitleVisible=Boolean(document.getElementById('leavingPromptOverlay')?.classList.contains('show')||document.getElementById('clearCacheConfirmOverlay')?.classList.contains('show'));
+    if(!logoAnimEnabled||(document.body.classList.contains('sidebar-collapsed')&&!promptTitleVisible)){
       resetRestState();
       scheduleNextBurst();
       return;
@@ -9611,7 +9645,7 @@ function setAppTheme(themeId,quiet=false){
     brand.style.setProperty('--g2a-lc2-top',topCut2+'%');
     brand.style.setProperty('--g2a-lc2-bot',botCut2+'%');
     setTextSliceCuts(brand,topCut1,botCut1,topCut2,botCut2);
-    setTextSliceCuts(titleWord,topCut1,botCut1,topCut2,botCut2);
+    promptTitles.forEach(t=>setTextSliceCuts(t,topCut1,botCut1,topCut2,botCut2));
 
     function step(now){
       if(!logoAnimEnabled){
@@ -9638,7 +9672,7 @@ function setAppTheme(themeId,quiet=false){
         const cutTop2=40+Math.floor(Math.random()*26);
         const cutBottom2=Math.floor(Math.random()*24);
         setTextSliceCuts(brand,cutTop1,cutBottom1,cutTop2,cutBottom2);
-        setTextSliceCuts(titleWord,cutTop1,cutBottom1,cutTop2,cutBottom2);
+        promptTitles.forEach(t=>setTextSliceCuts(t,cutTop1,cutBottom1,cutTop2,cutBottom2));
       }
 
       const tx1=(wave1*6.2*amp).toFixed(2);
@@ -9676,14 +9710,14 @@ function setAppTheme(themeId,quiet=false){
       eyes.style.transform=`scale(${eyeScale})`;
       eyes.style.filter=`drop-shadow(0 0 ${(5*env).toFixed(1)}px #fff)`;
       word.style.transform=`translate3d(${wordX}px,0,0) skewX(${wordSkew}deg)`;
-      if(titleWord){
-        titleWord.style.setProperty('--g2a-slice-op',Math.min(1,env*1.35).toFixed(3));
-        titleWord.style.setProperty('--g2a-tx1',tx1+'px');
-        titleWord.style.setProperty('--g2a-ty1',ty1+'px');
-        titleWord.style.setProperty('--g2a-tx2',tx2+'px');
-        titleWord.style.setProperty('--g2a-ty2',ty2+'px');
-        titleWord.style.transform=`translate3d(${wordX}px,0,0) skewX(${wordSkew}deg)`;
-      }
+      promptTitles.forEach(t=>{
+        t.style.setProperty('--g2a-slice-op',Math.min(1,env*1.35).toFixed(3));
+        t.style.setProperty('--g2a-tx1',tx1+'px');
+        t.style.setProperty('--g2a-ty1',ty1+'px');
+        t.style.setProperty('--g2a-tx2',tx2+'px');
+        t.style.setProperty('--g2a-ty2',ty2+'px');
+        t.style.transform=`translate3d(${wordX}px,0,0) skewX(${wordSkew}deg)`;
+      });
       bracket.style.transform=`translate3d(0,${brY}px,0) scale(${brScale})`;
       bracket.style.filter=`drop-shadow(0 0 ${(8*env).toFixed(1)}px #fff) drop-shadow(0 0 ${(14*env).toFixed(1)}px var(--t-logo-c3))`;
 
@@ -10055,8 +10089,9 @@ function initializeSavedTheme(){
     setAppTheme('default',true);
   }
 }
-const APP_VERSION='2.170';
+const APP_VERSION='2.171';
 const VERSION_HISTORY=[
+  {version:'2.171',added:'The Clear cache confirmation window now shows the same Imp sticker as the exit window, with the same hover reactions: sad sniffle on Clear cache, cackle on Cancel, and cursor-tracking eyes. The Clear cache title now uses the same animated theme gradient as the exit title, and the Clear cache buttons use the same theme styles, including Wasteland Carnival.',removed:'No removals.',fixed:'The Clear cache window styling now matches the exit window in every theme.',tone:'green'},
   {version:'2.170',added:'The request count is now inside the top-bar status hint, not in the status text. The hint groups the request data under Saved Posts JSON + Save via URL.',removed:'No removals.',fixed:'The gap between the top-bar navigation buttons and the page name now matches the gap before the status message.',tone:'green'},
   {version:'2.169',added:'A confirmation window for Clear cache in Settings → Cache. It warns that all cached post details, photos and videos will be cleared. Choose Clear cache to continue or Cancel to stop. The placeholder account icon no longer shows next to your real profile picture in Settings → Privacy → My Account.',removed:'No removals.',fixed:'The Clear cache button and the note under it in Settings → Cache are 2 px higher.',tone:'green'},
   {version:'2.168',added:'Thumbnails + Full media size is the new name of the full cache option in Settings → Cache → Post cache, formerly Thumbnails + media files.',removed:'No removals.',fixed:'The Clear cache button and the note under it in Settings → Cache are 3 px higher.',tone:'green'},
