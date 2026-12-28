@@ -1512,8 +1512,8 @@ try {
 
     $projectPath = Join-Path $PSScriptRoot '..\src\InStSanity\InStSanity.csproj'
     $projectSource = Get-Content -LiteralPath $projectPath -Raw
-    if (-not $projectSource.Contains('<ApplicationDisplayVersion>2.164</ApplicationDisplayVersion>') -or
-        -not $projectSource.Contains('<ApplicationVersion>232</ApplicationVersion>')) {
+    if (-not $projectSource.Contains('<ApplicationDisplayVersion>2.165</ApplicationDisplayVersion>') -or
+        -not $projectSource.Contains('<ApplicationVersion>233</ApplicationVersion>')) {
         throw 'The display version and integer application version code must be bumped for this release.'
     }
 
@@ -1657,6 +1657,27 @@ try {
         -not $document.Content.Contains("add('Full-size media (CDN)',st.mediaFiles,'loaded')") -or
         -not $document.Content.Contains('const tip=igStatusTooltip(s);')) {
         throw 'The top-bar status tooltip must show sent and useful counts for media info, captioned embed, your session, thumbnails, and full-size media.'
+    }
+    if (-not $instagramHttpSource.Contains('public sealed record InstagramRequestDestination(string Label, long Sent)') -or
+        -not $instagramHttpSource.Contains('IReadOnlyList<InstagramRequestDestination> Destinations') -or
+        -not $instagramHttpSource.Contains('_sentByHost.AddOrUpdate(') -or
+        -not $instagramHttpSource.Contains('static string DestinationLabel(string host)') -or
+        -not $document.Content.Contains('if(Array.isArray(st.destinations)&&st.destinations.length){') -or
+        -not $document.Content.Contains("rows.push('Where requests went:',...st.destinations.map(")) {
+        throw 'The top-bar status tooltip must show where the requests went (Instagram, the Instagram CDN, or another host) and how many went to each destination.'
+    }
+    if (-not $overlayScriptSource.Contains('const onHomeFeed = String(location.pathname || ''/'') === ''/'' && !media.closest(''[role="dialog"]'');') -or
+        -not $overlayScriptSource.Contains('const top = Math.max(8, Math.min(innerHeight - 42, rect.top + (onHomeFeed ? 60 : 10)));') -or
+        $overlayScriptSource.Contains('rect.top + 60));')) {
+        throw 'The Browser + Add button must be lowered only on the home feed, so an opened post keeps it near the top-right corner of the media.'
+    }
+    if (-not $document.Content.Contains('body.browser-active main{display:flex;flex-direction:column;overflow:hidden;padding-bottom:10px}') -or
+        -not $document.Content.Contains('body.browser-active #browserPage{display:flex!important;flex-direction:column;flex:1 1 auto;width:100%;min-height:0;height:auto;margin:0;padding-bottom:0}') -or
+        -not $document.Content.Contains('body.browser-active .browser-viewport{flex:1 1 auto;height:auto;min-height:0}') -or
+        -not $document.Content.Contains("document.body.classList.toggle('browser-active',mode==='browser')") -or
+        -not $document.Content.Contains('.content{max-width:1840px;margin:auto}') -or
+        -not $document.Content.Contains('#browserPage{max-width:none}')) {
+        throw 'The Browser tab must fill the window below the address bar without vertical scrolling, and the other pages must use the free space at both sides.'
     }
     if (-not $instagramResolverSource.Contains('void LogRateLimitOnce(HttpResponseMessage response, string source)') -or
         -not $instagramResolverSource.Contains('response.Headers.TryGetValues("Retry-After"') -or

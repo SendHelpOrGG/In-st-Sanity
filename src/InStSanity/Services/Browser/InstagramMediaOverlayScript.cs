@@ -832,8 +832,11 @@ internal static class InstagramMediaOverlayScript
 	      const rect = media.getBoundingClientRect();
 	      const width = measureSelectButtonWidth();
 	      const left = Math.max(8, Math.min(innerWidth - width - 8, rect.right - width - 10));
-	      // Keep clear of Instagram's own top-right controls (Subscribe and the three-dot menu).
-	      const top = Math.max(8, Math.min(innerHeight - 42, rect.top + 60));
+	      // v2.165: lower the button only on the home feed, to keep clear of Instagram's own
+	      // top-right controls (Subscribe and the three-dot menu). An opened post keeps it
+	      // near the top-right corner of the media, as before v2.159.
+	      const onHomeFeed = String(location.pathname || '/') === '/' && !media.closest('[role="dialog"]');
+	      const top = Math.max(8, Math.min(innerHeight - 42, rect.top + (onHomeFeed ? 60 : 10)));
 	      const previousRootId = buttonAnchorRootId;
 	      const anchorChanged = buttonAnchorShortcode !== candidate.shortcode || previousRootId !== candidateRootId;
 	      const positionChanged = selectButton.style.left !== `${left}px` || selectButton.style.top !== `${top}px`;

@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Net;
 
 namespace InStSanity.Services.Instagram;
@@ -16,7 +17,10 @@ public enum InstagramRequestCategory
 /// <summary>Requests sent and useful ones (the request returned a post or a file) for one category.</summary>
 public sealed record InstagramRequestCount(long Sent, long Useful);
 
-/// <summary>Request counts since the app started, per category, for the top-bar tooltip.</summary>
+/// <summary>Requests sent to one destination (Instagram, the Instagram CDN, or another host).</summary>
+public sealed record InstagramRequestDestination(string Label, long Sent);
+
+/// <summary>Request counts since the app started, per category and per destination, for the top-bar tooltip.</summary>
 public sealed record InstagramRequestStats(
 	long Total,
 	InstagramRequestCount MediaInfo,
@@ -24,7 +28,8 @@ public sealed record InstagramRequestStats(
 	InstagramRequestCount Session,
 	InstagramRequestCount Thumbnails,
 	InstagramRequestCount MediaFiles,
-	InstagramRequestCount Other);
+	InstagramRequestCount Other,
+	IReadOnlyList<InstagramRequestDestination> Destinations);
 
 /// <summary>
 /// The single owner of every HTTP connection the app makes to Instagram.
@@ -71,6 +76,7 @@ public sealed class InstagramHttp
 	readonly HttpClient _manualRedirectsClient;
 	readonly long[] _sentByCategory = new long[6];
 	readonly long[] _usefulByCategory = new long[6];
+	readonly ConcurrentDictionary<string, long> _sentByHost = new(StringComparer.OrdinalIgnoreCase);
 	long _requestsSent;
 
 	public InstagramHttp(InstagramGate gate)
@@ -144,6 +150,13 @@ public sealed class InstagramHttp
 				Interlocked.Read(ref _sentByCategory[(int)category]),
 				Interlocked.Read(ref _usefulByCategory[(int)category]));
 
+			var destinations = _sentByHost
+				.GroupBy(entry => DestinationLabel(entry.Key), StringComparer.OrdinalIgnoreCase)
+				.Select(group => new InstagramRequestDestination(group.Key, group.Sum(entry => entry.Value)))
+				.OrderByDescending(destination => destination.Sent)
+				.ThenBy(destination => destination.Label, StringComparer.OrdinalIgnoreCase)
+				.ToList();
+
 			return new InstagramRequestStats(
 				RequestsSent,
 				Count(InstagramRequestCategory.MediaInfo),
@@ -151,7 +164,8 @@ public sealed class InstagramHttp
 				Count(InstagramRequestCategory.Session),
 				Count(InstagramRequestCategory.Thumbnail),
 				Count(InstagramRequestCategory.MediaFile),
-				Count(InstagramRequestCategory.Other));
+				Count(InstagramRequestCategory.Other),
+				destinations);
 		}
 	}
 
@@ -181,6 +195,8 @@ public sealed class InstagramHttp
 		var requestCategory = category ?? ClassifyRequest(request, kind, lane);
 		Interlocked.Increment(ref _requestsSent);
 		Interlocked.Increment(ref _sentByCategory[(int)requestCategory]);
+		var host = request.RequestUri?.Host ?? string.Empty;
+		_sentByHost.AddOrUpdate(host, 1, (_, count) => count + 1);
 		HttpResponseMessage response;
 		try
 		{
@@ -199,6 +215,28 @@ public sealed class InstagramHttp
 
 		_gate.Observe(kind, lane, response);
 		return response;
+	}
+
+	/// <summary>Puts one host under the tooltip destination label: Instagram, the Instagram CDN, or the host itself.</summary>
+	static string DestinationLabel(string host)
+	{
+		var value = host.Trim().TrimEnd('.').ToLowerInvariant();
+		if (value == "instagram.com" || value.EndsWith(".instagram.com", StringComparison.Ordinal))
+		{
+			return "Instagram (instagram.com)";
+		}
+
+		if (value == "cdninstagram.com" || value.EndsWith(".cdninstagram.com", StringComparison.Ordinal))
+		{
+			return "Instagram CDN (cdninstagram.com)";
+		}
+
+		if (value == "fbcdn.net" || value.EndsWith(".fbcdn.net", StringComparison.Ordinal))
+		{
+			return "Instagram CDN (fbcdn.net)";
+		}
+
+		return string.IsNullOrEmpty(value) ? "Other" : value;
 	}
 
 	/// <summary>Picks the tooltip category from the request itself.</summary>
