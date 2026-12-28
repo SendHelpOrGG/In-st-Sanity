@@ -1529,8 +1529,8 @@ try {
 
     $projectPath = Join-Path $PSScriptRoot '..\src\InStSanity\InStSanity.csproj'
     $projectSource = Get-Content -LiteralPath $projectPath -Raw
-    if (-not $projectSource.Contains('<ApplicationDisplayVersion>2.173</ApplicationDisplayVersion>') -or
-        -not $projectSource.Contains('<ApplicationVersion>241</ApplicationVersion>')) {
+    if (-not $projectSource.Contains('<ApplicationDisplayVersion>2.174</ApplicationDisplayVersion>') -or
+        -not $projectSource.Contains('<ApplicationVersion>242</ApplicationVersion>')) {
         throw 'The display version and integer application version code must be bumped for this release.'
     }
 
@@ -2101,6 +2101,11 @@ try {
 
     if ($document.Content.Contains('justify-content:flex-end;align-items:center;gap:14px;flex-wrap:wrap;margin-top:19px')) {
         throw 'The v1.23 right-aligned pages bar must be gone: pagination left, Download and Open-folder right.'
+    }
+
+    if (-not $document.Content.Contains('body .segmented-control.pagination-group > button.page-ellipsis{min-width:34px;padding:0 11px;height:100%!important;color:#9fb1c1!important}') -or
+        -not $document.Content.Contains('body:not([data-theme]) #paginationBar button.page-ellipsis { min-width:30px; padding:0 8px; }')) {
+        throw 'The pagination ellipsis button must use the same width and padding as the numbered page buttons.'
     }
 
     if ($document.Content.Contains('const BRAND_Y=CY+95')) {

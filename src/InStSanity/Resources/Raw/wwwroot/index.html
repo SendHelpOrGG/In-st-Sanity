@@ -488,7 +488,7 @@ body .segmented-control.footer-actions > button.seg-last::after{border-radius:0 
 body .segmented-control.footer-actions > button.seg-first.seg-last::before{border-radius:10px}
 body .segmented-control.footer-actions > button.seg-first.seg-last::after{border-radius:11.5px}
 body .segmented-control.pagination-group > button.page-btn{min-width:34px;padding:0 11px;font-size:11px;color:var(--t-nav-ink,#cbd5e1)!important}
-body .segmented-control.pagination-group > button.page-ellipsis{min-width:30px;padding:0 8px;height:100%!important;color:#9fb1c1!important}
+body .segmented-control.pagination-group > button.page-ellipsis{min-width:34px;padding:0 11px;height:100%!important;color:#9fb1c1!important}
 body .segmented-control.pagination-group > .page-jump-input{width:52px!important;height:100%!important;padding:0 4px!important;border:0!important;border-left:1px solid rgba(148,163,184,.22)!important;border-radius:0!important;background:rgba(148,163,184,.10)!important;color:var(--t-ink,#f8fafc)!important;font:inherit;font-size:11px;font-weight:600;text-align:center;outline:none;box-shadow:none!important}
 body .segmented-control.pagination-group > button:hover:not(:disabled),
 body .segmented-control.footer-actions > button:hover:not(:disabled){background:rgba(148,163,184,.14)!important;color:#f8fafc!important}
@@ -894,6 +894,7 @@ body.theme-swapping,body.theme-swapping *,body.theme-swapping *::before,body.the
   body:not([data-theme]) #paginationBar .page-info { font-size:10px; margin-right:2px; }
   body:not([data-theme]) #paginationBar .page-btn { height:30px; min-width:30px; padding:0 8px; }
   body:not([data-theme]) #paginationBar button.page-ellipsis, body:not([data-theme]) #paginationBar .page-jump-input { height:30px; }
+  body:not([data-theme]) #paginationBar button.page-ellipsis { min-width:30px; padding:0 8px; }
   .app.sidebar-hidden #libraryPage .library-footer { left:0; }
   #openDownloadFolderBtn { display:grid; grid-template-columns:minmax(0,1fr); grid-template-rows:minmax(0,1fr); place-items:center; justify-content:center; align-content:center; width:37px; min-width:37px; height:37px; flex:0 0 37px; padding:0; line-height:0; }
   #openDownloadFolderBtn svg { width:16px; height:16px; display:block; position:static!important; inset:auto!important; margin:0!important; pointer-events:none; justify-self:center; align-self:center; }
@@ -1825,7 +1826,7 @@ body[data-theme="v15"] #dyiLinkWrap a { color:var(--t-accent2,#a8ffd1)!important
     <div class="version-history-list" id="versionHistoryList"></div>
   </section>
 </div>
-<button type="button" class="app-version-button" id="appVersionButton" onclick="showVersionHistory()" aria-label="Version 2.173; open version history">v.2.173</button>
+<button type="button" class="app-version-button" id="appVersionButton" onclick="showVersionHistory()" aria-label="Version 2.174; open version history">v.2.174</button>
 <div class="leaving-overlay" id="leavingPromptOverlay" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="leavingPromptTitle">
   <section class="leaving-dialog">
     <h2 id="leavingPromptTitle"><span class="brand-name leaving-title-brand" id="leavingPromptTitleText" data-text="Leaving already?"><span class="brand-part-sanity">Leaving already?</span></span></h2>
@@ -10088,8 +10089,9 @@ function initializeSavedTheme(){
     setAppTheme('default',true);
   }
 }
-const APP_VERSION='2.173';
+const APP_VERSION='2.174';
 const VERSION_HISTORY=[
+  {version:'2.174',added:'No new features.',removed:'No removals.',fixed:'The pagination “…” button now has the same width as the numbered page buttons in every UI.',tone:'green'},
   {version:'2.173',added:'No new features.',removed:'The “Choose videos to capture” text row in Moment capture.',fixed:'The Select all and Clear videos controls now share the Choose videos row, and the video queue moves up below it like Resize did in v2.172.',tone:'green'},
   {version:'2.172',added:'No new features.',removed:'No removals.',fixed:'The Resize photos panel is shorter: the photo count now sits next to Choose images, Clear selection and Clear images share that top row, and the image queue, Resize and the Open folder button move up one row.',tone:'green'},
   {version:'2.171',added:'The Clear cache confirmation window now shows the same Imp sticker as the exit window, with the same hover reactions: sad sniffle on Clear cache, cackle on Cancel, and cursor-tracking eyes. The Clear cache title now uses the same animated theme gradient as the exit title, and the Clear cache buttons use the same theme styles, including Wasteland Carnival.',removed:'No removals.',fixed:'The Clear cache window styling now matches the exit window in every theme.',tone:'green'},
