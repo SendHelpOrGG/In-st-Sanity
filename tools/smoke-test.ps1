@@ -594,6 +594,7 @@ try {
         -not $document.Content.Contains('</svg></button><button type="button" class="login-btn exit-app-btn" id="topExitAppBtn"') -or
         -not $document.Content.Contains('<path d="M21 12H9"/></svg></button></div></div></header>') -or
         -not $document.Content.Contains('body .top-actions .login-btn{height:35px;min-height:35px}') -or
+        -not $document.Content.Contains('#topExitAppBtn { display:grid; place-items:center; flex:0 0 35px; width:35px; height:35px; min-height:35px; padding:0; line-height:0; border-radius:0 9px 9px 0!important; }') -or
         -not $document.Content.Contains('justify-content:flex-start;border-bottom:1px solid transparent;') -or
         -not $document.Content.Contains('.top-actions{display:flex;gap:10px;align-items:center;margin-left:auto}') -or
         $document.Content.Contains('rgba(220,38,38,.25)')) {
@@ -1500,8 +1501,8 @@ try {
 
     $projectPath = Join-Path $PSScriptRoot '..\src\InStSanity\InStSanity.csproj'
     $projectSource = Get-Content -LiteralPath $projectPath -Raw
-    if (-not $projectSource.Contains('<ApplicationDisplayVersion>2.159</ApplicationDisplayVersion>') -or
-        -not $projectSource.Contains('<ApplicationVersion>227</ApplicationVersion>')) {
+    if (-not $projectSource.Contains('<ApplicationDisplayVersion>2.160</ApplicationDisplayVersion>') -or
+        -not $projectSource.Contains('<ApplicationVersion>228</ApplicationVersion>')) {
         throw 'The display version and integer application version code must be bumped for this release.'
     }
 

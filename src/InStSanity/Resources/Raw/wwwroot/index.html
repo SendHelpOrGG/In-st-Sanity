@@ -916,7 +916,9 @@ body.theme-swapping,body.theme-swapping *,body.theme-swapping *::before,body.the
 </style>
 <style id="leavingPromptStyles">
   #topExitAppBtn[hidden] { display:none!important; }
-  #topExitAppBtn { display:grid; place-items:center; flex:0 0 35px; width:35px; height:35px; min-height:35px; padding:0; line-height:0; }
+  #topExitAppBtn { display:grid; place-items:center; flex:0 0 35px; width:35px; height:35px; min-height:35px; padding:0; line-height:0; border-radius:0 9px 9px 0!important; }
+  #topExitAppBtn::before { border-radius:0 10px 10px 0!important; }
+  #topExitAppBtn::after { border-radius:0 11.5px 11.5px 0!important; }
   #topExitAppBtn svg { display:block; width:17px; height:17px; }
   .leaving-overlay { position:fixed; inset:0; z-index:100030; display:flex; align-items:center; justify-content:center; padding:22px; background:rgba(3,7,12,.78); backdrop-filter:blur(12px); opacity:0; visibility:hidden; pointer-events:none; transition:opacity .2s ease,visibility .2s ease; }
   .leaving-overlay.show { opacity:1; visibility:visible; pointer-events:auto; }
@@ -1789,7 +1791,7 @@ body[data-theme="v15"] #dyiLinkWrap a { color:var(--t-accent2,#a8ffd1)!important
     <div class="version-history-list" id="versionHistoryList"></div>
   </section>
 </div>
-<button type="button" class="app-version-button" id="appVersionButton" onclick="showVersionHistory()" aria-label="Version 2.159; open version history">v.2.159</button>
+<button type="button" class="app-version-button" id="appVersionButton" onclick="showVersionHistory()" aria-label="Version 2.160; open version history">v.2.160</button>
 <div class="leaving-overlay" id="leavingPromptOverlay" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="leavingPromptTitle">
   <section class="leaving-dialog">
     <h2 id="leavingPromptTitle"><span class="brand-name leaving-title-brand" id="leavingPromptTitleText" data-text="Leaving already?"><span class="brand-part-sanity">Leaving already?</span></span></h2>
@@ -9957,8 +9959,9 @@ function initializeSavedTheme(){
     setAppTheme('default',true);
   }
 }
-const APP_VERSION='2.159';
+const APP_VERSION='2.160';
 const VERSION_HISTORY=[
+  {version:'2.160',added:'No new features.',removed:'No removals.',fixed:'The left corners of the exit button in the window-control pill are straight now, so the button sits in the pill like the other window controls.',tone:'yellow'},
   {version:'2.159',added:'A Stored media setting in Settings → Cache → Post cache: Thumbnails only or Thumbnails + media files.',removed:'No removals.',fixed:'The post window leaves room at both sides for the peeking sticker again, and every media card is 278 px wide. The close X is back in the top-right corner of the post header, a little further in from the window edge. The exit button is back inside the window-control pill with the profile button style. The top-bar status stays left-aligned in full screen. Hide app now works in full screen. The Browser + Add button sits lower, below the Subscribe and three-dots controls, and follows the photo while scrolling. Cached thumbnails no longer keep a full-size copy beside them.',tone:'green'},
   {version:'2.158',added:'No new features.',removed:'No removals.',fixed:'The post window close X now sits inside the header, after the Download group, instead of floating at the outer corner of the window.',tone:'yellow'},
 {version:'2.157',added:'No new features.',removed:'Repeated labels: the Settings Preferences eyebrow, the sidebar Workspace label, the (beta) tag on Edit, the Instagram post eyebrow, the Post URL and Post link labels, the breadcrumb subtitles, and duplicate Image Edit helper lines. The four folder cards in Settings are now one Folders card plus a No duplicates card.',fixed:'The post window is wider, so more photos fit per row at the same tile size as before. The top-bar exit button now uses the profile button style, and the profile button matches the height of the controls beside it. The top-bar status now says All clear, with the full text on hover. Long Image Edit notes moved into ? tips.',tone:'green'},
