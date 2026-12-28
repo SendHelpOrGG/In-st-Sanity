@@ -467,7 +467,9 @@ public sealed class InstagramResolver
 
 		var previousPost = entry?.Post is { Ok: true } prior ? prior : null;
 
-		if (!forceRefresh && entry is not null && IsEntryFresh(entry, now))
+		// refresh=1 skips a cached post, but a remembered removed answer stands until the
+		// cache is cleared: a dead post never comes back.
+		if (entry is not null && IsEntryFresh(entry, now) && (!forceRefresh || IsRemovedEntry(entry)))
 		{
 			if (entry.Post is { Ok: true } cachedPost && (summaryOnly || cachedPost.FullResolved))
 			{
@@ -618,7 +620,13 @@ public sealed class InstagramResolver
 	/// </summary>
 	static bool IsRemovedPage(string html)
 	{
-		return html.Contains("page isn't available", StringComparison.OrdinalIgnoreCase)
+		// The captioned embed page for a removed post shows the EmbedBrokenMedia block
+		// with "The link to this photo or video may be broken, or the post may have been removed."
+		// The class name is the same in every language.
+		return html.Contains("EmbedBrokenMedia", StringComparison.OrdinalIgnoreCase)
+			|| html.Contains("link to this photo or video may be broken", StringComparison.OrdinalIgnoreCase)
+			|| html.Contains("post may have been removed", StringComparison.OrdinalIgnoreCase)
+			|| html.Contains("page isn't available", StringComparison.OrdinalIgnoreCase)
 			|| html.Contains("page isn&#x27;t available", StringComparison.OrdinalIgnoreCase)
 			|| html.Contains("page isn&apos;t available", StringComparison.OrdinalIgnoreCase)
 			|| html.Contains("page isn’t available", StringComparison.OrdinalIgnoreCase)

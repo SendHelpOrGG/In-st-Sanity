@@ -1529,8 +1529,8 @@ try {
 
     $projectPath = Join-Path $PSScriptRoot '..\src\InStSanity\InStSanity.csproj'
     $projectSource = Get-Content -LiteralPath $projectPath -Raw
-    if (-not $projectSource.Contains('<ApplicationDisplayVersion>2.177</ApplicationDisplayVersion>') -or
-        -not $projectSource.Contains('<ApplicationVersion>245</ApplicationVersion>')) {
+    if (-not $projectSource.Contains('<ApplicationDisplayVersion>2.178</ApplicationDisplayVersion>') -or
+        -not $projectSource.Contains('<ApplicationVersion>246</ApplicationVersion>')) {
         throw 'The display version and integer application version code must be bumped for this release.'
     }
 
@@ -1954,6 +1954,9 @@ try {
     $resolveEndpointsSource = Get-Content -LiteralPath $resolveEndpointsPath -Raw
     if (-not $resolverSource.Contains('bool embedFirst,') -or
         -not $resolverSource.Contains('if (embedFirst)') -or
+        -not $resolverSource.Contains('EmbedBrokenMedia') -or
+        -not $resolverSource.Contains('post may have been removed') -or
+        -not $resolverSource.Contains('(!forceRefresh || IsRemovedEntry(entry))') -or
         -not $resolverSource.Contains('ResolveAnonymousAsync(shortcode, htmlFallback, summaryOnly, cancellationToken)') -or
         -not $resolverSource.Contains('GetCachedFailureReasonAsync(string? url, CancellationToken cancellationToken)') -or
         -not $resolverSource.Contains('IsRemovedReason(reason) ? DateTimeOffset.MaxValue') -or

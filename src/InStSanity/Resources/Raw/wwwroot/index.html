@@ -1849,7 +1849,7 @@ body[data-theme="v15"] #dyiLinkWrap a { color:var(--t-accent2,#a8ffd1)!important
     <div class="version-history-list" id="versionHistoryList"></div>
   </section>
 </div>
-<button type="button" class="app-version-button" id="appVersionButton" onclick="showVersionHistory()" aria-label="Version 2.177; open version history">v.2.177</button>
+<button type="button" class="app-version-button" id="appVersionButton" onclick="showVersionHistory()" aria-label="Version 2.178; open version history">v.2.178</button>
 <div class="leaving-overlay" id="leavingPromptOverlay" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="leavingPromptTitle">
   <section class="leaving-dialog">
     <h2 id="leavingPromptTitle"><span class="brand-name leaving-title-brand" id="leavingPromptTitleText" data-text="Leaving already?"><span class="brand-part-sanity">Leaving already?</span></span></h2>
@@ -10112,8 +10112,9 @@ function initializeSavedTheme(){
     setAppTheme('default',true);
   }
 }
-const APP_VERSION='2.177';
+const APP_VERSION='2.178';
 const VERSION_HISTORY=[
+  {version:'2.178',added:'No new features.',removed:'No removals.',fixed:'Dead posts are now really remembered: the captioned embed page for a removed post says “The link to this photo or video may be broken, or the post may have been removed.” and the app did not count that text as removed, so the card fell back to saved data and asked Instagram again. Now the app marks it “Post removed”, keeps it on disk until you clear the cache, and a relaunch shows the removed card with no request. A refresh of the cover also no longer forgets a remembered removed post.',tone:'green'},
   {version:'2.177',added:'No new features.',removed:'No removals.',fixed:'Dead posts now take one request instead of two: card summaries ask the captioned embed page first, and the media-info JSON stays as the fallback. A post marked “Post removed” is now remembered on disk until you clear the cache, so a relaunch no longer fetches that dead post again.',tone:'green'},
   {version:'2.176',added:'No new features.',removed:'No removals.',fixed:'The pages pill in the default UI is no longer narrower than in the themed UIs: numbered page buttons and the “…” button now use the same minimum width and padding as in every other theme.',tone:'green'},
   {version:'2.175',added:'The top-bar status hint (hover “All clear” or the warning) now shows a styled card in every UI: a status header with icon, a request counter tile, uppercase section labels, two-column rows with themed accent counts, a pill for each destination, and a muted footer. The hover hint box itself now uses a themed accent border.',removed:'No removals.',fixed:'No fixes.',tone:'green'},

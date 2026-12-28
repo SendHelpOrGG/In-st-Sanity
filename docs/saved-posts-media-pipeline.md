@@ -84,7 +84,10 @@ Failure reasons surfaced today: `login_wall` (redirected to `/accounts/login`),
 `http_401/404/…`, `no_media`, `bad_url`, `timeout`, `unreachable`. Failures are remembered
 10 minutes (`summaryResolutionCoolingDown`) so a dead post is not hammered. A post answered
 with `post_removed` is kept on disk until the cache is cleared, and `/api/cached-summaries`
-returns it, so a restart shows the removed card with no request to Instagram.
+returns it, so a restart shows the removed card with no request to Instagram. The removed
+check also matches the captioned embed's broken-post page (`EmbedBrokenMedia`, "The link to
+this photo or video may be broken, or the post may have been removed."). A `refresh=1`
+request never clears a remembered removed answer.
 
 `/api/resolve-owners` resolves just the account (for full-list search) the same way.
 
