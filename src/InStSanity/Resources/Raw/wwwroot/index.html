@@ -834,6 +834,9 @@ body.theme-swapping,body.theme-swapping *,body.theme-swapping *::before,body.the
 .resizer-files-toolbar{flex-wrap:wrap}
 .resizer-files-toolbar>div{flex-wrap:wrap}
 .resizer-photo-picker-row{display:flex;align-items:center;gap:7px;min-width:0}
+.resizer-pick-count{min-width:0;color:var(--t-muted,#94a3b8);font-size:11px}
+.resizer-pick-actions{display:flex;align-items:center;gap:6px;margin-left:auto;flex-wrap:wrap}
+.resizer-pick-actions .outline{padding:6px 9px}
 .resizer-file-list,.photo-adjustment-photo-strip{display:flex;flex-flow:row nowrap;align-items:center;flex:1 1 auto;gap:6px;min-width:0;height:39px;min-height:39px;max-height:none;overflow-x:auto;overflow-y:hidden;padding:0 4px;border:1px solid var(--t-input-border,rgba(255,255,255,.18));border-radius:9px;background:var(--t-input-bg,rgba(11,15,20,.55));box-sizing:border-box;scrollbar-width:thin;scroll-snap-type:x proximity;overscroll-behavior-x:contain}
 .resizer-photo-tile{position:relative;flex:0 0 37px;width:37px;height:37px;scroll-snap-align:start}
 .resizer-photo-thumb{position:relative;display:grid;place-items:center;width:37px;height:37px;min-width:37px;padding:0;overflow:hidden;border:1px solid var(--t-line,rgba(255,255,255,.18));border-radius:8px;background:var(--t-input-bg,rgba(15,23,42,.45));cursor:pointer;scroll-snap-align:start;transition:border-color .14s,box-shadow .14s,transform .14s}
@@ -1168,9 +1171,8 @@ body[data-theme="v15"] #dyiLinkWrap a { color:var(--t-accent2,#a8ffd1)!important
 <section class="settings-card resizer-card resizer-picker-card">
         <div class="settings-card-head"><h2>Resize photos</h2><p>Pick the photos to resize; toggle them in this queue.</p></div>
         <div class="setting-body">
-          <div class="resizer-pick-row"><div class="file-picker-control file-picker-control--native"><button type="button" class="primary" id="resizerChooseImagesBtn" onclick="chooseResizerImages()">Choose images…</button></div><input hidden class="native-file-picker-input" id="resizerImagesInput" type="file" accept="image/*" multiple aria-label="Choose images to resize" onchange="handleResizerImagesPicked(event)"></div>
+          <div class="resizer-pick-row"><div class="file-picker-control file-picker-control--native"><button type="button" class="primary" id="resizerChooseImagesBtn" onclick="chooseResizerImages()">Choose images…</button></div><input hidden class="native-file-picker-input" id="resizerImagesInput" type="file" accept="image/*" multiple aria-label="Choose images to resize" onchange="handleResizerImagesPicked(event)"><span class="resizer-pick-count" id="resizerAvailableCount"></span><div class="resizer-pick-actions"><button type="button" class="outline" id="resizerSelectionToggleBtn" onclick="togglePhotoResizeSelection()" aria-label="Select all Resize images" title="Select all Resize images" aria-pressed="false" disabled>Select all</button><button type="button" class="outline" id="resizerClearImagesBtn" onclick="resetResizerQueue()" disabled>Clear images</button></div></div>
           <div class="resizer-files-panel" id="resizerFilePanel">
-            <div class="resizer-files-toolbar"><span id="resizerAvailableCount"></span><div><button type="button" class="outline" id="resizerSelectionToggleBtn" onclick="togglePhotoResizeSelection()" aria-label="Select all Resize images" title="Select all Resize images" aria-pressed="false" disabled>Select all</button><button type="button" class="outline" id="resizerClearImagesBtn" onclick="resetResizerQueue()" disabled>Clear images</button></div></div>
             <div class="resizer-photo-picker-row">
               <button type="button" class="icon-btn photo-adjustment-photo-scroll-btn" id="resizerPhotoScrollLeftBtn" onclick="scrollResizerPhotos(-1)" disabled title="Scroll photos left" aria-label="Scroll photos left"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></button>
               <div class="resizer-file-list" id="resizerFileList" role="group" aria-label="Photo thumbnails; check to include in Resize" onscroll="syncResizerPhotoScrollButtons()" onwheel="scrollResizerPhotosByWheel(event)"><span class="resizer-photo-empty-note">No images yet.</span></div>
@@ -1824,7 +1826,7 @@ body[data-theme="v15"] #dyiLinkWrap a { color:var(--t-accent2,#a8ffd1)!important
     <div class="version-history-list" id="versionHistoryList"></div>
   </section>
 </div>
-<button type="button" class="app-version-button" id="appVersionButton" onclick="showVersionHistory()" aria-label="Version 2.171; open version history">v.2.171</button>
+<button type="button" class="app-version-button" id="appVersionButton" onclick="showVersionHistory()" aria-label="Version 2.172; open version history">v.2.172</button>
 <div class="leaving-overlay" id="leavingPromptOverlay" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="leavingPromptTitle">
   <section class="leaving-dialog">
     <h2 id="leavingPromptTitle"><span class="brand-name leaving-title-brand" id="leavingPromptTitleText" data-text="Leaving already?"><span class="brand-part-sanity">Leaving already?</span></span></h2>
@@ -10089,8 +10091,9 @@ function initializeSavedTheme(){
     setAppTheme('default',true);
   }
 }
-const APP_VERSION='2.171';
+const APP_VERSION='2.172';
 const VERSION_HISTORY=[
+  {version:'2.172',added:'No new features.',removed:'No removals.',fixed:'The Resize photos panel is shorter: the photo count now sits next to Choose images, Clear selection and Clear images share that top row, and the image queue, Resize and the Open folder button move up one row.',tone:'green'},
   {version:'2.171',added:'The Clear cache confirmation window now shows the same Imp sticker as the exit window, with the same hover reactions: sad sniffle on Clear cache, cackle on Cancel, and cursor-tracking eyes. The Clear cache title now uses the same animated theme gradient as the exit title, and the Clear cache buttons use the same theme styles, including Wasteland Carnival.',removed:'No removals.',fixed:'The Clear cache window styling now matches the exit window in every theme.',tone:'green'},
   {version:'2.170',added:'The request count is now inside the top-bar status hint, not in the status text. The hint groups the request data under Saved Posts JSON + Save via URL.',removed:'No removals.',fixed:'The gap between the top-bar navigation buttons and the page name now matches the gap before the status message.',tone:'green'},
   {version:'2.169',added:'A confirmation window for Clear cache in Settings → Cache. It warns that all cached post details, photos and videos will be cleared. Choose Clear cache to continue or Cancel to stop. The placeholder account icon no longer shows next to your real profile picture in Settings → Privacy → My Account.',removed:'No removals.',fixed:'The Clear cache button and the note under it in Settings → Cache are 2 px higher.',tone:'green'},

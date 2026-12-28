@@ -444,8 +444,11 @@ try {
         $resizerPageSource.Contains('id="resizerSelectAllBtn"') -or
         $resizerPageSource.Contains('id="resizerClearSelectionBtn"') -or
         -not $resizerPageSource.Contains('id="resizerSelectionToggleBtn" onclick="togglePhotoResizeSelection()"') -or
-        -not $resizerPageSource.Contains('id="resizerClearImagesBtn" onclick="resetResizerQueue()" disabled>Clear images</button>')) {
-        throw 'Resize must replace Start over and its separate Select all/Clear controls with the shared selection toggle and Clear images action.'
+        -not $resizerPageSource.Contains('id="resizerClearImagesBtn" onclick="resetResizerQueue()" disabled>Clear images</button>') -or
+        -not $resizerPageSource.Contains('<span class="resizer-pick-count" id="resizerAvailableCount"></span><div class="resizer-pick-actions">') -or
+        -not $document.Content.Contains('.resizer-pick-actions{display:flex;align-items:center;gap:6px;margin-left:auto;flex-wrap:wrap}') -or
+        $resizerPageSource.Substring($pickRowStart, $pickRowEnd - $pickRowStart).Contains('resizer-files-toolbar')) {
+        throw 'Resize must replace Start over and its separate Select all/Clear controls with the shared selection toggle and Clear images action, with the photo count and selection controls on the Choose images row.'
     }
     if ($uploadActionsStart -lt 0 -or $uploadActionsEnd -le $uploadActionsStart) {
         throw 'The Resize/output-folder action row is missing.'
@@ -1518,8 +1521,8 @@ try {
 
     $projectPath = Join-Path $PSScriptRoot '..\src\InStSanity\InStSanity.csproj'
     $projectSource = Get-Content -LiteralPath $projectPath -Raw
-    if (-not $projectSource.Contains('<ApplicationDisplayVersion>2.171</ApplicationDisplayVersion>') -or
-        -not $projectSource.Contains('<ApplicationVersion>239</ApplicationVersion>')) {
+    if (-not $projectSource.Contains('<ApplicationDisplayVersion>2.172</ApplicationDisplayVersion>') -or
+        -not $projectSource.Contains('<ApplicationVersion>240</ApplicationVersion>')) {
         throw 'The display version and integer application version code must be bumped for this release.'
     }
 
