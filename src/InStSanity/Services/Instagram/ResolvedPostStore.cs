@@ -174,7 +174,9 @@ public sealed class ResolvedPostStore
 			{
 				var text = await File.ReadAllTextAsync(file, cancellationToken).ConfigureAwait(false);
 				var entry = JsonSerializer.Deserialize<StoredResolve>(text, JsonOptions);
-				if (entry is null || !_settings.IsFresh(entry.SavedAt, entry.ExpiresAt, now))
+				// A remembered "post removed" answer stays on disk until the cache is cleared.
+				var rememberedRemoved = entry is { Post: null, Reason: "post_removed" };
+				if (entry is null || (!rememberedRemoved && !_settings.IsFresh(entry.SavedAt, entry.ExpiresAt, now)))
 				{
 					TryDelete(file);
 				}

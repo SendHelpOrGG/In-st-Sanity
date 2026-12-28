@@ -55,7 +55,9 @@ previously seen posts paint instantly on first load.
 
 One C# service, `Services/Instagram/InstagramResolver.cs`, does the work. One fetch fills
 both the summary (card) and the full carousel (opened post). Results are cached in memory
-(6 h good / 10 min failed) on top of the web-layer persistence.
+(6 h good / 10 min failed; a removed post stays until the cache is cleared) on top of the
+web-layer persistence. Card summaries ask the captioned embed page first, so a removed
+post is recognised in one request; the media-info JSON stays as the fallback.
 
 `ResolveCoreAsync(shortcode, summaryOnly)` runs these layers **in order**:
 
@@ -80,7 +82,9 @@ slides / og-only carousel / video slide without mp4 in full mode).
 
 Failure reasons surfaced today: `login_wall` (redirected to `/accounts/login`),
 `http_401/404/…`, `no_media`, `bad_url`, `timeout`, `unreachable`. Failures are remembered
-10 minutes (`summaryResolutionCoolingDown`) so a dead post is not hammered.
+10 minutes (`summaryResolutionCoolingDown`) so a dead post is not hammered. A post answered
+with `post_removed` is kept on disk until the cache is cleared, and `/api/cached-summaries`
+returns it, so a restart shows the removed card with no request to Instagram.
 
 `/api/resolve-owners` resolves just the account (for full-list search) the same way.
 

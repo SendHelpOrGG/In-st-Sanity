@@ -406,6 +406,21 @@ public sealed class CachedSummariesEndpoint : IApiEndpoint
 			if (post is { Ok: true })
 			{
 				byShortcode[post.Shortcode.ToLowerInvariant()] = ResolveJson.Summarize(post);
+				continue;
+			}
+
+			// A post remembered as removed shows its removed card at once after a restart,
+			// with no request to Instagram.
+			var shortcode = _resolver.ShortcodeFromUrl(url);
+			if (shortcode.Length > 0 &&
+				string.Equals(await _resolver.GetCachedFailureReasonAsync(url, cancellationToken).ConfigureAwait(false), "post_removed", StringComparison.Ordinal))
+			{
+				byShortcode[shortcode.ToLowerInvariant()] = new
+				{
+					ok = false,
+					shortcode,
+					reason = "post_removed",
+				};
 			}
 		}
 

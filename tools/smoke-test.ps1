@@ -1529,8 +1529,8 @@ try {
 
     $projectPath = Join-Path $PSScriptRoot '..\src\InStSanity\InStSanity.csproj'
     $projectSource = Get-Content -LiteralPath $projectPath -Raw
-    if (-not $projectSource.Contains('<ApplicationDisplayVersion>2.176</ApplicationDisplayVersion>') -or
-        -not $projectSource.Contains('<ApplicationVersion>244</ApplicationVersion>')) {
+    if (-not $projectSource.Contains('<ApplicationDisplayVersion>2.177</ApplicationDisplayVersion>') -or
+        -not $projectSource.Contains('<ApplicationVersion>245</ApplicationVersion>')) {
         throw 'The display version and integer application version code must be bumped for this release.'
     }
 
@@ -1949,6 +1949,18 @@ try {
         -not $mauiProgramSource.Contains('AddSingleton<CacheSettingsStore>()') -or
         -not $mauiProgramSource.Contains('AddSingleton<IApiEndpoint, CacheEndpoint>()')) {
         throw 'The post cache must persist its storage time and stored media type, keep full originals out of Thumbnails only, report its size, and clear both cache folders.'
+    }
+    $resolveEndpointsPath = Join-Path $PSScriptRoot '..\src\InStSanity\Services\Api\ResolveEndpoints.cs'
+    $resolveEndpointsSource = Get-Content -LiteralPath $resolveEndpointsPath -Raw
+    if (-not $resolverSource.Contains('bool embedFirst,') -or
+        -not $resolverSource.Contains('if (embedFirst)') -or
+        -not $resolverSource.Contains('ResolveAnonymousAsync(shortcode, htmlFallback, summaryOnly, cancellationToken)') -or
+        -not $resolverSource.Contains('GetCachedFailureReasonAsync(string? url, CancellationToken cancellationToken)') -or
+        -not $resolverSource.Contains('IsRemovedReason(reason) ? DateTimeOffset.MaxValue') -or
+        -not $resolverSource.Contains('IsRemovedEntry(entry) || _cacheSettings.IsFresh(entry.SavedAt, entry.Expires, now)') -or
+        -not $resolvedStoreSource.Contains('rememberedRemoved') -or
+        -not $resolveEndpointsSource.Contains('GetCachedFailureReasonAsync(url, cancellationToken)')) {
+        throw 'Card summaries must try the captioned embed first, and removed posts must stay remembered on disk until the cache is cleared.'
     }
     $resolveCoreStart = $resolverSource.IndexOf('async Task<(ResolvedPost? Post, string Reason)> ResolveCoreAsync', [System.StringComparison]::Ordinal)
     if ($resolveCoreStart -lt 0) { throw 'InstagramResolver.ResolveCoreAsync was not found.' }

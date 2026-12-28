@@ -111,6 +111,16 @@ public sealed class InstagramResolver
 	/// <summary>How long a failed one is remembered, so a dead post is not retried in a loop.</summary>
 	static readonly TimeSpan FailureLifetime = TimeSpan.FromMinutes(10);
 
+	/// <summary>The reason for a post Instagram says was removed.</summary>
+	const string RemovedReason = "post_removed";
+
+	/// <summary>
+	/// True when Instagram said the post was removed. A removed post never comes back, so this
+	/// answer stays until the cache is cleared instead of expiring like a normal failure.
+	/// </summary>
+	static bool IsRemovedReason(string? reason) =>
+		string.Equals(reason, RemovedReason, StringComparison.Ordinal);
+
 	/// <summary>
 	/// One page fetch. Kept short on purpose: the grid gives a batch 16 s and an opened
 	/// post 12 s, so a fetch that is going to fail has to fail inside that window.
@@ -211,7 +221,11 @@ public sealed class InstagramResolver
 
 	/// <summary>True while the entry is inside its expiry and the current storage time.</summary>
 	bool IsEntryFresh(CacheEntry entry, DateTimeOffset now) =>
-		_cacheSettings.IsFresh(entry.SavedAt, entry.Expires, now);
+		IsRemovedEntry(entry) || _cacheSettings.IsFresh(entry.SavedAt, entry.Expires, now);
+
+	/// <summary>True for a remembered "post removed" answer; it stays until the cache is cleared.</summary>
+	static bool IsRemovedEntry(CacheEntry entry) =>
+		entry.Post is null && IsRemovedReason(entry.Reason);
 
 	/// <summary>Pulls the shortcode out of any Instagram post URL (p / reel / reels / tv).</summary>
 	public static string? TryGetShortcode(string? url)
@@ -379,6 +393,40 @@ public sealed class InstagramResolver
 		return null;
 	}
 
+	/// <summary>
+	/// "post_removed" when this post is remembered as removed, from memory or disk, without
+	/// sending anything to Instagram. Lets a page show the removed card right after a restart.
+	/// </summary>
+	public async Task<string?> GetCachedFailureReasonAsync(string? url, CancellationToken cancellationToken)
+	{
+		var shortcode = TryGetShortcode(url);
+		if (shortcode is null)
+		{
+			return null;
+		}
+
+		var now = DateTimeOffset.UtcNow;
+		if (!_cache.TryGetValue(shortcode, out var entry))
+		{
+			var stored = await _store.ReadAsync(shortcode, cancellationToken).ConfigureAwait(false);
+			if (stored is null)
+			{
+				return null;
+			}
+
+			entry = new CacheEntry(
+				stored.Post,
+				stored.SavedAt,
+				stored.ExpiresAt,
+				stored.Reason,
+				stored.NeedsSession,
+				stored.SessionResolved);
+			_cache[shortcode] = entry;
+		}
+
+		return IsEntryFresh(entry, now) && IsRemovedEntry(entry) ? entry.Reason : null;
+	}
+
 	async Task<ResolvedPost?> ResolveAsync(
 		string? url,
 		bool summaryOnly,
@@ -533,7 +581,10 @@ public sealed class InstagramResolver
 		else
 		{
 			// A stop is not a fact about the post: do not remember it as a failed post.
-			expires = transient ? written : written + FailureLifetime;
+			// A removed post is a fact that does not change: keep it until the cache is cleared.
+			expires = transient ? written
+				: IsRemovedReason(reason) ? DateTimeOffset.MaxValue
+				: written + FailureLifetime;
 		}
 
 		_cache[shortcode] = new CacheEntry(post, written, expires, reason, needsSession, usedSession);
@@ -830,12 +881,78 @@ public sealed class InstagramResolver
 	/// <summary>
 	/// Anonymous lookup: one JSON request, then the captioned embed with the crawler identity
 	/// when it refuses. No cookies, no parallel page fetches, no third party. Two requests at most.
+	/// A card summary asks the captioned embed first (<paramref name="embedFirst"/>): that page
+	/// answers "Post removed" in one request and also carries a live post's page JSON. The
+	/// media-info JSON stays as the fallback.
 	/// </summary>
 	async Task<(ResolvedPost? Post, string Reason)> ResolveAnonymousAsync(
 		string shortcode,
 		bool allowHtmlFallback,
+		bool embedFirst,
 		CancellationToken cancellationToken)
 	{
+		var embedUrl = $"https://www.instagram.com/p/{shortcode}/embed/captioned/";
+		ResolvedPost? embedPreview = null;
+		string? embedReason = null;
+		var embedFoundNoPost = false;
+
+		if (embedFirst)
+		{
+			var (firstHtml, firstReason) = await FetchHtmlAsync(
+					embedUrl,
+					InstagramHttp.BotUserAgent,
+					InstagramRequestKind.Anonymous,
+					cancellationToken)
+				.ConfigureAwait(false);
+
+			if (firstHtml is not null)
+			{
+				var parsed = ParseFromPageJson(firstHtml, shortcode) ?? ParseFromOpenGraph(firstHtml, shortcode);
+				if (parsed is not null && string.Equals(parsed.SourceKind, "direct", StringComparison.Ordinal))
+				{
+					_http.RecordUsefulRequest(InstagramRequestCategory.CaptionedEmbed);
+					return (WithShortcodeTimestamp(parsed, shortcode), string.Empty);
+				}
+
+				if (parsed is not null)
+				{
+					// Only an Open Graph cover: keep it as a last resort and let the media-info
+					// JSON try first for the exact counts and slides.
+					embedPreview = parsed;
+				}
+				else if (IsRemovedPage(firstHtml))
+				{
+					return (null, RemovedReason);
+				}
+				else
+				{
+					// The embed page loaded but is not this post: the same answer the old
+					// embed-after-JSON order gave for a card.
+					embedFoundNoPost = true;
+				}
+			}
+			else if (firstReason == RemovedReason)
+			{
+				return (null, RemovedReason);
+			}
+			else if (firstReason == "session_blocked")
+			{
+				return (null, "session_blocked");
+			}
+			else if (firstReason is "paused" or "rate_limited" or "challenge" or "blocked" or "unavailable")
+			{
+				return (null, "paused");
+			}
+			else
+			{
+				embedReason = firstReason;
+			}
+
+			// The embed gave no usable post (a wall, a timeout or a preview only). Try the
+			// media-info JSON next; the embed is not fetched a second time.
+			allowHtmlFallback = false;
+		}
+
 		var (info, infoReason) = await FetchMediaInfoAsync(
 				shortcode,
 				InstagramRequestKind.Anonymous,
@@ -852,6 +969,12 @@ public sealed class InstagramResolver
 			return (null, infoReason == "session_blocked" ? "session_blocked" : "paused");
 		}
 
+		if (embedPreview is not null)
+		{
+			_http.RecordUsefulRequest(InstagramRequestCategory.CaptionedEmbed);
+			return (WithShortcodeTimestamp(embedPreview, shortcode), string.Empty);
+		}
+
 		if (infoReason == "post_removed")
 		{
 			return (null, "post_removed");
@@ -860,12 +983,27 @@ public sealed class InstagramResolver
 		if (!allowHtmlFallback)
 		{
 			// An explicit open can use the session next; skipping this extra page fetch
-			// keeps the click fast and sends one fewer request.
+			// keeps the click fast and sends one fewer request. After an embed-first summary
+			// the embed was already tried, so keep its verdict for the card: no_media marks
+			// an unavailable card, and a wall reason keeps the session retry and the label.
+			if (embedFirst)
+			{
+				if (embedFoundNoPost)
+				{
+					return (null, "no_media");
+				}
+
+				if (embedReason is not null && (embedReason == "login_wall" || IsWallReason(embedReason)) && IsWallReason(infoReason))
+				{
+					return (null, embedReason);
+				}
+			}
+
 			return (null, infoReason.Length > 0 ? infoReason : "no_media");
 		}
 
 		var (html, fetchReason) = await FetchHtmlAsync(
-				$"https://www.instagram.com/p/{shortcode}/embed/captioned/",
+				embedUrl,
 				InstagramHttp.BotUserAgent,
 				InstagramRequestKind.Anonymous,
 				cancellationToken)
@@ -1034,7 +1172,7 @@ public sealed class InstagramResolver
 		}
 
 		var htmlFallback = !(allowSession && sessionAvailable && !summaryOnly);
-		var (anonymous, anonymousReason) = await ResolveAnonymousAsync(shortcode, htmlFallback, cancellationToken)
+		var (anonymous, anonymousReason) = await ResolveAnonymousAsync(shortcode, htmlFallback, summaryOnly, cancellationToken)
 			.ConfigureAwait(false);
 
 		if (anonymous is not null && (summaryOnly || anonymous.FullResolved))
