@@ -5,13 +5,16 @@ using InStSanity.Services.WebHost;
 namespace InStSanity.Services.Api;
 
 /// <summary>
-/// <c>GET/POST /api/cache</c> — shows the post cache size and storage time, changes how long
-/// cached post records and cached media stay on disk, and clears the cache on request.
+/// <c>GET/POST /api/cache</c> — shows the post cache size, storage time and stored media type,
+/// changes how long cached post records and cached media stay on disk, changes what media is
+/// stored, and clears the cache on request.
 /// </summary>
 /// <remarks>
-/// <c>GET</c> returns the current storage time and the size of both cache folders after
-/// dropping expired entries. <c>POST</c> takes either <c>{"retentionDays":7}</c> (1…3650,
-/// or 0 to keep the cache until it is cleared) or <c>{"action":"clear"}</c>.
+/// <c>GET</c> returns the current settings and the size of both cache folders after dropping
+/// expired entries. <c>POST</c> takes <c>{"retentionDays":7}</c> (1…3650, or 0 to keep the
+/// cache until it is cleared), <c>{"mediaMode":"thumbs"|"full"}</c>, or
+/// <c>{"action":"clear"}</c>. The first <c>GET</c> after an upgrade from a version without
+/// the media mode clears the old mixed media cache once; cached post details stay.
 /// </remarks>
 public sealed class CacheEndpoint : IApiEndpoint
 {
@@ -72,6 +75,25 @@ public sealed class CacheEndpoint : IApiEndpoint
 				return await BuildStateAsync(cancellationToken).ConfigureAwait(false);
 			}
 
+			if (root.TryGetProperty("mediaMode", out var modeValue) &&
+				modeValue.ValueKind == JsonValueKind.String)
+			{
+				var wasFull = _settings.CacheFullMedia;
+				if (!_settings.TrySetMediaMode(modeValue.GetString()))
+				{
+					return HttpResponseInfo.Error("invalid_media_mode", 400);
+				}
+
+				// Old full files cannot be told apart from previews on disk, so switching to
+				// Thumbnails only drops the cached media. Resolved post records stay.
+				if (wasFull && !_settings.CacheFullMedia)
+				{
+					_mediaCache.Clear();
+				}
+
+				return await BuildStateAsync(cancellationToken).ConfigureAwait(false);
+			}
+
 			if (root.TryGetProperty("retentionDays", out var daysValue) &&
 				daysValue.ValueKind == JsonValueKind.Number &&
 				daysValue.TryGetInt32(out var days))
@@ -99,6 +121,14 @@ public sealed class CacheEndpoint : IApiEndpoint
 
 	async Task<HttpResponseInfo> BuildStateAsync(CancellationToken cancellationToken)
 	{
+		if (_settings.LegacyMediaCleanupPending)
+		{
+			// Versions before 2.159 stored the full-size original beside every cached preview.
+			// Drop that mixed media cache once; cached post details stay.
+			_mediaCache.Clear();
+			_settings.MarkLegacyMediaCleaned();
+		}
+
 		await _resolvedStore.PurgeExpiredAsync(cancellationToken).ConfigureAwait(false);
 		_mediaCache.PurgeExpired();
 
@@ -113,6 +143,9 @@ public sealed class CacheEndpoint : IApiEndpoint
 			retentionDays = _settings.RetentionDays,
 			defaultRetentionDays = CacheSettingsStore.DefaultRetentionDays,
 			options = CacheSettingsStore.RetentionDayOptions,
+			mediaMode = _settings.MediaMode,
+			defaultMediaMode = CacheSettingsStore.MediaThumbsOnly,
+			mediaModeOptions = CacheSettingsStore.MediaModeOptions,
 			resolvedCount,
 			resolvedBytes,
 			mediaCount,

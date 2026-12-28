@@ -48,6 +48,7 @@ public static class AppWindowSizing
 	const uint SWP_FRAMECHANGED = 0x0020;
 	const uint SWP_SHOWWINDOW = 0x0040;
 	const int SW_SHOWNORMAL = 1;
+	const int SW_MINIMIZE = 6;
 
 	const int VK_LBUTTON = 0x01;
 
@@ -330,6 +331,33 @@ public static class AppWindowSizing
 				ShowWindow(hwnd, SW_SHOWNORMAL);
 
 			return IsWindowVisible(hwnd);
+		}
+		catch
+		{
+			return false;
+		}
+	}
+
+	/// <summary>Minimizes the window, including while it is in full screen.</summary>
+	public static bool MinimizeWindow(AppWindow appWindow)
+	{
+		try
+		{
+			if (appWindow.Presenter is OverlappedPresenter presenter)
+			{
+				presenter.Minimize();
+				return true;
+			}
+
+			// A full-screen presenter is not an OverlappedPresenter, so Minimize() is not
+			// available there. The native window command works in both modes.
+			var hwnd = Win32Interop.GetWindowFromWindowId(appWindow.Id);
+			if (hwnd == IntPtr.Zero)
+			{
+				return false;
+			}
+
+			return ShowWindow(hwnd, SW_MINIMIZE);
 		}
 		catch
 		{

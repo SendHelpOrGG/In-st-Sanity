@@ -19,7 +19,9 @@ namespace InStSanity.Services.Api;
 /// </para>
 /// <para>
 /// Optional <c>&amp;w=16…1024</c> asks for a downscaled copy (grid thumbnails), which is
-/// resized once and cached under the width-tagged key. Responses carry an ETag and accept
+/// resized once and cached under the width-tagged key. A thumbnail request stores only the
+/// resized copy in Thumbnails only mode; the full original is cached only when Stored media
+/// is set to Thumbnails + media files. Responses carry an ETag and accept
 /// byte ranges, so revisits answer <c>304</c>/<c>206</c> and video playback can seek; the
 /// proxyed payload is content-addressed by URL, hence the long <c>immutable</c> caching.
 /// </para>
@@ -35,18 +37,21 @@ public sealed class MediaProxyEndpoint : IApiEndpoint
 
 	readonly InstagramHttp _http;
 	readonly MediaCache _cache;
+	readonly CacheSettingsStore _settings;
 	readonly ILogger _logger;
 	readonly bool _asAttachment;
 
 	public MediaProxyEndpoint(
 		InstagramHttp http,
 		MediaCache cache,
+		CacheSettingsStore settings,
 		ILogger<MediaProxyEndpoint> logger,
 		string route,
 		bool asAttachment = false)
 	{
 		_http = http;
 		_cache = cache;
+		_settings = settings;
 		_logger = logger;
 		_asAttachment = asAttachment;
 		Route = route;
@@ -87,7 +92,13 @@ public sealed class MediaProxyEndpoint : IApiEndpoint
 
 		if (payload is null)
 		{
-			var original = await _cache.TryReadAsync(uri, 0, cancellationToken).ConfigureAwait(false);
+			// A thumbnail request can reuse a full file that is already in the cache.
+			// A full file fetched from Instagram is stored beside the preview only in
+			// Thumbnails + media files mode; Thumbnails only keeps just the resized copy.
+			byte[]? original = width > 0
+				? await _cache.TryReadAsync(uri, 0, cancellationToken).ConfigureAwait(false)
+				: null;
+
 			if (original is null)
 			{
 				try
@@ -124,7 +135,10 @@ public sealed class MediaProxyEndpoint : IApiEndpoint
 						return HttpResponseInfo.Error("upstream_empty_response", 502);
 					}
 
-					await _cache.WriteAsync(uri, 0, original, cancellationToken).ConfigureAwait(false);
+					if (width > 0 && _settings.CacheFullMedia)
+					{
+						await _cache.WriteAsync(uri, 0, original, cancellationToken).ConfigureAwait(false);
+					}
 				}
 				catch (InstagramPausedException)
 				{
@@ -137,18 +151,27 @@ public sealed class MediaProxyEndpoint : IApiEndpoint
 				}
 			}
 
-			payload = original;
+			if (original is null)
+			{
+				return HttpResponseInfo.Error("upstream_empty_response", 502);
+			}
+
 			if (width > 0)
 			{
 				var resized = await ImageResizer.TryResizeAsync(original, width).ConfigureAwait(false);
-				if (resized is not null)
-				{
-					payload = resized;
-				}
+				payload = resized ?? original;
 
 				// Cache what we serve (resized when possible, original otherwise) so the
 				// next grid visit never repeats the decode.
 				await _cache.WriteAsync(uri, width, payload, cancellationToken).ConfigureAwait(false);
+			}
+			else
+			{
+				payload = original;
+				if (_settings.CacheFullMedia)
+				{
+					await _cache.WriteAsync(uri, 0, payload, cancellationToken).ConfigureAwait(false);
+				}
 			}
 		}
 

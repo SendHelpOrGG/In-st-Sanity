@@ -54,6 +54,8 @@ internal static class InstagramMediaOverlayScript
 	  const diagnosticPostTokens = new Map();
 	  let nextDiagnosticPostToken = 1;
 	  let hideTimer = 0;
+	  let scrollFollowFrame = 0;
+	  let scrollRefreshTimer = 0;
 	  let mutationRefreshTimer = 0;
 	  let selectButton = null;
 	  let tray = null;
@@ -830,7 +832,8 @@ internal static class InstagramMediaOverlayScript
 	      const rect = media.getBoundingClientRect();
 	      const width = measureSelectButtonWidth();
 	      const left = Math.max(8, Math.min(innerWidth - width - 8, rect.right - width - 10));
-	      const top = Math.max(8, Math.min(innerHeight - 42, rect.top + 10));
+	      // Keep clear of Instagram's own top-right controls (Subscribe and the three-dot menu).
+	      const top = Math.max(8, Math.min(innerHeight - 42, rect.top + 60));
 	      const previousRootId = buttonAnchorRootId;
 	      const anchorChanged = buttonAnchorShortcode !== candidate.shortcode || previousRootId !== candidateRootId;
 	      const positionChanged = selectButton.style.left !== `${left}px` || selectButton.style.top !== `${top}px`;
@@ -1218,6 +1221,19 @@ internal static class InstagramMediaOverlayScript
 	    } else hideSelectSoon();
 	  }
 
+	  function followActiveMediaOnScroll() {
+	    scrollFollowFrame = 0;
+	    if (!state.mediaOverlayEnabled || !selectButton || selectButton.style.display === 'none') return;
+	    if (!activeMedia || !activeCandidate) return;
+	    if (!document.contains(activeMedia)) { refreshMediaUnderPointer(true, 'scroll'); return; }
+	    positionButton(activeMedia, activeCandidate, true, 'scroll');
+	  }
+
+	  function scheduleScrollFollow() {
+	    if (scrollFollowFrame) return;
+	    scrollFollowFrame = window.requestAnimationFrame(followActiveMediaOnScroll);
+	  }
+
 	  function onDocumentScroll(event) {
 	    if (!state.mediaOverlayEnabled) return;
 	    if (selectButton?.style.display !== 'none' && !isOverlayAllowedTarget(activeMedia)) clearActiveSelector();
@@ -1253,7 +1269,11 @@ internal static class InstagramMediaOverlayScript
 	      refreshMediaUnderPointer(true, 'scroll');
 	      return;
 	    }
-	    updatePosition('scroll');
+	    // Follow the hovered media every frame without a full new media lookup.
+	    // When scrolling stops, check again so the button matches the media under the pointer.
+	    scheduleScrollFollow();
+	    if (scrollRefreshTimer) clearTimeout(scrollRefreshTimer);
+	    scrollRefreshTimer = setTimeout(() => { scrollRefreshTimer = 0; updatePosition('scroll'); }, 90);
 	  }
 
 	  function refreshAfterRouteChange() {

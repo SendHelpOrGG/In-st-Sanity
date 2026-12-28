@@ -1,3 +1,4 @@
+using InStSanity.Platforms.Windows;
 using InStSanity.Services.WebHost;
 
 namespace InStSanity.Services.Api;
@@ -25,6 +26,15 @@ public sealed class CollapseWindowEndpoint : IApiEndpoint
 			{
 				try
 				{
+					// A full-screen presenter is not an OverlappedPresenter, so it cannot
+					// use Minimize(). AppWindowSizing uses the native window command there,
+					// which also minimizes while the app is in full screen.
+					var mainAppWindow = AppWindowSizing.GetMainAppWindow();
+					if (mainAppWindow is not null && AppWindowSizing.MinimizeWindow(mainAppWindow))
+					{
+						return;
+					}
+
 					var mauiWindow = Microsoft.Maui.Controls.Application.Current?.Windows.FirstOrDefault();
 					if (mauiWindow?.Handler?.PlatformView is Microsoft.UI.Xaml.Window platformWindow)
 					{

@@ -150,12 +150,14 @@ public static class MauiProgram
 		builder.Services.AddSingleton<IApiEndpoint>(services => new MediaProxyEndpoint(
 			services.GetRequiredService<InstagramHttp>(),
 			services.GetRequiredService<MediaCache>(),
+			services.GetRequiredService<CacheSettingsStore>(),
 			services.GetRequiredService<ILogger<MediaProxyEndpoint>>(),
 			"/api/image"));
 
 		builder.Services.AddSingleton<IApiEndpoint>(services => new MediaProxyEndpoint(
 			services.GetRequiredService<InstagramHttp>(),
 			services.GetRequiredService<MediaCache>(),
+			services.GetRequiredService<CacheSettingsStore>(),
 			services.GetRequiredService<ILogger<MediaProxyEndpoint>>(),
 			"/api/download-photo",
 			asAttachment: true));
