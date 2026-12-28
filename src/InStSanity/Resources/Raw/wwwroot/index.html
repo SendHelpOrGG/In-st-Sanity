@@ -502,9 +502,8 @@ body .detail-actions .segmented-control.footer-actions > button.seg-first.seg-la
 body .detail-actions .segmented-control.footer-actions > .download-toolbar.primary{background:var(--t-btn-bg)!important;color:var(--t-btn-ink)!important;padding:0 16px!important;gap:8px!important;flex:0 1 auto}
 body .detail-actions .segmented-control.footer-actions > .download-toolbar.primary:hover:not(:disabled){background:var(--t-btn-bg)!important;color:var(--t-btn-ink)!important}
 body .detail-actions .segmented-control.footer-actions > .download-toolbar.primary svg{display:block;flex:0 0 auto;width:14px;height:14px}
-/* v2.162: the Download label sits next to its icon, and the icon sits 2 px left and 2 px up. */
+/* v2.162: the Download label sits next to its icon, and the icon sits 2 px left. v2.163: the icon stays at its normal height. */
 body .segmented-control.footer-actions > #downloadBtn,body .detail-actions .segmented-control.footer-actions > .download-toolbar.primary{padding:0 20px 0 14px!important;gap:6px!important}
-body .segmented-control.footer-actions > #downloadBtn svg,body .detail-actions .segmented-control.footer-actions > .download-toolbar.primary svg{transform:translateY(-2px)}
 /* v2.156: Copy link, Open in App, and Open in Browser share one pill in the post URL bar. */
 body .post-url-bar .segmented-control.footer-actions{margin-left:0;align-self:flex-end}
 body .post-url-bar .segmented-control.footer-actions > button{height:100%!important;min-height:0!important;max-height:none!important;border-radius:0!important;padding:0 12px!important;font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif!important;font-size:12px!important;font-weight:600!important;letter-spacing:-0.1px!important}
@@ -1814,7 +1813,7 @@ body[data-theme="v15"] #dyiLinkWrap a { color:var(--t-accent2,#a8ffd1)!important
     <div class="version-history-list" id="versionHistoryList"></div>
   </section>
 </div>
-<button type="button" class="app-version-button" id="appVersionButton" onclick="showVersionHistory()" aria-label="Version 2.162; open version history">v.2.162</button>
+<button type="button" class="app-version-button" id="appVersionButton" onclick="showVersionHistory()" aria-label="Version 2.163; open version history">v.2.163</button>
 <div class="leaving-overlay" id="leavingPromptOverlay" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="leavingPromptTitle">
   <section class="leaving-dialog">
     <h2 id="leavingPromptTitle"><span class="brand-name leaving-title-brand" id="leavingPromptTitleText" data-text="Leaving already?"><span class="brand-part-sanity">Leaving already?</span></span></h2>
@@ -9989,8 +9988,9 @@ function initializeSavedTheme(){
     setAppTheme('default',true);
   }
 }
-const APP_VERSION='2.162';
+const APP_VERSION='2.163';
 const VERSION_HISTORY=[
+  {version:'2.163',added:'No new features.',removed:'No removals.',fixed:'The account name button always shows your own account again. The app reads the name from the signed-in page account request and the sidebar Profile link, not from the title or avatar of the profile you open. The Download icon sits 2 px lower again, back at its normal height, in the post window and the library footer.',tone:'yellow'},
   {version:'2.162',added:'A Post cards setting in Settings → UI: choose the size of the media cards inside a post, from 160 px to 420 px. The default is 278 px, and the post window stays the same.',removed:'No removals.',fixed:'The Download label now sits closer to its icon, and the icon sits 2 px left and 2 px up, in the post window and the library footer.',tone:'green'},
   {version:'2.161',added:'No new features.',removed:'No removals.',fixed:'The Clear cache button in Settings → Cache now has the same space above and below it, between the cache size text and the note under it.',tone:'yellow'},
   {version:'2.160',added:'No new features.',removed:'No removals.',fixed:'The left corners of the exit button in the window-control pill are straight now, so the button sits in the pill like the other window controls.',tone:'yellow'},

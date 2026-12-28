@@ -591,8 +591,8 @@ try {
         -not $document.Content.Contains("function setDetailCardSize(value){setUiPref('detailCardSize',normalizeDetailCardSize(value));applyDetailCardSize()}") -or
         -not $document.Content.Contains("document.documentElement.style.setProperty('--detail-card-size',size+'px')") -or
         -not $document.Content.Contains('body .segmented-control.footer-actions > #downloadBtn,body .detail-actions .segmented-control.footer-actions > .download-toolbar.primary{padding:0 20px 0 14px!important;gap:6px!important}') -or
-        -not $document.Content.Contains('body .segmented-control.footer-actions > #downloadBtn svg,body .detail-actions .segmented-control.footer-actions > .download-toolbar.primary svg{transform:translateY(-2px)}')) {
-        throw 'The Post cards setting must change the media card size inside a post with 278 px as the default, and the Download icon must sit 2 px left and up with its label next to it.'
+        $document.Content.Contains('body .segmented-control.footer-actions > #downloadBtn svg,body .detail-actions .segmented-control.footer-actions > .download-toolbar.primary svg{transform:translateY(-2px)}')) {
+        throw 'The Post cards setting must change the media card size inside a post with 278 px as the default, and the Download icon must sit 2 px left with its label next to it, at its normal height.'
     }
 
     if (-not $document.Content.Contains('.sidebar { padding-bottom:12px; }') -or
@@ -1512,8 +1512,8 @@ try {
 
     $projectPath = Join-Path $PSScriptRoot '..\src\InStSanity\InStSanity.csproj'
     $projectSource = Get-Content -LiteralPath $projectPath -Raw
-    if (-not $projectSource.Contains('<ApplicationDisplayVersion>2.162</ApplicationDisplayVersion>') -or
-        -not $projectSource.Contains('<ApplicationVersion>230</ApplicationVersion>')) {
+    if (-not $projectSource.Contains('<ApplicationDisplayVersion>2.163</ApplicationDisplayVersion>') -or
+        -not $projectSource.Contains('<ApplicationVersion>231</ApplicationVersion>')) {
         throw 'The display version and integer application version code must be bumped for this release.'
     }
 
@@ -1793,6 +1793,14 @@ try {
         -not $webViewBootstrapSource.Contains('core.Reload();') -or
         -not $mainPageCodeSource.Contains('NudgeMainViewLayout(WebAppView)')) {
         throw 'The borderless window must not replace its presenter on first activation and must repaint the WebView2 surface.'
+    }
+
+    if (-not $webViewBootstrapSource.Contains("/api/v1/accounts/current_user/?edit=true") -or
+        -not $webViewBootstrapSource.Contains("window.__igAccountProbeResult=out") -or
+        -not $webViewBootstrapSource.Contains("const inRail=a=>") -or
+        $webViewBootstrapSource.Contains('img[alt*=') -or
+        $webViewBootstrapSource.Contains("document.title||''")) {
+        throw 'The account probe must take the signed-in account from the page account request and the sidebar Profile link, never from the page title or the avatar of the opened profile.'
     }
 
     $resolverPath = Join-Path $PSScriptRoot '..\src\InStSanity\Services\Instagram\InstagramResolver.cs'
