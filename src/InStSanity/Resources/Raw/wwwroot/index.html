@@ -1310,10 +1310,9 @@ body[data-theme="v15"] #dyiLinkWrap a { color:var(--t-accent2,#a8ffd1)!important
           <div class="moment-capture-actions">
             <div class="file-picker-control file-picker-control--native"><button type="button" class="primary" id="momentCaptureChooseVideoBtn" onclick="chooseMomentCaptureVideo()">Choose videos…</button></div><input hidden class="native-file-picker-input" id="momentCaptureVideoInput" type="file" accept="video/*" multiple aria-label="Choose videos for Moment capture" onchange="handleMomentCaptureVideoPicked(event)">
             <button type="button" class="primary" id="momentCaptureFrameBtn" onclick="captureMomentFrame()" disabled>Capture &amp; save frame</button>
-            <button type="button" class="icon-btn photo-adjustment-open-folder-btn moment-capture-open-folder-btn" id="momentCaptureOpenFolderBtn" onclick="openMomentCaptureOutputFolder()" oncontextmenu="return openVideoFolderFromContext(event)" title="Open the configured Moment capture images folder; right-click for the separate video folder" aria-label="Open the configured Moment capture images folder"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 7.5A1.5 1.5 0 0 1 5 6h4.25a2 2 0 0 1 1.42.59L12 7.92a2 2 0 0 0 1.41.58h5.09A1.5 1.5 0 0 1 20 10v7.5a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 17.5z"/><path d="M4 10h16"/></svg></button>
+            <button type="button" class="icon-btn photo-adjustment-open-folder-btn moment-capture-open-folder-btn" id="momentCaptureOpenFolderBtn" onclick="openMomentCaptureOutputFolder()" oncontextmenu="return openVideoFolderFromContext(event)" title="Open the configured Moment capture images folder; right-click for the separate video folder" aria-label="Open the configured Moment capture images folder"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 7.5A1.5 1.5 0 0 1 5 6h4.25a2 2 0 0 1 1.42.59L12 7.92a2 2 0 0 0 1.41.58h5.09A1.5 1.5 0 0 1 20 10v7.5a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 17.5z"/><path d="M4 10h16"/></svg></button><div class="resizer-pick-actions"><button type="button" class="outline" id="momentCaptureSelectionToggleBtn" onclick="toggleMomentCaptureVideoSelection()" aria-label="Select all Moment capture videos" title="Select all Moment capture videos" aria-pressed="false" disabled>Select all</button><button type="button" class="outline" id="momentCaptureClearVideosBtn" onclick="resetMomentCaptureQueue()" disabled>Clear videos</button></div>
           </div>
           <div class="resizer-files-panel moment-capture-files-panel" id="momentCaptureFilesPanel">
-            <div class="resizer-files-toolbar"><span id="momentCaptureAvailableCount">Choose videos to capture</span><div><button type="button" class="outline" id="momentCaptureSelectionToggleBtn" onclick="toggleMomentCaptureVideoSelection()" aria-label="Select all Moment capture videos" title="Select all Moment capture videos" aria-pressed="false" disabled>Select all</button><button type="button" class="outline" id="momentCaptureClearVideosBtn" onclick="resetMomentCaptureQueue()" disabled>Clear videos</button></div></div>
             <div class="resizer-photo-picker-row">
               <button type="button" class="icon-btn photo-adjustment-photo-scroll-btn" id="momentCapturePhotoScrollLeftBtn" onclick="scrollMomentCaptureVideos(-1)" disabled title="Scroll videos left" aria-label="Scroll videos left"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></button>
               <div class="resizer-file-list moment-capture-video-list" id="momentCaptureFileList" role="group" aria-label="Videos queued for Moment capture" onscroll="syncMomentCaptureVideoScrollButtons()" onwheel="scrollPhotoStripByWheel(event)"><span class="resizer-photo-empty-note">Choose videos to begin.</span></div>
@@ -1826,7 +1825,7 @@ body[data-theme="v15"] #dyiLinkWrap a { color:var(--t-accent2,#a8ffd1)!important
     <div class="version-history-list" id="versionHistoryList"></div>
   </section>
 </div>
-<button type="button" class="app-version-button" id="appVersionButton" onclick="showVersionHistory()" aria-label="Version 2.172; open version history">v.2.172</button>
+<button type="button" class="app-version-button" id="appVersionButton" onclick="showVersionHistory()" aria-label="Version 2.173; open version history">v.2.173</button>
 <div class="leaving-overlay" id="leavingPromptOverlay" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="leavingPromptTitle">
   <section class="leaving-dialog">
     <h2 id="leavingPromptTitle"><span class="brand-name leaving-title-brand" id="leavingPromptTitleText" data-text="Leaving already?"><span class="brand-part-sanity">Leaving already?</span></span></h2>
@@ -6769,8 +6768,6 @@ function syncMomentCaptureControls(){
   const video=document.getElementById('momentCaptureVideo');
   const ready=Boolean(!momentCaptureImportBusy&&momentCaptureFile?.selected&&video&&video.videoWidth>0&&video.videoHeight>0&&video.readyState>=2);
   const selectedCount=momentCaptureQueue.filter(item=>item.selected).length;
-  const count=document.getElementById('momentCaptureAvailableCount');
-  if(count)count.textContent=momentCaptureQueue.length?`${momentCaptureQueue.length} video${momentCaptureQueue.length===1?'':'s'} · ${selectedCount} selected`:'Choose videos to capture';
   const choose=document.getElementById('momentCaptureChooseVideoBtn');
   const picker=document.getElementById('momentCaptureVideoInput');
   const capture=document.getElementById('momentCaptureFrameBtn');
@@ -10091,8 +10088,9 @@ function initializeSavedTheme(){
     setAppTheme('default',true);
   }
 }
-const APP_VERSION='2.172';
+const APP_VERSION='2.173';
 const VERSION_HISTORY=[
+  {version:'2.173',added:'No new features.',removed:'The “Choose videos to capture” text row in Moment capture.',fixed:'The Select all and Clear videos controls now share the Choose videos row, and the video queue moves up below it like Resize did in v2.172.',tone:'green'},
   {version:'2.172',added:'No new features.',removed:'No removals.',fixed:'The Resize photos panel is shorter: the photo count now sits next to Choose images, Clear selection and Clear images share that top row, and the image queue, Resize and the Open folder button move up one row.',tone:'green'},
   {version:'2.171',added:'The Clear cache confirmation window now shows the same Imp sticker as the exit window, with the same hover reactions: sad sniffle on Clear cache, cackle on Cancel, and cursor-tracking eyes. The Clear cache title now uses the same animated theme gradient as the exit title, and the Clear cache buttons use the same theme styles, including Wasteland Carnival.',removed:'No removals.',fixed:'The Clear cache window styling now matches the exit window in every theme.',tone:'green'},
   {version:'2.170',added:'The request count is now inside the top-bar status hint, not in the status text. The hint groups the request data under Saved Posts JSON + Save via URL.',removed:'No removals.',fixed:'The gap between the top-bar navigation buttons and the page name now matches the gap before the status message.',tone:'green'},

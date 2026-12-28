@@ -363,6 +363,14 @@ try {
         $momentCaptureOpenFolderIndex -le $momentCaptureFrameButtonIndex -or $momentCaptureActionsEnd -le $momentCaptureOpenFolderIndex) {
         throw 'The Moment capture folder button must follow Capture & save frame in the action row.'
     }
+    $momentPanelStart = $document.Content.IndexOf('<div class="resizer-files-panel moment-capture-files-panel" id="momentCaptureFilesPanel">')
+    $momentQueueStart = if ($momentPanelStart -ge 0) { $document.Content.IndexOf('<div class="resizer-photo-picker-row">', $momentPanelStart) } else { -1 }
+    if (-not $document.Content.Contains('</button><div class="resizer-pick-actions"><button type="button" class="outline" id="momentCaptureSelectionToggleBtn" onclick="toggleMomentCaptureVideoSelection()" aria-label="Select all Moment capture videos" title="Select all Moment capture videos" aria-pressed="false" disabled>Select all</button><button type="button" class="outline" id="momentCaptureClearVideosBtn" onclick="resetMomentCaptureQueue()" disabled>Clear videos</button></div>') -or
+        $document.Content.Contains('id="momentCaptureAvailableCount"') -or
+        $momentPanelStart -lt 0 -or $momentQueueStart -le $momentPanelStart -or
+        $document.Content.Substring($momentPanelStart, $momentQueueStart - $momentPanelStart).Contains('resizer-files-toolbar')) {
+        throw 'Moment capture must remove the separate queue text row and put Select all and Clear videos on the Choose videos row so the queue moves up.'
+    }
     $photoEditHeadingStart = $resizerPageSource.IndexOf('<div class="settings-card-head photo-adjustments-card-head">')
     $photoEditHeadingEnd = if ($photoEditHeadingStart -ge 0) { $resizerPageSource.IndexOf('<div class="setting-body">', $photoEditHeadingStart) } else { -1 }
     $photoEditToolbarStart = $resizerPageSource.IndexOf('<div class="resizer-files-toolbar"><div class="photo-adjustment-actions">')
@@ -1521,8 +1529,8 @@ try {
 
     $projectPath = Join-Path $PSScriptRoot '..\src\InStSanity\InStSanity.csproj'
     $projectSource = Get-Content -LiteralPath $projectPath -Raw
-    if (-not $projectSource.Contains('<ApplicationDisplayVersion>2.172</ApplicationDisplayVersion>') -or
-        -not $projectSource.Contains('<ApplicationVersion>240</ApplicationVersion>')) {
+    if (-not $projectSource.Contains('<ApplicationDisplayVersion>2.173</ApplicationDisplayVersion>') -or
+        -not $projectSource.Contains('<ApplicationVersion>241</ApplicationVersion>')) {
         throw 'The display version and integer application version code must be bumped for this release.'
     }
 
