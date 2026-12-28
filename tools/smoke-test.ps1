@@ -1282,7 +1282,8 @@ try {
         -not $overlayScriptSource.Contains("debugLog('selector-anchor-preserved'") -or
         -not $overlayScriptSource.Contains("debugLog('selector-positioned'") -or
         -not $overlayScriptSource.Contains('selectorWasVisible') -or
-        -not $overlayScriptSource.Contains('rect.top + 60') -or
+        -not $overlayScriptSource.Contains('function instagramControlsSitOnMedia(media)') -or
+        -not $overlayScriptSource.Contains('controlsCoverMedia ? 60 : 10') -or
         -not $overlayScriptSource.Contains('function followActiveMediaOnScroll()') -or
         -not $overlayScriptSource.Contains('function scheduleScrollFollow()') -or
         -not $overlayScriptSource.Contains("function onDocumentScroll(event)") -or
@@ -1529,8 +1530,8 @@ try {
 
     $projectPath = Join-Path $PSScriptRoot '..\src\InStSanity\InStSanity.csproj'
     $projectSource = Get-Content -LiteralPath $projectPath -Raw
-    if (-not $projectSource.Contains('<ApplicationDisplayVersion>2.178</ApplicationDisplayVersion>') -or
-        -not $projectSource.Contains('<ApplicationVersion>246</ApplicationVersion>')) {
+    if (-not $projectSource.Contains('<ApplicationDisplayVersion>2.179</ApplicationDisplayVersion>') -or
+        -not $projectSource.Contains('<ApplicationVersion>247</ApplicationVersion>')) {
         throw 'The display version and integer application version code must be bumped for this release.'
     }
 
@@ -1727,9 +1728,10 @@ try {
         throw 'The save-free.net fallback request must go through the request counter and show as its own Other (save-free.net) destination line.'
     }
     if (-not $overlayScriptSource.Contains('const onHomeFeed = String(location.pathname || ''/'') === ''/'' && !media.closest(''[role="dialog"]'');') -or
-        -not $overlayScriptSource.Contains('const top = Math.max(8, Math.min(innerHeight - 42, rect.top + (onHomeFeed ? 60 : 10)));') -or
+        -not $overlayScriptSource.Contains('const controlsCoverMedia = onHomeFeed && instagramControlsSitOnMedia(media);') -or
+        -not $overlayScriptSource.Contains('const top = Math.max(8, Math.min(innerHeight - 42, rect.top + (controlsCoverMedia ? 60 : 10)));') -or
         $overlayScriptSource.Contains('rect.top + 60));')) {
-        throw 'The Browser + Add button must be lowered only on the home feed, so an opened post keeps it near the top-right corner of the media.'
+        throw 'The Browser + Add button must be lowered only on the home feed and only when Instagram’s controls cover the media; a photo card keeps it near the top-right corner of the photo.'
     }
     if (-not $document.Content.Contains('body.browser-active main{display:flex;flex-direction:column;overflow:hidden;padding-bottom:10px}') -or
         -not $document.Content.Contains('body.browser-active #browserPage{display:flex!important;flex-direction:column;flex:1 1 auto;width:100%;min-height:0;height:auto;margin:0;padding-bottom:0}') -or

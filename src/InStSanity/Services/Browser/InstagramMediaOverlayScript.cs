@@ -969,6 +969,21 @@ internal static class InstagramMediaOverlayScript
 	    return width;
 	  }
 
+	  // True when Instagram's own header controls (Subscribe and the three-dot menu) sit on
+	  // top of the media, as on feed videos. On a photo card the header is a separate row
+	  // above the media, so the controls are outside it. When the post root cannot be
+	  // measured (a broad feed container), keep the lowered position as before.
+	  function instagramControlsSitOnMedia(media) {
+	    try {
+	      const mediaTop = media.getBoundingClientRect().top;
+	      const root = postRootFor(media);
+	      if (!(root instanceof Element) || root === document.body) return true;
+	      const rootRect = root.getBoundingClientRect();
+	      if (!(rootRect.height > 0) || rootRect.height > Math.max(innerHeight * 1.8, 1400)) return true;
+	      return mediaTop - rootRect.top <= 24;
+	    } catch (_) { return true; }
+	  }
+
 	  function positionButton(media, candidate, forcePosition = false, reason = 'candidate') {
 	    if (!state.mediaOverlayEnabled || !selectButton || !media || !candidate) return;
 	    const candidateRootId = candidateRootIds.get(candidate) || 0;
@@ -981,8 +996,11 @@ internal static class InstagramMediaOverlayScript
 	      // v2.165: lower the button only on the home feed, to keep clear of Instagram's own
 	      // top-right controls (Subscribe and the three-dot menu). An opened post keeps it
 	      // near the top-right corner of the media, as before v2.159.
+	      // v2.179: on the home feed, lower it only when those controls overlap the media. A
+	      // photo card with the header above the photo gets the plain top-right corner.
 	      const onHomeFeed = String(location.pathname || '/') === '/' && !media.closest('[role="dialog"]');
-	      const top = Math.max(8, Math.min(innerHeight - 42, rect.top + (onHomeFeed ? 60 : 10)));
+	      const controlsCoverMedia = onHomeFeed && instagramControlsSitOnMedia(media);
+	      const top = Math.max(8, Math.min(innerHeight - 42, rect.top + (controlsCoverMedia ? 60 : 10)));
 	      const previousRootId = buttonAnchorRootId;
 	      const anchorChanged = buttonAnchorShortcode !== candidate.shortcode || previousRootId !== candidateRootId;
 	      const positionChanged = selectButton.style.left !== `${left}px` || selectButton.style.top !== `${top}px`;

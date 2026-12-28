@@ -1849,7 +1849,7 @@ body[data-theme="v15"] #dyiLinkWrap a { color:var(--t-accent2,#a8ffd1)!important
     <div class="version-history-list" id="versionHistoryList"></div>
   </section>
 </div>
-<button type="button" class="app-version-button" id="appVersionButton" onclick="showVersionHistory()" aria-label="Version 2.178; open version history">v.2.178</button>
+<button type="button" class="app-version-button" id="appVersionButton" onclick="showVersionHistory()" aria-label="Version 2.179; open version history">v.2.179</button>
 <div class="leaving-overlay" id="leavingPromptOverlay" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="leavingPromptTitle">
   <section class="leaving-dialog">
     <h2 id="leavingPromptTitle"><span class="brand-name leaving-title-brand" id="leavingPromptTitleText" data-text="Leaving already?"><span class="brand-part-sanity">Leaving already?</span></span></h2>
@@ -10112,8 +10112,9 @@ function initializeSavedTheme(){
     setAppTheme('default',true);
   }
 }
-const APP_VERSION='2.178';
+const APP_VERSION='2.179';
 const VERSION_HISTORY=[
+  {version:'2.179',added:'No new features.',removed:'No removals.',fixed:'The Browser + Add button now sits lower only when Instagram’s three-dot menu is over the media, as on feed videos. On a photo card the header is above the photo, so the button now stays near the top-right corner of the photo instead of jumping down over it.',tone:'green'},
   {version:'2.178',added:'No new features.',removed:'No removals.',fixed:'Dead posts are now really remembered: the captioned embed page for a removed post says “The link to this photo or video may be broken, or the post may have been removed.” and the app did not count that text as removed, so the card fell back to saved data and asked Instagram again. Now the app marks it “Post removed”, keeps it on disk until you clear the cache, and a relaunch shows the removed card with no request. A refresh of the cover also no longer forgets a remembered removed post.',tone:'green'},
   {version:'2.177',added:'No new features.',removed:'No removals.',fixed:'Dead posts now take one request instead of two: card summaries ask the captioned embed page first, and the media-info JSON stays as the fallback. A post marked “Post removed” is now remembered on disk until you clear the cache, so a relaunch no longer fetches that dead post again.',tone:'green'},
   {version:'2.176',added:'No new features.',removed:'No removals.',fixed:'The pages pill in the default UI is no longer narrower than in the themed UIs: numbered page buttons and the “…” button now use the same minimum width and padding as in every other theme.',tone:'green'},
