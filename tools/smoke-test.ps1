@@ -1529,8 +1529,8 @@ try {
 
     $projectPath = Join-Path $PSScriptRoot '..\src\InStSanity\InStSanity.csproj'
     $projectSource = Get-Content -LiteralPath $projectPath -Raw
-    if (-not $projectSource.Contains('<ApplicationDisplayVersion>2.174</ApplicationDisplayVersion>') -or
-        -not $projectSource.Contains('<ApplicationVersion>242</ApplicationVersion>')) {
+    if (-not $projectSource.Contains('<ApplicationDisplayVersion>2.175</ApplicationDisplayVersion>') -or
+        -not $projectSource.Contains('<ApplicationVersion>243</ApplicationVersion>')) {
         throw 'The display version and integer application version code must be bumped for this release.'
     }
 
@@ -1541,6 +1541,15 @@ try {
         -not $overlayScriptSource.Contains("const HINT_ATTR = 'data-isg-hint';") -or
         -not $overlayScriptSource.Contains('hintTip.scan();')) {
         throw 'Hover hints must use the theme-aware tooltip in the main window and the Browser overlay.'
+    }
+    if (-not $document.Content.Contains('function igStatusHintHtml(s)') -or
+        -not $document.Content.Contains("var HTML_ATTR='data-hint-html';") -or
+        -not $document.Content.Contains(".app-hint-tip.hint-rich{") -or
+        -not $document.Content.Contains('.ig-hint-meter{') -or
+        -not $document.Content.Contains('class="ig-hint-row dest"') -or
+        -not $document.Content.Contains("textEl.setAttribute('data-hint-html',html)") -or
+        -not $document.Content.Contains("el.setAttribute('data-hint-html',igStatusHintHtml(s))")) {
+        throw 'The top-bar status hint must use the styled card layout with the rich theme-aware tooltip.'
     }
 
     if (-not $document.Content.Contains('.account-avatar-fallback[hidden]{display:none}') -or

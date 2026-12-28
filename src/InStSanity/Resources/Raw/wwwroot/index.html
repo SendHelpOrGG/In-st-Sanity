@@ -540,8 +540,31 @@ body .top-actions .login-btn{height:35px;min-height:35px}
 .hint-tip{display:inline-grid;place-items:center;width:16px;height:16px;padding:0;margin:0;border:1px solid var(--t-input-border,#496073);border-radius:50%;background:transparent;color:var(--t-muted,#9fb1c1);font:inherit;font-size:10px;font-weight:700;line-height:1;cursor:help;vertical-align:middle}
 .hint-tip:hover,.hint-tip:focus-visible{color:var(--t-accent,#38bdf8);border-color:var(--t-accent,#38bdf8);outline:0}
 /* Theme-aware hover hints: one custom tip replaces every native title tooltip. */
-.app-hint-tip{position:fixed;left:0;top:0;z-index:100040;max-width:min(340px,calc(100vw - 16px));padding:8px 11px;border:1px solid var(--t-card-border,rgba(255,255,255,.16));border-radius:8px;background:var(--t-modal-bg,var(--t-card-bg,rgba(15,23,42,.96)));color:var(--t-ink,#f1f5f9);box-shadow:var(--shadow,0 18px 50px rgba(0,0,0,.55));font:500 12px/1.5 Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;text-align:left;white-space:pre-line;overflow-wrap:anywhere;pointer-events:none;opacity:0;transform:translateY(3px);transition:opacity .12s ease,transform .12s ease;visibility:hidden;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+.app-hint-tip{position:fixed;left:0;top:0;z-index:100040;max-width:min(340px,calc(100vw - 16px));padding:9px 12px;border:1px solid color-mix(in srgb,var(--t-accent,#38bdf8) 30%,var(--t-card-border,rgba(255,255,255,.16)));border-radius:10px;background:var(--t-modal-bg,var(--t-card-bg,rgba(15,23,42,.96)));color:var(--t-ink,#f1f5f9);box-shadow:var(--shadow,0 18px 50px rgba(0,0,0,.55));font:500 12.5px/1.5 Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;text-align:left;white-space:pre-line;overflow-wrap:anywhere;pointer-events:none;opacity:0;transform:translateY(3px);transition:opacity .12s ease,transform .12s ease;visibility:hidden;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
 .app-hint-tip.show{opacity:1;transform:none;visibility:visible}
+.app-hint-tip.hint-rich{max-width:min(390px,calc(100vw - 16px));padding:12px 14px;white-space:normal}
+.ig-hint{--ig-hi:color-mix(in srgb,var(--t-accent,#38bdf8) 55%,var(--t-ink,#f1f5f9));--ig-good:#9ec4aa;display:flex;flex-direction:column;gap:9px;min-width:min(300px,calc(100vw - 44px))}
+.ig-hint-head{display:flex;align-items:flex-start;gap:8px;font-weight:700;font-size:12.5px;line-height:1.4;color:var(--t-ink,#f1f5f9)}
+.ig-hint-head svg{flex:0 0 17px;width:17px;height:17px;margin-top:1px}
+.ig-hint-head.warn span{color:#d8b592}
+.ig-hint-meter{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:7px 10px;border:1px solid color-mix(in srgb,var(--t-accent,#38bdf8) 35%,var(--t-card-border,rgba(255,255,255,.16)));border-radius:9px;background:color-mix(in srgb,var(--t-accent,#38bdf8) 10%,transparent)}
+.ig-hint-meter span{font-size:10px;font-weight:700;letter-spacing:.6px;text-transform:uppercase;color:var(--t-muted,#94a3b8)}
+.ig-hint-meter b{font-size:17px;font-weight:800;line-height:1;color:var(--t-ink,#f1f5f9);font-variant-numeric:tabular-nums}
+.ig-hint-rows{display:flex;flex-direction:column;gap:2px}
+.ig-hint-section{display:flex;align-items:center;gap:8px;font-size:10px;font-weight:700;letter-spacing:.7px;text-transform:uppercase;color:var(--ig-hi)}
+.ig-hint-section::after{content:"";flex:1;height:1px;background:currentColor;opacity:.35}
+.ig-hint-sub{font-size:11px;font-weight:700;color:var(--t-ink,#f1f5f9)}
+.ig-hint-row{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:baseline;column-gap:10px;font-size:11.5px;line-height:1.5}
+.ig-hint-row.dest{grid-template-columns:minmax(0,1fr) auto}
+.ig-hint-row>span{min-width:0;color:var(--t-ink,#f1f5f9);overflow-wrap:anywhere}
+.ig-hint-row b{font-weight:700;color:var(--t-muted,#94a3b8);white-space:nowrap;font-variant-numeric:tabular-nums}
+.ig-hint-row b.on{color:var(--ig-hi)}
+.ig-hint-row.dest b{min-width:26px;padding:1px 7px;border:1px solid var(--t-card-border,rgba(255,255,255,.16));border-radius:999px;background:color-mix(in srgb,var(--t-ink,#f1f5f9) 6%,transparent);text-align:center}
+.ig-hint-row.dest b.on{border-color:color-mix(in srgb,var(--t-accent,#38bdf8) 45%,transparent);background:color-mix(in srgb,var(--t-accent,#38bdf8) 16%,transparent)}
+.ig-hint-row i{font-style:normal;color:var(--t-muted,#94a3b8);white-space:nowrap;font-variant-numeric:tabular-nums}
+.ig-hint-row i.on{color:var(--ig-good)}
+.ig-hint-sep{height:1px;margin:4px 0;background:var(--t-card-border,rgba(255,255,255,.16));opacity:.7}
+.ig-hint-foot{padding-top:8px;border-top:1px dashed var(--t-card-border,rgba(255,255,255,.16));font-size:10.5px;line-height:1.45;color:var(--t-muted,#94a3b8)}
 .save-url-link-bar{margin:0 0 12px}
 .save-url-link-bar .post-url-input{gap:0}
 .save-url-link-bar .post-url-actions[hidden]{display:none!important}
@@ -1826,7 +1849,7 @@ body[data-theme="v15"] #dyiLinkWrap a { color:var(--t-accent2,#a8ffd1)!important
     <div class="version-history-list" id="versionHistoryList"></div>
   </section>
 </div>
-<button type="button" class="app-version-button" id="appVersionButton" onclick="showVersionHistory()" aria-label="Version 2.174; open version history">v.2.174</button>
+<button type="button" class="app-version-button" id="appVersionButton" onclick="showVersionHistory()" aria-label="Version 2.175; open version history">v.2.175</button>
 <div class="leaving-overlay" id="leavingPromptOverlay" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="leavingPromptTitle">
   <section class="leaving-dialog">
     <h2 id="leavingPromptTitle"><span class="brand-name leaving-title-brand" id="leavingPromptTitleText" data-text="Leaving already?"><span class="brand-part-sanity">Leaving already?</span></span></h2>
@@ -10089,8 +10112,9 @@ function initializeSavedTheme(){
     setAppTheme('default',true);
   }
 }
-const APP_VERSION='2.174';
+const APP_VERSION='2.175';
 const VERSION_HISTORY=[
+  {version:'2.175',added:'The top-bar status hint (hover “All clear” or the warning) now shows a styled card in every UI: a status header with icon, a request counter tile, uppercase section labels, two-column rows with themed accent counts, a pill for each destination, and a muted footer. The hover hint box itself now uses a themed accent border.',removed:'No removals.',fixed:'No fixes.',tone:'green'},
   {version:'2.174',added:'No new features.',removed:'No removals.',fixed:'The pagination “…” button now has the same width as the numbered page buttons in every UI.',tone:'green'},
   {version:'2.173',added:'No new features.',removed:'The “Choose videos to capture” text row in Moment capture.',fixed:'The Select all and Clear videos controls now share the Choose videos row, and the video queue moves up below it like Resize did in v2.172.',tone:'green'},
   {version:'2.172',added:'No new features.',removed:'No removals.',fixed:'The Resize photos panel is shorter: the photo count now sits next to Choose images, Clear selection and Clear images share that top row, and the image queue, Resize and the Open folder button move up one row.',tone:'green'},
@@ -10586,6 +10610,41 @@ function igStatusTooltip(s){
   }
   return lines.join('\n');
 }
+function igStatusHintHtml(s){
+  if(!s)return '';
+  const esc=v=>escapeHtml(String(v));
+  const warn=Boolean(s.paused||s.sessionBlocked);
+  const out=[`<div class="ig-hint"><div class="ig-hint-head ${warn?'warn':'ok'}">${warn?IG_STATUS_WARN_ICON:IG_STATUS_OK_ICON}<span>${esc(warn?igStatusTextFor(s):"No warnings, everything's fine")}</span></div>`];
+  const total=(s.requestsSent===undefined||s.requestsSent===null)?null:Math.max(0,Math.floor(Number(s.requestsSent)||0));
+  if(total!==null)out.push(`<div class="ig-hint-meter"><span>Requests during this session</span><b>${total}</b></div>`);
+  const st=s.requestStats;
+  if(st){
+    const rows=[];
+    if(Array.isArray(st.destinations)&&st.destinations.length){
+      rows.push('<div class="ig-hint-section">Saved Posts JSON + Save via URL</div>','<div class="ig-hint-sub">Where requests went</div>');
+      for(const d of st.destinations){
+        const v=Math.max(0,Math.floor(Number(d.sent)||0));
+        rows.push(`<div class="ig-hint-row dest"><span>${esc(d.label)}</span><b class="${v>0?'on':''}">${v}</b></div>`);
+      }
+      rows.push('<div class="ig-hint-sep"></div>');
+    }
+    const add=(label,o,verb)=>{
+      if(!o)return;
+      const sent=Math.max(0,Math.floor(Number(o.sent)||0));
+      const useful=Math.max(0,Math.floor(Number(o.useful)||0));
+      rows.push(`<div class="ig-hint-row"><span>${esc(label)}</span><b class="${sent>0?'on':''}">${sent} sent</b><i class="${useful>0?'on':''}">${useful} ${verb}</i></div>`);
+    };
+    add('Media info (JSON)',st.mediaInfo,'gave a post');
+    add('Captioned embed (HTML)',st.captionedEmbed,'gave a post');
+    add('Your session',st.session,'gave a post');
+    add('Thumbnails (CDN)',st.thumbnails,'loaded');
+    add('Full-size media (CDN)',st.mediaFiles,'loaded');
+    if(st.other&&Number(st.other.sent)>0)add('Other',st.other,'loaded');
+    if(rows.length)out.push(`<div class="ig-hint-rows">${rows.join('')}</div>`,'<div class="ig-hint-foot">Gave a post = the request returned a post instead of nothing.<br>Loaded = the file came back.</div>');
+  }
+  out.push('</div>');
+  return out.join('');
+}
 var IG_STATUS_OK_ICON="<svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"10\" fill=\"none\" stroke=\"#9ec4aa\" stroke-width=\"2\"/><path d=\"M7.5 12.4l3 3L16.5 9\" fill=\"none\" stroke=\"#9ec4aa\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg>";
 var IG_STATUS_WARN_ICON="<svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><rect x=\"3\" y=\"3\" width=\"18\" height=\"18\" rx=\"4\" fill=\"none\" stroke=\"#caa685\" stroke-width=\"2\"/><path d=\"M12 7v6.5\" fill=\"none\" stroke=\"#caa685\" stroke-width=\"2\" stroke-linecap=\"round\"/><circle cx=\"12\" cy=\"16.8\" r=\"1.2\" fill=\"#caa685\"/></svg>";
 function applyInstagramStatus(status){
@@ -10604,8 +10663,11 @@ function applyInstagramStatus(status){
     if(iconEl)iconEl.innerHTML=IG_STATUS_OK_ICON;
     textEl.textContent="All clear";
     const tip=igStatusTooltip(s);
+    const html=igStatusHintHtml(s);
     textEl.title=tip;
     banner.title=tip;
+    textEl.setAttribute('data-hint-html',html);
+    banner.setAttribute('data-hint-html',html);
     document.getElementById('igStatusOpenBrowser').hidden=true;
     document.getElementById('igStatusResumeSession').hidden=true;
     if(prev&&(prev.paused||prev.sessionBlocked)){try{toast('Instagram requests resumed')}catch(_){}}
@@ -10614,8 +10676,11 @@ function applyInstagramStatus(status){
   banner.classList.add('warn');
   banner.classList.toggle('session',Boolean(s.sessionBlocked&&!s.paused));
   const activeTip=igStatusTooltip(s);
+  const activeHtml=igStatusHintHtml(s);
   textEl.title=activeTip;
   banner.title=activeTip;
+  textEl.setAttribute('data-hint-html',activeHtml);
+  banner.setAttribute('data-hint-html',activeHtml);
   if(iconEl)iconEl.innerHTML=IG_STATUS_WARN_ICON;
   textEl.textContent=igStatusTextFor(s);
   document.getElementById('igStatusOpenBrowser').hidden=!s.sessionBlocked;
@@ -10649,7 +10714,7 @@ function startInstagramStatusWatch(){
       const banner=document.getElementById('igStatusBanner');
       if(banner&&!banner.hidden){
         const el=document.getElementById('igStatusText');
-        if(el){el.textContent=igStatusTextFor(s);el.title=igStatusTooltip(s);banner.title=el.title}
+        if(el){el.textContent=igStatusTextFor(s);el.title=igStatusTooltip(s);el.setAttribute('data-hint-html',igStatusHintHtml(s));banner.title=el.title;banner.setAttribute('data-hint-html',el.getAttribute('data-hint-html'))}
       }
       if(igRemainingLabel(s.pausedUntilUtc)==='0 s')refreshInstagramStatus();
     }
@@ -15459,6 +15524,7 @@ window.playImpJsonThrowRandom = function(fileName, totalCount){
 (function initThemeAwareHints(){
   'use strict';
   var HINT_ATTR='data-hint-tip';
+  var HTML_ATTR='data-hint-html';
   var SHOW_DELAY=180;
   var tip=null;
   var activeEl=null;
@@ -15483,6 +15549,21 @@ window.playImpJsonThrowRandom = function(fileName, totalCount){
     return el&&el.getAttribute?String(el.getAttribute(HINT_ATTR)||''):'';
   }
 
+  function hintHtml(el){
+    return el&&el.getAttribute?String(el.getAttribute(HTML_ATTR)||''):'';
+  }
+
+  function hasHint(el){
+    return Boolean(el&&(hintText(el).trim()||hintHtml(el).trim()));
+  }
+
+  function fillTip(el,t){
+    var html=hintHtml(el).trim();
+    t.classList.toggle('hint-rich',Boolean(html));
+    if(html) t.innerHTML=html;
+    else t.textContent=hintText(el);
+  }
+
   function hide(){
     if(showTimer){clearTimeout(showTimer);showTimer=0;}
     pendingEl=null;
@@ -15490,15 +15571,16 @@ window.playImpJsonThrowRandom = function(fileName, totalCount){
     if(tip){tip.classList.remove('show');tip.setAttribute('aria-hidden','true');}
   }
 
-  function place(el){
+  function place(el,keepOpen){
     if(!el||!el.isConnected){hide();return;}
-    var text=hintText(el);
-    if(!text.trim()){hide();return;}
+    if(!hasHint(el)){hide();return;}
     var t=getTip();
     activeEl=el;
-    t.textContent=text;
-    t.classList.remove('show');
-    t.style.visibility='hidden';
+    fillTip(el,t);
+    if(!keepOpen){
+      t.classList.remove('show');
+      t.style.visibility='hidden';
+    }
     t.style.left='0px';
     t.style.top='0px';
     var rect=el.getBoundingClientRect();
@@ -15526,12 +15608,12 @@ window.playImpJsonThrowRandom = function(fileName, totalCount){
     if(!el||!el.isConnected) return;
     if(showTimer){clearTimeout(showTimer);showTimer=0;}
     pendingEl=null;
-    if(!hintText(el).trim()){hide();return;}
+    if(!hasHint(el)){hide();return;}
     place(el);
   }
 
   function request(el){
-    if(!el||!hintText(el).trim()){hide();return;}
+    if(!hasHint(el)){hide();return;}
     if(el===activeEl){place(el);return;}
     if(el===pendingEl&&showTimer) return;
     if(activeEl||showTimer) hide();
@@ -15565,7 +15647,7 @@ window.playImpJsonThrowRandom = function(fileName, totalCount){
 
   function hintTarget(node){
     if(!node||node.nodeType!==1) return null;
-    return node.closest?node.closest('['+HINT_ATTR+']'):null;
+    return node.closest?node.closest('['+HINT_ATTR+'],['+HTML_ATTR+']'):null;
   }
 
   document.addEventListener('mouseover',function(e){
@@ -15603,7 +15685,12 @@ window.playImpJsonThrowRandom = function(fileName, totalCount){
       for(var i=0;i<mutations.length;i++){
         var m=mutations[i];
         if(m.type==='attributes'){
-          liftTitle(m.target);
+          if(m.attributeName===HTML_ATTR){
+            if(m.target===activeEl) place(activeEl,true);
+            else if(m.target===pendingEl) request(pendingEl);
+          }else{
+            liftTitle(m.target);
+          }
         }else{
           for(var j=0;j<m.addedNodes.length;j++){
             var n=m.addedNodes[j];
@@ -15613,7 +15700,7 @@ window.playImpJsonThrowRandom = function(fileName, totalCount){
       }
       if(activeEl&&!activeEl.isConnected) hide();
     });
-    observer.observe(document.documentElement,{childList:true,subtree:true,attributes:true,attributeFilter:['title']});
+    observer.observe(document.documentElement,{childList:true,subtree:true,attributes:true,attributeFilter:['title','data-hint-html']});
   }catch(_){}
   liftTree(document.body||document.documentElement);
 })();
