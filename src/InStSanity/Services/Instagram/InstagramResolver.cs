@@ -902,7 +902,7 @@ public sealed class InstagramResolver
 		var embedUrl = $"https://www.instagram.com/p/{shortcode}/embed/captioned/";
 		ResolvedPost? embedPreview = null;
 		string? embedReason = null;
-		var embedFoundNoPost = false;
+		var embedSaidRemoved = false;
 
 		if (embedFirst)
 		{
@@ -930,18 +930,16 @@ public sealed class InstagramResolver
 				}
 				else if (IsRemovedPage(firstHtml))
 				{
-					return (null, RemovedReason);
-				}
-				else
-				{
-					// The embed page loaded but is not this post: the same answer the old
-					// embed-after-JSON order gave for a card.
-					embedFoundNoPost = true;
+					// The captioned embed shows the same "broken or removed" page for live
+					// posts too (restricted or throttled lookups). Do not remember the post
+					// as removed from this page alone: media-info below confirms it.
+					embedSaidRemoved = true;
 				}
 			}
 			else if (firstReason == RemovedReason)
 			{
-				return (null, RemovedReason);
+				// A 404 from the embed can also be a throttled answer; confirm below.
+				embedSaidRemoved = true;
 			}
 			else if (firstReason == "session_blocked")
 			{
@@ -991,14 +989,15 @@ public sealed class InstagramResolver
 		if (!allowHtmlFallback)
 		{
 			// An explicit open can use the session next; skipping this extra page fetch
-			// keeps the click fast and sends one fewer request. After an embed-first summary
-			// the embed was already tried, so keep its verdict for the card: no_media marks
-			// an unavailable card, and a wall reason keeps the session retry and the label.
+			// keeps the click fast and sends one fewer request.
 			if (embedFirst)
 			{
-				if (embedFoundNoPost)
+				// Only two layers that both give no usable post confirm a removed post.
+				// A wall, pause or network error from media-info means the post may be live
+				// and the card must retry instead of showing "Post removed".
+				if (embedSaidRemoved && infoReason is "post_removed" or "no_media" or "http_404" or "http_400" or "")
 				{
-					return (null, "no_media");
+					return (null, RemovedReason);
 				}
 
 				if (embedReason is not null && (embedReason == "login_wall" || IsWallReason(embedReason)) && IsWallReason(infoReason))
@@ -1026,14 +1025,23 @@ public sealed class InstagramResolver
 				return (WithShortcodeTimestamp(direct, shortcode), string.Empty);
 			}
 
-			return (null, IsRemovedPage(html) ? "post_removed" : "no_media");
+			if (IsRemovedPage(html) && infoReason is "post_removed" or "no_media" or "http_404" or "http_400" or "")
+			{
+				return (null, RemovedReason);
+			}
+
+			return (null, infoReason.Length > 0 ? infoReason : "no_media");
 		}
 
 		// Keep a wall or a network reason from the HTML fetch. When the HTML fetch failed
 		// without a wall, keep the JSON wall reason: a timeout or an error on the embed
 		// must not hide that the post asked for a session.
-		var reason = fetchReason is "paused" or "session_blocked" or "login_wall" or "http_404" or "bad_url" or "post_removed"
+		var removedConfirmed = fetchReason == "post_removed" &&
+			infoReason is "post_removed" or "no_media" or "http_404" or "http_400" or "";
+		var reason = fetchReason is "paused" or "session_blocked" or "login_wall" or "http_404" or "bad_url"
 			? fetchReason
+			: removedConfirmed ? RemovedReason
+			: fetchReason == "post_removed" && infoReason.Length > 0 ? infoReason
 			: IsWallReason(infoReason) ? infoReason
 			: fetchReason.Length > 0 ? fetchReason : infoReason;
 
@@ -1104,7 +1112,7 @@ public sealed class InstagramResolver
 
 			if (IsRemovedPage(pageHtml))
 			{
-				return (null, "post_removed");
+				return (null, reason is "post_removed" or "no_media" or "http_404" or "http_400" or "" ? RemovedReason : reason);
 			}
 
 			return (null, reason.Length > 0 ? reason : "no_media");
