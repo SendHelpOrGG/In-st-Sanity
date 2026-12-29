@@ -1530,9 +1530,18 @@ try {
 
     $projectPath = Join-Path $PSScriptRoot '..\src\InStSanity\InStSanity.csproj'
     $projectSource = Get-Content -LiteralPath $projectPath -Raw
-    if (-not $projectSource.Contains('<ApplicationDisplayVersion>2.198</ApplicationDisplayVersion>') -or
-        -not $projectSource.Contains('<ApplicationVersion>266</ApplicationVersion>')) {
+    if (-not $projectSource.Contains('<ApplicationDisplayVersion>2.199</ApplicationDisplayVersion>') -or
+        -not $projectSource.Contains('<ApplicationVersion>267</ApplicationVersion>')) {
         throw 'The display version and integer application version code must be bumped for this release.'
+    }
+
+    if (-not $document.Content.Contains('photo-edit-history-pill') -or
+        -not $document.Content.Contains('photo-preview-pill') -or
+        -not $document.Content.Contains('photo-look-action-pill') -or
+        -not $document.Content.Contains('M18.5 8A7.5 7.5 0 1 0 19.5 13') -or
+        -not $document.Content.Contains('m10.5 6.5-5 5 5 5') -or
+        -not $document.Content.Contains('m13.5 6.5 5 5-5 5')) {
+        throw 'Image Edit action groups must share pills and use the Browser Back, Forward, and Reload icons.'
     }
 
     if (-not $document.Content.Contains('id="settings-reset"') -or
