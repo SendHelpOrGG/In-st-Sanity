@@ -1530,8 +1530,8 @@ try {
 
     $projectPath = Join-Path $PSScriptRoot '..\src\InStSanity\InStSanity.csproj'
     $projectSource = Get-Content -LiteralPath $projectPath -Raw
-    if (-not $projectSource.Contains('<ApplicationDisplayVersion>2.179</ApplicationDisplayVersion>') -or
-        -not $projectSource.Contains('<ApplicationVersion>247</ApplicationVersion>')) {
+    if (-not $projectSource.Contains('<ApplicationDisplayVersion>2.180</ApplicationDisplayVersion>') -or
+        -not $projectSource.Contains('<ApplicationVersion>248</ApplicationVersion>')) {
         throw 'The display version and integer application version code must be bumped for this release.'
     }
 
@@ -1551,6 +1551,11 @@ try {
         -not $document.Content.Contains("textEl.setAttribute('data-hint-html',html)") -or
         -not $document.Content.Contains("el.setAttribute('data-hint-html',igStatusHintHtml(s))")) {
         throw 'The top-bar status hint must use the styled card layout with the rich theme-aware tooltip.'
+    }
+    if (-not $document.Content.Contains('.app-hint-tip.hint-dock-left{') -or
+        -not $document.Content.Contains("t.classList.add('hint-dock-left')") -or
+        -not $document.Content.Contains("document.getElementById('browserViewport')")) {
+        throw 'The top-bar status hint must dock in the left gutter when it would cover the native Browser page.'
     }
 
     if (-not $document.Content.Contains('.account-avatar-fallback[hidden]{display:none}') -or
