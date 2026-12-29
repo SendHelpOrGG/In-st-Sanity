@@ -1530,9 +1530,13 @@ try {
 
     $projectPath = Join-Path $PSScriptRoot '..\src\InStSanity\InStSanity.csproj'
     $projectSource = Get-Content -LiteralPath $projectPath -Raw
-    if (-not $projectSource.Contains('<ApplicationDisplayVersion>2.199</ApplicationDisplayVersion>') -or
-        -not $projectSource.Contains('<ApplicationVersion>267</ApplicationVersion>')) {
+    if (-not $projectSource.Contains('<ApplicationDisplayVersion>2.200</ApplicationDisplayVersion>') -or
+        -not $projectSource.Contains('<ApplicationVersion>268</ApplicationVersion>')) {
         throw 'The display version and integer application version code must be bumped for this release.'
+    }
+
+    if (-not $document.Content.Contains('else if(r<=5||g<=5||b<=5){data[i]=48;data[i+1]=120;data[i+2]=255;data[i+3]=190}')) {
+        throw 'The clipping warning must mark a dark pixel when any color channel is clipped.'
     }
 
     if (-not $document.Content.Contains('photo-edit-history-pill') -or

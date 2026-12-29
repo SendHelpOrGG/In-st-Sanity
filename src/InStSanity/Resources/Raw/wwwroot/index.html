@@ -1953,7 +1953,7 @@ body[data-theme="v15"] #dyiLinkWrap a { color:var(--t-accent2,#a8ffd1)!important
     <div class="version-history-list" id="versionHistoryList"></div>
   </section>
 </div>
-<button type="button" class="app-version-button" id="appVersionButton" onclick="showVersionHistory()" aria-label="Version 2.199; open version history">v.2.199</button>
+<button type="button" class="app-version-button" id="appVersionButton" onclick="showVersionHistory()" aria-label="Version 2.200; open version history">v.2.200</button>
 <div class="leaving-overlay" id="leavingPromptOverlay" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="leavingPromptTitle">
   <section class="leaving-dialog">
     <h2 id="leavingPromptTitle"><span class="brand-name leaving-title-brand" id="leavingPromptTitleText" data-text="Leaving already?"><span class="brand-part-sanity">Leaving already?</span></span></h2>
@@ -5936,7 +5936,7 @@ function renderPhotoResizeClippingOverlay(pixels,width,height){
   for(let p=0;p<total;p++){
     const i=p*4,r=pixels[i],g=pixels[i+1],b=pixels[i+2];
     if(r>=250||g>=250||b>=250){data[i]=255;data[i+1]=48;data[i+2]=48;data[i+3]=190}
-    else if(r<=5&&g<=5&&b<=5){data[i]=48;data[i+1]=120;data[i+2]=255;data[i+3]=190}
+    else if(r<=5||g<=5||b<=5){data[i]=48;data[i+1]=120;data[i+2]=255;data[i+3]=190}
   }
   ctx.putImageData(out,0,0);clip.hidden=false;
 }
@@ -10962,8 +10962,9 @@ function initializeSavedTheme(){
     setAppTheme('default',true);
   }
 }
-const APP_VERSION='2.199';
+const APP_VERSION='2.200';
 const VERSION_HISTORY=[
+  {version:'2.200',added:'No additions.',removed:'No removals.',fixed:'The clipping warning now marks a dark pixel when any color channel is clipped. One-click looks that tint the shadows now show the shadow warning.',tone:'green'},
   {version:'2.199',added:'Undo, Redo, and Reset in Image Edit now use the Browser Back, Forward, and Reload icons and share one pill. The preview tools share one pill with the zoom controls. The save and reset buttons for One-click looks share one pill. All Image Edit reset buttons now use the Browser Reload icon.',removed:'No removals.',fixed:'No fixes.',tone:'green'},
   {version:'2.198',added:'No new features.',removed:'No removals.',fixed:'The top-bar home icon now sits 1 px lower inside its button.',tone:'green'},
   {version:'2.197',added:'A Reset tab in Settings holds the Full reset button. The Full reset window now matches the exit and Clear cache windows with the animated Imp sticker, cursor-tracking eyes, and hover reactions. You can choose what to reset: app settings, saved posts library and uploaded JSON, download history, post cache, Instagram login session, and custom background. Removed-post crying stickers now switch with the active theme in cards and open posts.',removed:'The Full reset button at the far right of the Settings tabs row and the old plain Full reset window.',fixed:'The crying sticker on removed posts was not theme-aware and kept the old theme colors after a theme change.',tone:'green'},
