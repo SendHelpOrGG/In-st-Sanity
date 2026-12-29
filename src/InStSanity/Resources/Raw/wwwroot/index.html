@@ -1264,16 +1264,12 @@ body[data-theme="v15"] #dyiLinkWrap a { color:var(--t-accent2,#a8ffd1)!important
                 <div class="photo-adjustment-look-heading"><h3>One-click looks</h3><div class="photo-adjustment-look-actions"><button type="button" class="outline photo-look-icon-btn" id="photoResizeLookUpdateBtn" onclick="updatePhotoResizeLookPreset()" aria-label="Update selected one-click look" title="Save changed slider values to the selected look" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h12l3 3v13H4V4z"/><path d="M8 4v6h8V4M8 20v-7h8v7"/></svg></button><button type="button" class="outline photo-look-icon-btn" id="photoResizeLookResetBtn" onclick="resetPhotoResizeLookPreset()" aria-label="Restore selected look defaults" title="Restore the selected look's original default settings" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 7v5h-5"/><path d="M20 12a8 8 0 1 1-2.3-5.6L20 12"/></svg></button></div></div>
                 <div class="photo-adjustment-look-grid" role="group" aria-label="Apply a photo look">
                   <button type="button" class="outline photo-adjustment-look-button" data-photo-look="" aria-pressed="true" title="No look: reset all adjustments" onclick="applyPhotoResizeLook('')">Original</button>
-                  <button type="button" class="outline photo-adjustment-look-button" data-photo-look="noir" aria-pressed="false" title="High-contrast black and white with fine grain and a soft vignette" onclick="applyPhotoResizeLook('noir')">Noir</button>
                   <button type="button" class="outline photo-adjustment-look-button" data-photo-look="vintage" aria-pressed="false" title="Cool blue split-tone, deep shadows, and fine film grain" onclick="applyPhotoResizeLook('vintage')">Vintage</button>
                   <button type="button" class="outline photo-adjustment-look-button" data-photo-look="dreamy" aria-pressed="false" title="Soft pastel glow with lifted shadows and warm highlights" onclick="applyPhotoResizeLook('dreamy')">Dreamy</button>
-                  <button type="button" class="outline photo-adjustment-look-button" data-photo-look="cyberpunk" aria-pressed="false" title="Neon night grade with deep blue shadows, hot magenta highlights, and halation glow" onclick="applyPhotoResizeLook('cyberpunk')">Cyberpunk</button>
                   <button type="button" class="outline photo-adjustment-look-button" data-photo-look="golden" aria-pressed="false" title="Warm golden sunlight with glowing highlights and a gentle vignette" onclick="applyPhotoResizeLook('golden')">Golden Hour</button>
                   <button type="button" class="outline photo-adjustment-look-button" data-photo-look="cinematic" aria-pressed="false" title="Teal and orange color grade with filmic contrast and soft fade" onclick="applyPhotoResizeLook('cinematic')">Cinematic</button>
                   <button type="button" class="outline photo-adjustment-look-button" data-photo-look="punch" aria-pressed="false" title="Bold crisp color with strong vibrance and clarity" onclick="applyPhotoResizeLook('punch')">Punch</button>
                   <button type="button" class="outline photo-adjustment-look-button" data-photo-look="arctic" aria-pressed="false" title="Clean cool light with crisp detail and icy highlights" onclick="applyPhotoResizeLook('arctic')">Arctic</button>
-                  <button type="button" class="outline photo-adjustment-look-button" data-photo-look="blush" aria-pressed="false" title="Soft warm portrait look with gentle rose tones and subtle glow" onclick="applyPhotoResizeLook('blush')">Blush</button>
-                  <button type="button" class="outline photo-adjustment-look-button" data-photo-look="silver" aria-pressed="false" title="Bright monochrome with crisp detail, silvery highlights, and light grain" onclick="applyPhotoResizeLook('silver')">Silver</button>
                   <button type="button" class="outline photo-adjustment-look-button" data-photo-look="moody" aria-pressed="false" title="Dark subdued cinematic grade with cool shadows and muted color" onclick="applyPhotoResizeLook('moody')">Moody</button>
                 </div>
                 <div class="photo-adjustment-control photo-adjustment-look-strength"><label for="photoResizeLookStrength"><span>Look strength</span><output id="photoResizeLookStrengthValue">0%</output></label><input id="photoResizeLookStrength" type="range" min="0" max="100" step="1" value="0" aria-label="Selected look strength" oninput="updatePhotoResizeLookStrength(this.value)" disabled></div>
@@ -1878,7 +1874,7 @@ body[data-theme="v15"] #dyiLinkWrap a { color:var(--t-accent2,#a8ffd1)!important
     <div class="version-history-list" id="versionHistoryList"></div>
   </section>
 </div>
-<button type="button" class="app-version-button" id="appVersionButton" onclick="showVersionHistory()" aria-label="Version 2.185; open version history">v.2.185</button>
+<button type="button" class="app-version-button" id="appVersionButton" onclick="showVersionHistory()" aria-label="Version 2.186; open version history">v.2.186</button>
 <div class="leaving-overlay" id="leavingPromptOverlay" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="leavingPromptTitle">
   <section class="leaving-dialog">
     <h2 id="leavingPromptTitle"><span class="brand-name leaving-title-brand" id="leavingPromptTitleText" data-text="Leaving already?"><span class="brand-part-sanity">Leaving already?</span></span></h2>
@@ -5046,16 +5042,12 @@ const PHOTO_ADJUSTMENT_RANGES=Object.freeze({exposure:[-100,100],brightness:[-10
 const PHOTO_ADJUSTMENT_COLOR_KEYS=new Set(['duotoneShadowColor','duotoneHighlightColor','colorizeColor','splitToneShadowColor','splitToneHighlightColor']);
 const PHOTO_ADJUSTMENT_META_KEYS=new Set(['grainSize','monochromeGrain','halftoneSize','duotoneShadowColor','duotoneHighlightColor','colorizeColor','splitToneShadowColor','splitToneHighlightColor','oldPhotoSeed']);
 const PHOTO_RESIZE_LOOK_DEFAULTS=Object.freeze({
-  noir:{label:'Noir',values:{saturation:-100,contrast:24,highlights:6,shadows:-8,clarity:12,grain:20,grainSize:28,monochromeGrain:true,vignette:20}},
   vintage:{label:'Vintage',values:{exposure:25,brightness:8,contrast:22,gamma:-23,highlights:-14,shadows:-90,temperature:-8,tint:-6,saturation:15,vibrance:-35,sharpness:4,clarity:0,texture:6,blur:0,denoise:0,sepia:0,invert:2,posterize:4,pixelate:0,duotone:25,duotoneShadowColor:'#1B9FC0',duotoneHighlightColor:'#72B8F3',halftone:0,halftoneSize:4,colorize:0,colorizeColor:'#D94F70',grain:100,grainSize:10}},
   dreamy:{label:'Dreamy',values:{exposure:6,brightness:6,contrast:-8,highlights:4,shadows:12,temperature:8,tint:4,saturation:-6,vibrance:8,clarity:-18,texture:-6,glow:42,splitTone:14,splitToneShadowColor:'#A06A8A',splitToneHighlightColor:'#FFD3B8',fade:12,vignette:6,grain:5,grainSize:26}},
-  cyberpunk:{label:'Cyberpunk',values:{exposure:-2,contrast:28,highlights:10,shadows:-12,temperature:-12,tint:18,saturation:12,vibrance:24,sharpness:10,clarity:18,texture:8,splitTone:42,splitToneShadowColor:'#0E1F52',splitToneHighlightColor:'#FF3D9A',glow:22,vignette:18,grain:6,grainSize:20}},
   golden:{label:'Golden Hour',values:{exposure:8,contrast:10,highlights:-6,shadows:10,temperature:34,tint:6,saturation:8,vibrance:18,clarity:4,texture:4,glow:26,splitTone:20,splitToneShadowColor:'#7A4E2A',splitToneHighlightColor:'#FFB65C',fade:4,vignette:12,grain:4,grainSize:30}},
   cinematic:{label:'Cinematic',values:{contrast:18,highlights:-10,shadows:-4,temperature:4,saturation:-4,vibrance:10,sharpness:4,clarity:10,splitTone:46,splitToneShadowColor:'#0F4C5C',splitToneHighlightColor:'#FF9E5E',glow:10,fade:12,vignette:22,grain:10,grainSize:22}},
   punch:{label:'Punch',values:{contrast:16,highlights:6,shadows:6,vibrance:38,saturation:12,sharpness:18,clarity:20,texture:12,vignette:8}},
   arctic:{label:'Arctic',values:{exposure:6,contrast:14,highlights:-4,shadows:8,temperature:-26,tint:-4,saturation:-6,vibrance:14,sharpness:14,clarity:22,texture:10,splitTone:16,splitToneShadowColor:'#2B5B7A',splitToneHighlightColor:'#D9F1FF',glow:6,vignette:8}},
-  blush:{label:'Blush',values:{exposure:6,brightness:4,contrast:-4,highlights:2,shadows:10,temperature:12,tint:8,saturation:4,vibrance:14,sharpness:6,clarity:-10,texture:-6,glow:18,splitTone:18,splitToneShadowColor:'#7A4F73',splitToneHighlightColor:'#FFC2B8',fade:6,vignette:6,grain:4,grainSize:28}},
-  silver:{label:'Silver',values:{saturation:-100,contrast:34,highlights:10,shadows:4,gamma:-8,sharpness:12,clarity:26,texture:14,glow:12,fade:6,vignette:10,grain:5,grainSize:35,monochromeGrain:true}},
   moody:{label:'Moody',values:{exposure:-4,contrast:14,highlights:-18,shadows:-20,temperature:-10,saturation:-22,vibrance:4,clarity:14,splitTone:28,splitToneShadowColor:'#2A3B5C',splitToneHighlightColor:'#C7A27C',fade:8,vignette:28,grain:12,grainSize:24}}
 });
 let PHOTO_RESIZE_LOOKS=JSON.parse(JSON.stringify(PHOTO_RESIZE_LOOK_DEFAULTS));
@@ -10212,8 +10204,9 @@ function initializeSavedTheme(){
     setAppTheme('default',true);
   }
 }
-const APP_VERSION='2.185';
+const APP_VERSION='2.186';
 const VERSION_HISTORY=[
+  {version:'2.186',added:'No new features.',removed:'The Cyberpunk, Noir, Blush, and Silver one-click looks are removed from Image Edit.',fixed:'No fixes.',tone:'green'},
   {version:'2.185',added:'The Saved Posts JSON grid now shows five cards per row when five fixed-size cards fit the page. Otherwise it keeps the four-card fill.',removed:'No removals.',fixed:'Live posts are no longer marked "Post removed" when Instagram shows its broken-embed page or blocks the lookup. The app now confirms removal with a second check, keeps the real reason so the card can retry, and forgets old wrong "Post removed" results from earlier versions.',tone:'green'},
   {version:'2.184',added:'More one-click looks in Image Edit: Original, Golden Hour, Cinematic, Punch, Arctic, Blush, Silver, and Moody. Original resets all adjustments. New sliders: Dehaze, Glow, and Split tone with shadow and highlight tint colors.',removed:'No removals.',fixed:'Dreamy and Cyberpunk are rebuilt to look like professional filters: Dreamy uses a soft pastel glow with lifted shadows, and Cyberpunk uses a deep blue and magenta color grade with halation glow instead of a flat duotone overlay. Noir and Vintage stay the same.',tone:'green'},
   {version:'2.183',added:'No new features.',removed:'No removals.',fixed:'The Post cards size setting now starts at 281 px instead of 278 px. A saved size stays as you set it.',tone:'green'},
