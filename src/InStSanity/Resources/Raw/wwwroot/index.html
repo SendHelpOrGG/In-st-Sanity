@@ -543,6 +543,8 @@ body .top-actions .login-btn{height:35px;min-height:35px}
 .app-hint-tip{position:fixed;left:0;top:0;z-index:100040;max-width:min(340px,calc(100vw - 16px));padding:9px 12px;border:1px solid color-mix(in srgb,var(--t-accent,#38bdf8) 30%,var(--t-card-border,rgba(255,255,255,.16)));border-radius:10px;background:var(--t-modal-bg,var(--t-card-bg,rgba(15,23,42,.96)));color:var(--t-ink,#f1f5f9);box-shadow:var(--shadow,0 18px 50px rgba(0,0,0,.55));font:500 12.5px/1.5 Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;text-align:left;white-space:pre-line;overflow-wrap:anywhere;pointer-events:none;opacity:0;transform:translateY(3px);transition:opacity .12s ease,transform .12s ease;visibility:hidden;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
 .app-hint-tip.show{opacity:1;transform:none;visibility:visible}
 .app-hint-tip.hint-rich{max-width:min(390px,calc(100vw - 16px));padding:12px 14px;white-space:normal}
+/* v2.181: the top-bar home icon sits 2px left and up so it reads centered in its button. */
+body .window-controls .window-control-btn.home-nav svg{transform:translate(-2px,-2px)}
 /* v2.180: the native Browser page covers the viewport, so a hovering hint docks in the left gutter (sidebar) instead. */
 .app-hint-tip.hint-dock-left{min-width:0}
 .app-hint-tip.hint-dock-left .ig-hint{min-width:0}
@@ -1852,7 +1854,7 @@ body[data-theme="v15"] #dyiLinkWrap a { color:var(--t-accent2,#a8ffd1)!important
     <div class="version-history-list" id="versionHistoryList"></div>
   </section>
 </div>
-<button type="button" class="app-version-button" id="appVersionButton" onclick="showVersionHistory()" aria-label="Version 2.180; open version history">v.2.180</button>
+<button type="button" class="app-version-button" id="appVersionButton" onclick="showVersionHistory()" aria-label="Version 2.181; open version history">v.2.181</button>
 <div class="leaving-overlay" id="leavingPromptOverlay" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="leavingPromptTitle">
   <section class="leaving-dialog">
     <h2 id="leavingPromptTitle"><span class="brand-name leaving-title-brand" id="leavingPromptTitleText" data-text="Leaving already?"><span class="brand-part-sanity">Leaving already?</span></span></h2>
@@ -10115,8 +10117,9 @@ function initializeSavedTheme(){
     setAppTheme('default',true);
   }
 }
-const APP_VERSION='2.180';
+const APP_VERSION='2.181';
 const VERSION_HISTORY=[
+  {version:'2.181',added:'No new features.',removed:'No removals.',fixed:'The top-bar home icon now sits 2px left and up, centered in its button.',tone:'green'},
   {version:'2.180',added:'No new features.',removed:'No removals.',fixed:'The top-bar status hint no longer goes under the built-in Browser page. When the hint would cover the Instagram page, it now docks in the free left gutter over the sidebar, so it stays fully visible and on top.',tone:'green'},
   {version:'2.179',added:'No new features.',removed:'No removals.',fixed:'The Browser + Add button now sits lower only when Instagram’s three-dot menu is over the media, as on feed videos. On a photo card the header is above the photo, so the button now stays near the top-right corner of the photo instead of jumping down over it.',tone:'green'},
   {version:'2.178',added:'No new features.',removed:'No removals.',fixed:'Dead posts are now really remembered: the captioned embed page for a removed post says “The link to this photo or video may be broken, or the post may have been removed.” and the app did not count that text as removed, so the card fell back to saved data and asked Instagram again. Now the app marks it “Post removed”, keeps it on disk until you clear the cache, and a relaunch shows the removed card with no request. A refresh of the cover also no longer forgets a remembered removed post.',tone:'green'},
