@@ -17,6 +17,9 @@ public sealed class StoredResolve
 	public bool NeedsSession { get; set; }
 
 	public bool SessionResolved { get; set; }
+
+	/// <summary>True only when the signed-in session also said the post was removed.</summary>
+	public bool RemovedConfirmed { get; set; }
 }
 
 /// <summary>
@@ -174,9 +177,11 @@ public sealed class ResolvedPostStore
 			{
 				var text = await File.ReadAllTextAsync(file, cancellationToken).ConfigureAwait(false);
 				var entry = JsonSerializer.Deserialize<StoredResolve>(text, JsonOptions);
-				// A remembered "post removed" answer stays on disk until the cache is cleared.
-				var rememberedRemoved = entry is { Post: null, Reason: "post_removed" };
-				if (entry is null || (!rememberedRemoved && !_settings.IsFresh(entry.SavedAt, entry.ExpiresAt, now)))
+				// A session-confirmed "post removed" answer stays on disk until the cache is cleared.
+				// An anonymous removed guess is dropped so the next lookup checks the session.
+				var rememberedRemoved = entry is { Post: null, Reason: "post_removed", RemovedConfirmed: true };
+				var unconfirmedRemoved = entry is { Post: null, Reason: "post_removed", RemovedConfirmed: false };
+				if (entry is null || unconfirmedRemoved || (!rememberedRemoved && !_settings.IsFresh(entry.SavedAt, entry.ExpiresAt, now)))
 				{
 					TryDelete(file);
 				}

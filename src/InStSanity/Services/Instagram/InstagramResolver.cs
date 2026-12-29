@@ -179,7 +179,7 @@ public sealed class InstagramResolver
 
 	sealed class CacheEntry
 	{
-		public CacheEntry(ResolvedPost? post, DateTimeOffset savedAt, DateTimeOffset expires, string reason, bool needsSession, bool sessionResolved)
+		public CacheEntry(ResolvedPost? post, DateTimeOffset savedAt, DateTimeOffset expires, string reason, bool needsSession, bool sessionResolved, bool removedConfirmed)
 		{
 			Post = post;
 			SavedAt = savedAt;
@@ -187,6 +187,7 @@ public sealed class InstagramResolver
 			Reason = reason;
 			NeedsSession = needsSession;
 			SessionResolved = sessionResolved;
+			RemovedConfirmed = removedConfirmed;
 		}
 
 		public ResolvedPost? Post { get; }
@@ -201,6 +202,9 @@ public sealed class InstagramResolver
 		public bool NeedsSession { get; }
 
 		public bool SessionResolved { get; }
+
+		/// <summary>True only when the signed-in session also said the post was removed.</summary>
+		public bool RemovedConfirmed { get; }
 	}
 
 	public InstagramResolver(
@@ -221,11 +225,15 @@ public sealed class InstagramResolver
 
 	/// <summary>True while the entry is inside its expiry and the current storage time.</summary>
 	bool IsEntryFresh(CacheEntry entry, DateTimeOffset now) =>
-		IsRemovedEntry(entry) || _cacheSettings.IsFresh(entry.SavedAt, entry.Expires, now);
+		IsConfirmedRemovedEntry(entry) || _cacheSettings.IsFresh(entry.SavedAt, entry.Expires, now);
 
-	/// <summary>True for a remembered "post removed" answer; it stays until the cache is cleared.</summary>
+	/// <summary>True for a "post removed" answer.</summary>
 	static bool IsRemovedEntry(CacheEntry entry) =>
 		entry.Post is null && IsRemovedReason(entry.Reason);
+
+	/// <summary>True only when the signed-in session also said the post was removed.</summary>
+	static bool IsConfirmedRemovedEntry(CacheEntry entry) =>
+		IsRemovedEntry(entry) && entry.RemovedConfirmed;
 
 	/// <summary>Pulls the shortcode out of any Instagram post URL (p / reel / reels / tv).</summary>
 	public static string? TryGetShortcode(string? url)
@@ -382,7 +390,8 @@ public sealed class InstagramResolver
 			stored.ExpiresAt,
 			stored.Reason,
 			stored.NeedsSession,
-			stored.SessionResolved);
+			stored.SessionResolved,
+			stored.RemovedConfirmed);
 
 		if (_cacheSettings.IsFresh(stored.SavedAt, stored.ExpiresAt, now) && stored.Post is { Ok: true } post && !HasExpiredMediaUrl(post, summaryOnly))
 		{
@@ -420,11 +429,12 @@ public sealed class InstagramResolver
 				stored.ExpiresAt,
 				stored.Reason,
 				stored.NeedsSession,
-				stored.SessionResolved);
+				stored.SessionResolved,
+				stored.RemovedConfirmed);
 			_cache[shortcode] = entry;
 		}
 
-		return IsEntryFresh(entry, now) && IsRemovedEntry(entry) ? entry.Reason : null;
+		return IsEntryFresh(entry, now) && IsConfirmedRemovedEntry(entry) ? entry.Reason : null;
 	}
 
 	async Task<ResolvedPost?> ResolveAsync(
@@ -460,16 +470,17 @@ public sealed class InstagramResolver
 					stored.ExpiresAt,
 					stored.Reason,
 					stored.NeedsSession,
-					stored.SessionResolved);
+					stored.SessionResolved,
+					stored.RemovedConfirmed);
 				_cache[shortcode] = entry;
 			}
 		}
 
 		var previousPost = entry?.Post is { Ok: true } prior ? prior : null;
 
-		// refresh=1 skips a cached post, but a remembered removed answer stands until the
-		// cache is cleared: a dead post never comes back.
-		if (entry is not null && IsEntryFresh(entry, now) && (!forceRefresh || IsRemovedEntry(entry)))
+		// refresh=1 skips a cached post, but a session-confirmed removed answer stands
+		// until the cache is cleared: a dead post never comes back.
+		if (entry is not null && IsEntryFresh(entry, now) && (!forceRefresh || IsConfirmedRemovedEntry(entry)))
 		{
 			if (entry.Post is { Ok: true } cachedPost && (summaryOnly || cachedPost.FullResolved))
 			{
@@ -483,7 +494,15 @@ public sealed class InstagramResolver
 			}
 
 			// A remembered failure stands unless the browser session may now see this post.
-			if (entry.Post is null or { Ok: false } && !(entry.NeedsSession && sessionAvailable))
+			// An anonymous "post removed" guess is never final while the session can check it.
+			var removedNeedsCheck = IsRemovedEntry(entry) && !entry.RemovedConfirmed && sessionAvailable;
+			if (IsRemovedEntry(entry) && !entry.RemovedConfirmed && _http.HasInstagramSession && _gate.IsSessionBlocked)
+			{
+				_failureReasons[shortcode] = "session_blocked";
+				return null;
+			}
+
+			if (entry.Post is null or { Ok: false } && !(entry.NeedsSession && sessionAvailable) && !removedNeedsCheck)
 			{
 				if (entry.Reason.Length > 0)
 				{
@@ -500,9 +519,10 @@ public sealed class InstagramResolver
 		var reason = "exception";
 		var needsSession = false;
 		var usedSession = false;
+		var removedConfirmed = false;
 		try
 		{
-			(post, reason, needsSession, usedSession) = await ResolveCoreAsync(
+			(post, reason, needsSession, usedSession, removedConfirmed) = await ResolveCoreAsync(
 					shortcode,
 					summaryOnly,
 					allowSession,
@@ -536,7 +556,7 @@ public sealed class InstagramResolver
 			_failureReasons.TryRemove(shortcode, out _);
 			var keepSavedAt = DateTimeOffset.UtcNow;
 			var keepUntil = keepSavedAt + FailureLifetime;
-			var keep = new CacheEntry(previousPost, keepSavedAt, keepUntil, string.Empty, true, entry?.SessionResolved ?? false);
+			var keep = new CacheEntry(previousPost, keepSavedAt, keepUntil, string.Empty, true, entry?.SessionResolved ?? false, false);
 			_cache[shortcode] = keep;
 			await _store.WriteAsync(
 					shortcode,
@@ -548,6 +568,7 @@ public sealed class InstagramResolver
 						Reason = string.Empty,
 						NeedsSession = true,
 						SessionResolved = entry?.SessionResolved ?? false,
+						RemovedConfirmed = false,
 					},
 					CancellationToken.None)
 				.ConfigureAwait(false);
@@ -583,13 +604,14 @@ public sealed class InstagramResolver
 		else
 		{
 			// A stop is not a fact about the post: do not remember it as a failed post.
-			// A removed post is a fact that does not change: keep it until the cache is cleared.
+			// Only a removed answer confirmed by the signed-in session stays until the cache
+			// is cleared; an unconfirmed removed guess expires like a normal failure.
 			expires = transient ? written
-				: IsRemovedReason(reason) ? DateTimeOffset.MaxValue
+				: IsRemovedReason(reason) ? (removedConfirmed ? DateTimeOffset.MaxValue : written + FailureLifetime)
 				: written + FailureLifetime;
 		}
 
-		_cache[shortcode] = new CacheEntry(post, written, expires, reason, needsSession, usedSession);
+		_cache[shortcode] = new CacheEntry(post, written, expires, reason, needsSession, usedSession, removedConfirmed);
 
 		if (!transient)
 		{
@@ -603,6 +625,7 @@ public sealed class InstagramResolver
 						Reason = reason,
 						NeedsSession = needsSession,
 						SessionResolved = usedSession || post?.SessionResolved == true,
+						RemovedConfirmed = removedConfirmed,
 					},
 					CancellationToken.None)
 				.ConfigureAwait(false);
@@ -1074,11 +1097,8 @@ public sealed class InstagramResolver
 			return (null, reason);
 		}
 
-		if (reason == "post_removed")
-		{
-			return (null, "post_removed");
-		}
-
+		// A media-info "post_removed" answer is not proof on its own: restricted posts can
+		// look the same there. The logged-in post page is the final check before removal.
 		// Restricted posts can leave the media-info JSON empty even for a signed-in
 		// session. The logged-in post page carries the same post JSON, so read it there.
 		var (pageHtml, pageReason) = await FetchHtmlAsync(
@@ -1107,6 +1127,11 @@ public sealed class InstagramResolver
 				return (null, "post_removed");
 			}
 
+			if (reason == "post_removed")
+			{
+				return (null, "no_media");
+			}
+
 			return (null, reason.Length > 0 ? reason : "no_media");
 		}
 
@@ -1120,6 +1145,11 @@ public sealed class InstagramResolver
 			return (null, "post_removed");
 		}
 
+		if (reason == "post_removed")
+		{
+			return (null, pageReason.Length > 0 ? pageReason : "no_media");
+		}
+
 		return (null, reason.Length > 0 ? reason : pageReason);
 	}
 
@@ -1128,7 +1158,7 @@ public sealed class InstagramResolver
 	/// of a restricted post, and save-free.net only for an explicit request when Instagram
 	/// gave nothing usable.
 	/// </summary>
-	async Task<(ResolvedPost? Post, string Reason, bool NeedsSession, bool UsedSession)> ResolveCoreAsync(
+	async Task<(ResolvedPost? Post, string Reason, bool NeedsSession, bool UsedSession, bool RemovedConfirmed)> ResolveCoreAsync(
 		string shortcode,
 		bool summaryOnly,
 		bool allowSession,
@@ -1145,15 +1175,15 @@ public sealed class InstagramResolver
 				.ConfigureAwait(false);
 			if (sessionPost is not null)
 			{
-				return (sessionPost, string.Empty, false, true);
+				return (sessionPost, string.Empty, false, true, false);
 			}
 
 			if (IsTransientFailure(sessionReason))
 			{
-				return (null, sessionReason, false, false);
+				return (null, sessionReason, false, false, false);
 			}
 
-			return (cachedPost, string.Empty, true, false);
+			return (cachedPost, string.Empty, true, false, false);
 		}
 
 		// An explicit retry of a restricted card (summary with session allowed) asks the
@@ -1165,18 +1195,21 @@ public sealed class InstagramResolver
 				.ConfigureAwait(false);
 			if (sessionPost is not null)
 			{
-				return (sessionPost, string.Empty, false, true);
+				return (sessionPost, string.Empty, false, true, false);
 			}
 
 			if (IsTransientFailure(sessionReason))
 			{
-				return (null, sessionReason, false, false);
+				return (null, sessionReason, false, false, false);
 			}
 
+			// The session is the final check: only it can confirm "post removed".
 			if (sessionReason == "post_removed")
 			{
-				return (null, "post_removed", false, false);
+				return (null, "post_removed", false, false, true);
 			}
+
+			return (null, sessionReason.Length > 0 ? sessionReason : "no_media", true, false, false);
 		}
 
 		var htmlFallback = !(allowSession && sessionAvailable && !summaryOnly);
@@ -1185,13 +1218,14 @@ public sealed class InstagramResolver
 
 		if (anonymous is not null && (summaryOnly || anonymous.FullResolved))
 		{
-			return (anonymous, string.Empty, false, false);
+			return (anonymous, string.Empty, false, false, false);
 		}
 
-		// A wall is the only signal that lets the session path run for a given post. A timeout
-		// or a missing network is not: retrying those with the session would turn normal failures
-		// into account traffic.
-		var needsSession = IsWallReason(anonymousReason);
+		// A wall or an anonymous "post removed" answer lets the session path run for this
+		// post. A timeout or a missing network does not: retrying those with the session
+		// would turn normal failures into account traffic.
+		var anonymousSaidRemoved = anonymousReason == "post_removed";
+		var needsSession = IsWallReason(anonymousReason) || anonymousSaidRemoved;
 		var trySession = sessionAvailable &&
 			(needsSession || (anonymous is not null && !anonymous.FullResolved));
 
@@ -1201,17 +1235,34 @@ public sealed class InstagramResolver
 				.ConfigureAwait(false);
 			if (sessionPost is not null)
 			{
-				return (sessionPost, string.Empty, false, true);
+				return (sessionPost, string.Empty, false, true, false);
 			}
 
 			if (anonymous is null && IsTransientFailure(sessionReason))
 			{
-				return (null, sessionReason, needsSession, false);
+				return (null, sessionReason, needsSession, false, false);
+			}
+
+			if (anonymousSaidRemoved)
+			{
+				// Triple check: a live session post wins, and a session check that does not
+				// also say "post removed" must never become a removed card.
+				if (sessionReason == "post_removed")
+				{
+					return (null, "post_removed", false, false, true);
+				}
+
+				if (IsTransientFailure(sessionReason))
+				{
+					return (null, sessionReason, true, false, false);
+				}
+
+				return (null, sessionReason.Length > 0 ? sessionReason : "no_media", true, false, false);
 			}
 
 			if (anonymous is null && sessionReason == "post_removed")
 			{
-				return (null, "post_removed", needsSession, false);
+				return (null, "post_removed", needsSession, false, true);
 			}
 		}
 
@@ -1251,16 +1302,22 @@ public sealed class InstagramResolver
 					WithPictures(anonymous, shortcode, pictures, sourceKind),
 					string.Empty,
 					false,
+					false,
 					false);
 			}
 		}
 
 		if (anonymous is not null)
 		{
-			return (anonymous, string.Empty, needsSession, false);
+			return (anonymous, string.Empty, needsSession, false, false);
 		}
 
-		return (null, anonymousReason, needsSession, false);
+		if (anonymousSaidRemoved && _http.HasInstagramSession && _gate.IsSessionBlocked)
+		{
+			return (null, "session_blocked", true, false, false);
+		}
+
+		return (null, anonymousReason, needsSession, false, false);
 	}
 
 	/// <summary>

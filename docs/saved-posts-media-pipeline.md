@@ -86,8 +86,14 @@ Failure reasons surfaced today: `login_wall` (redirected to `/accounts/login`),
 with `post_removed` is kept on disk until the cache is cleared, and `/api/cached-summaries`
 returns it, so a restart shows the removed card with no request to Instagram. The removed
 check also matches the captioned embed's broken-post page (`EmbedBrokenMedia`, "The link to
-this photo or video may be broken, or the post may have been removed."). A `refresh=1`
-request never clears a remembered removed answer.
+this photo or video may be broken, or the post may have been removed."). That page and an
+anonymous 404 also appear for live age-restricted and follower-only posts, so an anonymous
+`post_removed` answer is only a guess. When a signed-in session is available, the resolver
+checks the media-info JSON and the logged-in post page with that session before it says
+`post_removed`: a live post wins, a session refusal or failed check is kept as its own
+reason, and only a session-confirmed `post_removed` answer is remembered until the cache is
+cleared. Old unconfirmed removed records are ignored and checked again. A `refresh=1`
+request never clears a session-confirmed removed answer.
 
 `/api/resolve-owners` resolves just the account (for full-list search) the same way.
 

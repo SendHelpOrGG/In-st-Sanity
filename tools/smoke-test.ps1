@@ -1530,8 +1530,8 @@ try {
 
     $projectPath = Join-Path $PSScriptRoot '..\src\InStSanity\InStSanity.csproj'
     $projectSource = Get-Content -LiteralPath $projectPath -Raw
-    if (-not $projectSource.Contains('<ApplicationDisplayVersion>2.194</ApplicationDisplayVersion>') -or
-        -not $projectSource.Contains('<ApplicationVersion>262</ApplicationVersion>')) {
+    if (-not $projectSource.Contains('<ApplicationDisplayVersion>2.195</ApplicationDisplayVersion>') -or
+        -not $projectSource.Contains('<ApplicationVersion>263</ApplicationVersion>')) {
         throw 'The display version and integer application version code must be bumped for this release.'
     }
 
@@ -1635,8 +1635,10 @@ try {
     }
     if (-not $document.Content.Contains('@container (min-width:1680px) {') -or
         -not $document.Content.Contains('#postGrid { grid-template-columns:repeat(5,minmax(0,1fr)); }') -or
-        -not $document.Content.Contains('function isRemovedPostReason(reason){const r=String(reason||'''');return r===''post_removed''||r===''no_media''}')) {
-        throw 'The Saved Posts JSON grid must add a fifth card when five fixed-size cards fit, and the removed check must keep the v2.184 behavior.'
+        -not $document.Content.Contains('function isRemovedPostReason(reason){const r=String(reason||'''');return r===''post_removed''}') -or
+        -not $document.Content.Contains('function isSessionWallReason(reason){const r=String(reason||'''');return r===''no_media''||r===''login_wall''||r===''http_401''||r===''http_403''||r===''http_404''||r===''post_removed''}') -or
+        -not $document.Content.Contains('resolveFailedReason:isRemovedPostReason(p.resolveFailedReason)?'''':String(p.resolveFailedReason||''''),mediaLoaded:false')) {
+        throw 'The Saved Posts JSON grid must add a fifth card when five fixed-size cards fit, and only a session-checked removed answer may show as Post removed.'
     }
     if (-not $document.Content.Contains('.app-hint-tip.hint-dock-left{') -or
         -not $document.Content.Contains("t.classList.add('hint-dock-left')") -or
@@ -2068,16 +2070,20 @@ try {
         -not $resolverSource.Contains('if (embedFirst)') -or
         -not $resolverSource.Contains('EmbedBrokenMedia') -or
         -not $resolverSource.Contains('post may have been removed') -or
-        -not $resolverSource.Contains('(!forceRefresh || IsRemovedEntry(entry))') -or
+        -not $resolverSource.Contains('(!forceRefresh || IsConfirmedRemovedEntry(entry))') -or
         -not $resolverSource.Contains('ResolveAnonymousAsync(shortcode, htmlFallback, summaryOnly, cancellationToken)') -or
         -not $resolverSource.Contains('GetCachedFailureReasonAsync(string? url, CancellationToken cancellationToken)') -or
-        -not $resolverSource.Contains('IsRemovedReason(reason) ? DateTimeOffset.MaxValue') -or
-        -not $resolverSource.Contains('IsRemovedEntry(entry) || _cacheSettings.IsFresh(entry.SavedAt, entry.Expires, now)') -or
+        -not $resolverSource.Contains('IsRemovedReason(reason) ? (removedConfirmed ? DateTimeOffset.MaxValue : written + FailureLifetime)') -or
+        -not $resolverSource.Contains('IsConfirmedRemovedEntry(entry) || _cacheSettings.IsFresh(entry.SavedAt, entry.Expires, now)') -or
+        -not $resolverSource.Contains('var anonymousSaidRemoved = anonymousReason == "post_removed";') -or
+        -not $resolverSource.Contains('if (anonymousSaidRemoved)') -or
+        -not $resolverSource.Contains('if (sessionReason == "post_removed")') -or
         -not $resolvedStoreSource.Contains('rememberedRemoved') -or
+        -not $resolvedStoreSource.Contains('RemovedConfirmed') -or
         -not $resolveEndpointsSource.Contains('GetCachedFailureReasonAsync(url, cancellationToken)')) {
-        throw 'Card summaries must try the captioned embed first, and removed posts must stay remembered on disk until the cache is cleared.'
+        throw 'Card summaries must try the captioned embed first, and only a session-confirmed removed post may stay remembered on disk until the cache is cleared.'
     }
-    $resolveCoreStart = $resolverSource.IndexOf('async Task<(ResolvedPost? Post, string Reason)> ResolveCoreAsync', [System.StringComparison]::Ordinal)
+    $resolveCoreStart = $resolverSource.IndexOf('async Task<(ResolvedPost? Post, string Reason, bool NeedsSession, bool UsedSession, bool RemovedConfirmed)> ResolveCoreAsync', [System.StringComparison]::Ordinal)
     if ($resolveCoreStart -lt 0) { throw 'InstagramResolver.ResolveCoreAsync was not found.' }
     $resolveCoreEnd = $resolverSource.IndexOf('static bool NeedsSaveFree', $resolveCoreStart, [System.StringComparison]::Ordinal)
     if ($resolveCoreEnd -le $resolveCoreStart) { throw 'The resolver core boundary was not found.' }
