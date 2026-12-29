@@ -544,7 +544,7 @@ body .top-actions .login-btn{height:35px;min-height:35px}
 .app-hint-tip.show{opacity:1;transform:none;visibility:visible}
 .app-hint-tip.hint-rich{max-width:min(390px,calc(100vw - 16px));padding:12px 14px;white-space:normal}
 /* v2.181: the top-bar home icon sits 2px left and up so it reads centered in its button. */
-body .window-controls .window-control-btn.home-nav svg{transform:translate(-2px,-2px)}
+body .window-controls .window-control-btn.home-nav svg{transform:translate(-2px,-1px)}
 /* v2.180: the native Browser page covers the viewport, so a hovering hint docks in the left gutter (sidebar) instead. */
 .app-hint-tip.hint-dock-left{min-width:0}
 .app-hint-tip.hint-dock-left .ig-hint{min-width:0}
@@ -1947,7 +1947,7 @@ body[data-theme="v15"] #dyiLinkWrap a { color:var(--t-accent2,#a8ffd1)!important
     <div class="version-history-list" id="versionHistoryList"></div>
   </section>
 </div>
-<button type="button" class="app-version-button" id="appVersionButton" onclick="showVersionHistory()" aria-label="Version 2.197; open version history">v.2.197</button>
+<button type="button" class="app-version-button" id="appVersionButton" onclick="showVersionHistory()" aria-label="Version 2.198; open version history">v.2.198</button>
 <div class="leaving-overlay" id="leavingPromptOverlay" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="leavingPromptTitle">
   <section class="leaving-dialog">
     <h2 id="leavingPromptTitle"><span class="brand-name leaving-title-brand" id="leavingPromptTitleText" data-text="Leaving already?"><span class="brand-part-sanity">Leaving already?</span></span></h2>
@@ -10956,8 +10956,9 @@ function initializeSavedTheme(){
     setAppTheme('default',true);
   }
 }
-const APP_VERSION='2.197';
+const APP_VERSION='2.198';
 const VERSION_HISTORY=[
+  {version:'2.198',added:'No new features.',removed:'No removals.',fixed:'The top-bar home icon now sits 1 px lower inside its button.',tone:'green'},
   {version:'2.197',added:'A Reset tab in Settings holds the Full reset button. The Full reset window now matches the exit and Clear cache windows with the animated Imp sticker, cursor-tracking eyes, and hover reactions. You can choose what to reset: app settings, saved posts library and uploaded JSON, download history, post cache, Instagram login session, and custom background. Removed-post crying stickers now switch with the active theme in cards and open posts.',removed:'The Full reset button at the far right of the Settings tabs row and the old plain Full reset window.',fixed:'The crying sticker on removed posts was not theme-aware and kept the old theme colors after a theme change.',tone:'green'},
   {version:'2.196',added:'No new features.',removed:'No removals.',fixed:'Dead posts again show the crying sticker and "Post removed". A post is confirmed removed when the anonymous check says removed and your signed-in session also cannot find it (no media or 404). A live session post still loads normally, and a wall, block or temporary error still keeps its own reason.',tone:'green'},
   {version:'2.195',added:'No new features.',removed:'No removals.',fixed:'Age-restricted and follower-only posts no longer show as "Post removed". An anonymous "post removed" answer is only a guess: the app now checks the post with your signed-in session before it shows "Post removed". A live session post loads normally, and a failed or unconfirmed session check no longer counts as removed. Only a session-confirmed removed answer is remembered, old unconfirmed removed cards are checked again, and "No media found" is no longer shown as "Post removed".',tone:'green'},
