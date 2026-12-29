@@ -5,9 +5,6 @@ namespace InStSanity.Services.Instagram;
 /// <summary>One cached resolve or failure, as saved on disk.</summary>
 public sealed class StoredResolve
 {
-	/// <summary>Format version of the record; old wrong removed verdicts are ignored.</summary>
-	public int Version { get; set; }
-
 	public DateTimeOffset SavedAt { get; set; }
 
 	public DateTimeOffset ExpiresAt { get; set; }
@@ -34,9 +31,6 @@ public sealed class StoredResolve
 /// </remarks>
 public sealed class ResolvedPostStore
 {
-	/// <summary>Bumped when a remembered failure verdict is no longer trusted.</summary>
-	public const int CurrentVersion = 3;
-
 	static readonly JsonSerializerOptions JsonOptions = new()
 	{
 		PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
@@ -72,8 +66,7 @@ public sealed class ResolvedPostStore
 			}
 
 			var text = await File.ReadAllTextAsync(path, cancellationToken).ConfigureAwait(false);
-			var entry = JsonSerializer.Deserialize<StoredResolve>(text, JsonOptions);
-			return IsStaleRemoved(entry) ? null : entry;
+			return JsonSerializer.Deserialize<StoredResolve>(text, JsonOptions);
 		}
 		catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException)
 		{
@@ -93,7 +86,6 @@ public sealed class ResolvedPostStore
 		try
 		{
 			System.IO.Directory.CreateDirectory(Directory);
-			entry.Version = CurrentVersion;
 			var json = JsonSerializer.Serialize(entry, JsonOptions);
 			await File.WriteAllTextAsync(temporary, json, cancellationToken).ConfigureAwait(false);
 			File.Move(temporary, path, overwrite: true);
@@ -129,7 +121,7 @@ public sealed class ResolvedPostStore
 			{
 				var text = await File.ReadAllTextAsync(file, cancellationToken).ConfigureAwait(false);
 				var entry = JsonSerializer.Deserialize<StoredResolve>(text, JsonOptions);
-				if (entry is not null && !IsStaleRemoved(entry))
+				if (entry is not null)
 				{
 					entries.Add(entry);
 				}
@@ -184,8 +176,7 @@ public sealed class ResolvedPostStore
 				var entry = JsonSerializer.Deserialize<StoredResolve>(text, JsonOptions);
 				// A remembered "post removed" answer stays on disk until the cache is cleared.
 				var rememberedRemoved = entry is { Post: null, Reason: "post_removed" };
-				var staleRemoved = IsStaleRemoved(entry);
-				if (entry is null || staleRemoved || (!rememberedRemoved && !_settings.IsFresh(entry.SavedAt, entry.ExpiresAt, now)))
+				if (entry is null || (!rememberedRemoved && !_settings.IsFresh(entry.SavedAt, entry.ExpiresAt, now)))
 				{
 					TryDelete(file);
 				}
@@ -223,9 +214,6 @@ public sealed class ResolvedPostStore
 
 		return removed;
 	}
-
-	static bool IsStaleRemoved(StoredResolve? entry) =>
-		entry is { Post: null, Reason: "post_removed" } && entry.Version < CurrentVersion;
 
 	string[] GetFiles(string pattern)
 	{

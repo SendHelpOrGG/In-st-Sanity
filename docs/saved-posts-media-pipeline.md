@@ -84,7 +84,10 @@ Failure reasons surfaced today: `login_wall` (redirected to `/accounts/login`),
 `http_401/404/…`, `no_media`, `bad_url`, `timeout`, `unreachable`. Failures are remembered
 10 minutes (`summaryResolutionCoolingDown`) so a dead post is not hammered. A post answered
 with `post_removed` is kept on disk until the cache is cleared, and `/api/cached-summaries`
-returns it, so a restart shows the removed card with no request to Instagram. The captioned embed's broken-post page (`EmbedBrokenMedia`, "The link to this photo or video may be broken, or the post may have been removed.") also appears for live restricted posts, and anonymous media-info 404/400/empty answers happen for those posts too. The anonymous path marks a post `post_removed` only when the captioned embed page and the media-info JSON both miss it (embed broken page or 404, plus media-info `no_media`/404/400/empty). When the browser session is available, an anonymous lookup that reaches that verdict asks the session once first: a live post wins, and a failed session check keeps the removed verdict. A card with `no_media` is not shown as removed. Old `post_removed` records from before this rule (record version below 3) are ignored and removed. An explicit open or retry with the signed-in session rechecks a remembered removed answer. A `refresh=1` request never clears a confirmed removed answer.
+returns it, so a restart shows the removed card with no request to Instagram. The removed
+check also matches the captioned embed's broken-post page (`EmbedBrokenMedia`, "The link to
+this photo or video may be broken, or the post may have been removed."). A `refresh=1`
+request never clears a remembered removed answer.
 
 `/api/resolve-owners` resolves just the account (for full-list search) the same way.
 

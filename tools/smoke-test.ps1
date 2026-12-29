@@ -1530,8 +1530,8 @@ try {
 
     $projectPath = Join-Path $PSScriptRoot '..\src\InStSanity\InStSanity.csproj'
     $projectSource = Get-Content -LiteralPath $projectPath -Raw
-    if (-not $projectSource.Contains('<ApplicationDisplayVersion>2.193</ApplicationDisplayVersion>') -or
-        -not $projectSource.Contains('<ApplicationVersion>261</ApplicationVersion>')) {
+    if (-not $projectSource.Contains('<ApplicationDisplayVersion>2.194</ApplicationDisplayVersion>') -or
+        -not $projectSource.Contains('<ApplicationVersion>262</ApplicationVersion>')) {
         throw 'The display version and integer application version code must be bumped for this release.'
     }
 
@@ -1635,9 +1635,8 @@ try {
     }
     if (-not $document.Content.Contains('@container (min-width:1680px) {') -or
         -not $document.Content.Contains('#postGrid { grid-template-columns:repeat(5,minmax(0,1fr)); }') -or
-        -not $document.Content.Contains('function isRemovedPostReason(reason){const r=String(reason||'''');return r===''post_removed''}') -or
-        -not $document.Content.Contains("r==='http_404'||r==='http_400'")) {
-        throw 'The Saved Posts JSON grid must add a fifth card when it fits, and only a confirmed removed post may show the removed card.'
+        -not $document.Content.Contains('function isRemovedPostReason(reason){const r=String(reason||'''');return r===''post_removed''||r===''no_media''}')) {
+        throw 'The Saved Posts JSON grid must add a fifth card when five fixed-size cards fit, and the removed check must keep the v2.184 behavior.'
     }
     if (-not $document.Content.Contains('.app-hint-tip.hint-dock-left{') -or
         -not $document.Content.Contains("t.classList.add('hint-dock-left')") -or
@@ -2069,31 +2068,12 @@ try {
         -not $resolverSource.Contains('if (embedFirst)') -or
         -not $resolverSource.Contains('EmbedBrokenMedia') -or
         -not $resolverSource.Contains('post may have been removed') -or
-        -not $resolverSource.Contains('// The broken embed page is not proof of removal on its own: live restricted posts') -or
-        -not $resolverSource.Contains('var embedFetchReason = fetchReason == RemovedReason ? "http_404" : fetchReason;') -or
-        -not $resolverSource.Contains('var recheckRemoved = entry is not null && IsRemovedEntry(entry) && sessionAvailable &&') -or
-        -not $resolverSource.Contains('kind == InstagramRequestKind.Session && IsRemovedPage(body) ? RemovedReason : "no_media"') -or
-        -not $resolvedStoreSource.Contains('public const int CurrentVersion = 3;') -or
-        -not $resolvedStoreSource.Contains('IsStaleRemoved(entry)') -or
         -not $resolverSource.Contains('(!forceRefresh || IsRemovedEntry(entry))') -or
         -not $resolverSource.Contains('ResolveAnonymousAsync(shortcode, htmlFallback, summaryOnly, cancellationToken)') -or
         -not $resolverSource.Contains('GetCachedFailureReasonAsync(string? url, CancellationToken cancellationToken)') -or
         -not $resolverSource.Contains('IsRemovedReason(reason) ? DateTimeOffset.MaxValue') -or
         -not $resolverSource.Contains('IsRemovedEntry(entry) || _cacheSettings.IsFresh(entry.SavedAt, entry.Expires, now)') -or
         -not $resolvedStoreSource.Contains('rememberedRemoved') -or
-        -not $resolverSource.Contains('kind == InstagramRequestKind.Session && (status == 404 || status == 400)') -or
-        -not $resolverSource.Contains('static bool IsRemovedConfirmationReason(string reason)') -or
-        -not $resolverSource.Contains('IsRemovedConfirmationReason(reason) ? RemovedReason : reason') -or
-        -not $resolverSource.Contains('static bool IsWallReason(string reason)') -or
-        -not $resolverSource.Contains('reason is "login_wall" or "http_401" or "http_403" or "http_404" or "http_400" or "no_media"') -or
-        -not $resolverSource.Contains('_failureReasons[shortcode] = RemovedReason;') -or
-        -not $resolverSource.Contains('if (recheckRemoved && post is null && reason != RemovedReason)') -or
-        -not $resolverSource.Contains('if (embedSaidRemoved && IsRemovedConfirmationReason(infoReason))') -or
-        -not $resolverSource.Contains('var removedConfirmed = fetchReason == RemovedReason && IsRemovedConfirmationReason(infoReason);') -or
-        -not $resolverSource.Contains('if (post is null && reason == RemovedReason && !usedSession && !allowSession &&') -or
-        -not $resolverSource.Contains('var retryWall = allowSession && entry is not null && entry.Post is null && IsWallReason(entry.Reason);') -or
-        -not $resolverSource.Contains('the link you followed may be broken') -or
-        -not $resolverSource.Contains('post isn&#39;t available') -or
         -not $resolveEndpointsSource.Contains('GetCachedFailureReasonAsync(url, cancellationToken)')) {
         throw 'Card summaries must try the captioned embed first, and removed posts must stay remembered on disk until the cache is cleared.'
     }

@@ -467,15 +467,9 @@ public sealed class InstagramResolver
 
 		var previousPost = entry?.Post is { Ok: true } prior ? prior : null;
 
-		// refresh=1 skips a cached post. A remembered removed answer stands for automatic
-		// lookups, but an explicit open or retry with the signed-in session checks it again:
-		// live restricted posts can look removed to the anonymous path.
-		var recheckRemoved = entry is not null && IsRemovedEntry(entry) && sessionAvailable &&
-			(forceRefresh || !summaryOnly);
-		// An explicit open or signed-in retry re-asks a remembered wall failure even when
-		// the session is not available, so the public post page check can run again.
-		var retryWall = allowSession && entry is not null && entry.Post is null && IsWallReason(entry.Reason);
-		if (entry is not null && IsEntryFresh(entry, now) && (!forceRefresh || IsRemovedEntry(entry)) && !recheckRemoved && !retryWall)
+		// refresh=1 skips a cached post, but a remembered removed answer stands until the
+		// cache is cleared: a dead post never comes back.
+		if (entry is not null && IsEntryFresh(entry, now) && (!forceRefresh || IsRemovedEntry(entry)))
 		{
 			if (entry.Post is { Ok: true } cachedPost && (summaryOnly || cachedPost.FullResolved))
 			{
@@ -530,36 +524,6 @@ public sealed class InstagramResolver
 		{
 			// The UI shows a "Your session" label when the signed-in session loaded a post.
 			post.SessionResolved = true;
-		}
-
-		// The anonymous path marks a post removed only when the captioned embed and the
-		// media-info JSON both miss it. Live restricted posts can look the same way, so
-		// when the browser session is available and this lookup did not use it yet, ask
-		// the session once: a live post wins, and a failed session check keeps the removed
-		// verdict instead of turning the card into "No media found".
-		if (post is null && reason == RemovedReason && !usedSession && !allowSession &&
-			_http.HasInstagramSession && !_gate.IsSessionBlocked)
-		{
-			var (sessionPost, _) = await ResolveWithSessionAsync(shortcode, cancellationToken).ConfigureAwait(false);
-			if (sessionPost is not null)
-			{
-				sessionPost.SessionResolved = true;
-				post = sessionPost;
-				reason = string.Empty;
-				usedSession = true;
-			}
-		}
-
-		// An explicit open or retry rechecks a remembered removed post with the session.
-		// When that check finds nothing but also does not prove the post is live, keep the
-		// remembered removed card instead of replacing it with "No media found".
-		if (recheckRemoved && post is null && reason != RemovedReason)
-		{
-			if (entry is not null && IsRemovedEntry(entry))
-			{
-				_failureReasons[shortcode] = RemovedReason;
-				return null;
-			}
 		}
 
 		if (post is null && previousPost is not null && !IsTransientFailure(reason))
@@ -658,82 +622,36 @@ public sealed class InstagramResolver
 	{
 		// The captioned embed page for a removed post shows the EmbedBrokenMedia block
 		// with "The link to this photo or video may be broken, or the post may have been removed."
-		// The class name is the same in every language. Signed-in pages use the generic
-		// "Sorry, this page isn't available" page with the apostrophe encoded in several ways.
+		// The class name is the same in every language.
 		return html.Contains("EmbedBrokenMedia", StringComparison.OrdinalIgnoreCase)
 			|| html.Contains("link to this photo or video may be broken", StringComparison.OrdinalIgnoreCase)
 			|| html.Contains("post may have been removed", StringComparison.OrdinalIgnoreCase)
-			|| html.Contains("the link you followed may be broken", StringComparison.OrdinalIgnoreCase)
-			|| html.Contains("the link you followed may be invalid", StringComparison.OrdinalIgnoreCase)
 			|| html.Contains("page isn't available", StringComparison.OrdinalIgnoreCase)
 			|| html.Contains("page isn&#x27;t available", StringComparison.OrdinalIgnoreCase)
-			|| html.Contains("page isn&#39;t available", StringComparison.OrdinalIgnoreCase)
 			|| html.Contains("page isn&apos;t available", StringComparison.OrdinalIgnoreCase)
-			|| html.Contains("page isn&rsquo;t available", StringComparison.OrdinalIgnoreCase)
 			|| html.Contains("page isn’t available", StringComparison.OrdinalIgnoreCase)
 			|| html.Contains("page is not available", StringComparison.OrdinalIgnoreCase)
 			|| html.Contains("page is no longer available", StringComparison.OrdinalIgnoreCase)
-			|| html.Contains("page not found", StringComparison.OrdinalIgnoreCase)
 			|| html.Contains("page may have been removed", StringComparison.OrdinalIgnoreCase)
 			|| html.Contains("page may have been deleted", StringComparison.OrdinalIgnoreCase)
 			|| html.Contains("post has been removed", StringComparison.OrdinalIgnoreCase)
 			|| html.Contains("post was removed", StringComparison.OrdinalIgnoreCase)
-			|| html.Contains("post has been deleted", StringComparison.OrdinalIgnoreCase)
-			|| html.Contains("post was deleted", StringComparison.OrdinalIgnoreCase)
 			|| html.Contains("post is no longer available", StringComparison.OrdinalIgnoreCase)
-			|| html.Contains("post isn't available", StringComparison.OrdinalIgnoreCase)
-			|| html.Contains("post isn&#x27;t available", StringComparison.OrdinalIgnoreCase)
-			|| html.Contains("post isn&#39;t available", StringComparison.OrdinalIgnoreCase)
-			|| html.Contains("post isn&apos;t available", StringComparison.OrdinalIgnoreCase)
-			|| html.Contains("post isn’t available", StringComparison.OrdinalIgnoreCase)
-			|| html.Contains("post is not available", StringComparison.OrdinalIgnoreCase)
-			|| html.Contains("post unavailable", StringComparison.OrdinalIgnoreCase)
 			|| html.Contains("this post is unavailable", StringComparison.OrdinalIgnoreCase)
-			|| html.Contains("this post is no longer available", StringComparison.OrdinalIgnoreCase)
-			|| html.Contains("content isn't available", StringComparison.OrdinalIgnoreCase)
-			|| html.Contains("content isn&#x27;t available", StringComparison.OrdinalIgnoreCase)
-			|| html.Contains("content isn&#39;t available", StringComparison.OrdinalIgnoreCase)
-			|| html.Contains("content isn&apos;t available", StringComparison.OrdinalIgnoreCase)
-			|| html.Contains("content isn’t available", StringComparison.OrdinalIgnoreCase)
-			|| html.Contains("content is not available", StringComparison.OrdinalIgnoreCase)
-			|| html.Contains("content is no longer available", StringComparison.OrdinalIgnoreCase)
-			|| html.Contains("media not found", StringComparison.OrdinalIgnoreCase)
-			|| html.Contains("media_not_found", StringComparison.OrdinalIgnoreCase)
-			|| html.Contains("media has been removed", StringComparison.OrdinalIgnoreCase)
-			|| html.Contains("can't load this post", StringComparison.OrdinalIgnoreCase)
-			|| html.Contains("can’t load this post", StringComparison.OrdinalIgnoreCase)
-			|| html.Contains("couldn't load this post", StringComparison.OrdinalIgnoreCase)
-			|| html.Contains("couldn’t load this post", StringComparison.OrdinalIgnoreCase)
-			|| html.Contains("\"error_type\":\"not_found\"", StringComparison.OrdinalIgnoreCase)
-			|| html.Contains("\"error_type\":\"media_not_found\"", StringComparison.OrdinalIgnoreCase)
 			|| html.Contains("страница недоступна", StringComparison.OrdinalIgnoreCase)
 			|| html.Contains("страница была удалена", StringComparison.OrdinalIgnoreCase)
 			|| html.Contains("страница удалена", StringComparison.OrdinalIgnoreCase)
-			|| html.Contains("эта страница недоступна", StringComparison.OrdinalIgnoreCase)
-			|| html.Contains("публикация недоступна", StringComparison.OrdinalIgnoreCase)
-			|| html.Contains("запись удалена", StringComparison.OrdinalIgnoreCase)
-			|| html.Contains("публикация была удалена", StringComparison.OrdinalIgnoreCase)
-			|| html.Contains("материал не найден", StringComparison.OrdinalIgnoreCase)
 			|| html.Contains("ця сторінка недоступна", StringComparison.OrdinalIgnoreCase)
-			|| html.Contains("публікація недоступна", StringComparison.OrdinalIgnoreCase)
 			|| html.Contains("página no está disponible", StringComparison.OrdinalIgnoreCase)
 			|| html.Contains("página se haya eliminado", StringComparison.OrdinalIgnoreCase)
-			|| html.Contains("esta página no está disponible", StringComparison.OrdinalIgnoreCase)
-			|| html.Contains("la publicación no está disponible", StringComparison.OrdinalIgnoreCase)
 			|| html.Contains("página não está disponível", StringComparison.OrdinalIgnoreCase)
-			|| html.Contains("esta página não está disponível", StringComparison.OrdinalIgnoreCase)
 			|| html.Contains("page n'est pas disponible", StringComparison.OrdinalIgnoreCase)
-			|| html.Contains("cette page n'est pas disponible", StringComparison.OrdinalIgnoreCase)
 			|| html.Contains("page a peut-être été supprimée", StringComparison.OrdinalIgnoreCase)
 			|| html.Contains("seite ist leider nicht verfügbar", StringComparison.OrdinalIgnoreCase)
-			|| html.Contains("diese seite ist leider nicht verfügbar", StringComparison.OrdinalIgnoreCase)
 			|| html.Contains("seite wurde möglicherweise entfernt", StringComparison.OrdinalIgnoreCase)
 			|| html.Contains("pagina non è disponibile", StringComparison.OrdinalIgnoreCase)
-			|| html.Contains("questa pagina non è disponibile", StringComparison.OrdinalIgnoreCase)
 			|| html.Contains("strona jest niedostępna", StringComparison.OrdinalIgnoreCase)
-			|| html.Contains("ta strona jest niedostępna", StringComparison.OrdinalIgnoreCase)
-			|| html.Contains("bu sayfa kullanılamıyor", StringComparison.OrdinalIgnoreCase)
-			|| html.Contains("bu gönderi kullanılamıyor", StringComparison.OrdinalIgnoreCase);
+			|| html.Contains("bu sayfa kullanılamıyor", StringComparison.OrdinalIgnoreCase);
 	}
 
 	/// <summary>True when a signed CDN link in this post is expired (or expires within two minutes).</summary>
@@ -920,15 +838,6 @@ public sealed class InstagramResolver
 						shortcode);
 				}
 
-				// Only a signed-in lookup can tell a deleted post from a restricted one.
-				// Anonymous media-info 404/400 answers also happen for live restricted posts.
-				// For the signed-in session both 404 and 400 mean the post is gone; the body
-				// can be empty or in another language, so it is not required to match a phrase.
-				if (kind == InstagramRequestKind.Session && (status == 404 || status == 400))
-				{
-					return (null, RemovedReason);
-				}
-
 				return (null, $"http_{status}");
 			}
 
@@ -939,7 +848,7 @@ public sealed class InstagramResolver
 					"Media info returned non-JSON content ({ContentType}) for {Shortcode}",
 					contentType,
 					shortcode);
-				return (null, kind == InstagramRequestKind.Session && IsRemovedPage(body) ? RemovedReason : "no_media");
+				return (null, IsRemovedPage(body) ? "post_removed" : "no_media");
 			}
 
 			var root = JsonNode.Parse(body);
@@ -954,11 +863,6 @@ public sealed class InstagramResolver
 						: InstagramRequestCategory.MediaInfo);
 					return (built, string.Empty);
 				}
-			}
-
-			if (kind == InstagramRequestKind.Session && IsRemovedMediaMessage(body))
-			{
-				return (null, RemovedReason);
 			}
 
 			return (null, "no_media");
@@ -998,7 +902,7 @@ public sealed class InstagramResolver
 		var embedUrl = $"https://www.instagram.com/p/{shortcode}/embed/captioned/";
 		ResolvedPost? embedPreview = null;
 		string? embedReason = null;
-		var embedSaidRemoved = false;
+		var embedFoundNoPost = false;
 
 		if (embedFirst)
 		{
@@ -1026,19 +930,18 @@ public sealed class InstagramResolver
 				}
 				else if (IsRemovedPage(firstHtml))
 				{
-					// The captioned embed shows this broken page for live restricted posts too,
-					// so it only counts together with a missing-post media-info answer, and the
-					// session gets a chance to prove the post is live (see ResolveAsync).
-					embedSaidRemoved = true;
+					return (null, RemovedReason);
+				}
+				else
+				{
+					// The embed page loaded but is not this post: the same answer the old
+					// embed-after-JSON order gave for a card.
+					embedFoundNoPost = true;
 				}
 			}
 			else if (firstReason == RemovedReason)
 			{
-				// A 404 from the embed can also be a restricted answer; keep it as a wall
-				// so an explicit open can ask the session, and count it as removed only when
-				// media-info also misses the post.
-				embedSaidRemoved = true;
-				embedReason = "http_404";
+				return (null, RemovedReason);
 			}
 			else if (firstReason == "session_blocked")
 			{
@@ -1080,18 +983,22 @@ public sealed class InstagramResolver
 			return (WithShortcodeTimestamp(embedPreview, shortcode), string.Empty);
 		}
 
+		if (infoReason == "post_removed")
+		{
+			return (null, "post_removed");
+		}
+
 		if (!allowHtmlFallback)
 		{
 			// An explicit open can use the session next; skipping this extra page fetch
-			// keeps the click fast and sends one fewer request.
+			// keeps the click fast and sends one fewer request. After an embed-first summary
+			// the embed was already tried, so keep its verdict for the card: no_media marks
+			// an unavailable card, and a wall reason keeps the session retry and the label.
 			if (embedFirst)
 			{
-				// Two layers that both miss the post confirm a removed candidate. A wall,
-				// pause or network error from media-info means the post may be live and the
-				// card must retry instead of showing "Post removed".
-				if (embedSaidRemoved && IsRemovedConfirmationReason(infoReason))
+				if (embedFoundNoPost)
 				{
-					return (null, RemovedReason);
+					return (null, "no_media");
 				}
 
 				if (embedReason is not null && (embedReason == "login_wall" || IsWallReason(embedReason)) && IsWallReason(infoReason))
@@ -1119,56 +1026,23 @@ public sealed class InstagramResolver
 				return (WithShortcodeTimestamp(direct, shortcode), string.Empty);
 			}
 
-			// The broken embed page is not proof of removal on its own: live restricted posts
-			// show it too. It counts only with a missing-post media-info answer.
-			if (IsRemovedPage(html) && IsRemovedConfirmationReason(infoReason))
-			{
-				return (null, RemovedReason);
-			}
-
-			return (null, infoReason.Length > 0 ? infoReason : "no_media");
+			return (null, IsRemovedPage(html) ? "post_removed" : "no_media");
 		}
 
 		// Keep a wall or a network reason from the HTML fetch. When the HTML fetch failed
 		// without a wall, keep the JSON wall reason: a timeout or an error on the embed
 		// must not hide that the post asked for a session.
-		var embedFetchReason = fetchReason == RemovedReason ? "http_404" : fetchReason;
-		var removedConfirmed = fetchReason == RemovedReason && IsRemovedConfirmationReason(infoReason);
-		var reason = embedFetchReason is "paused" or "session_blocked" or "login_wall" or "http_404" or "bad_url"
-			? embedFetchReason
-			: removedConfirmed ? RemovedReason
+		var reason = fetchReason is "paused" or "session_blocked" or "login_wall" or "http_404" or "bad_url" or "post_removed"
+			? fetchReason
 			: IsWallReason(infoReason) ? infoReason
-			: embedFetchReason.Length > 0 ? embedFetchReason : infoReason;
+			: fetchReason.Length > 0 ? fetchReason : infoReason;
 
 		return (null, reason);
 	}
 
-	/// <summary>Instagram's JSON answer for a deleted post (signed-in lookups only).</summary>
-	static bool IsRemovedMediaMessage(string body) =>
-		body.Contains("Media not found", StringComparison.OrdinalIgnoreCase) ||
-		body.Contains("media_not_found", StringComparison.OrdinalIgnoreCase) ||
-		body.Contains("Media has been removed", StringComparison.OrdinalIgnoreCase) ||
-		body.Contains("\"error_type\":\"not_found\"", StringComparison.OrdinalIgnoreCase) ||
-		body.Contains("\"error_type\":\"media_not_found\"", StringComparison.OrdinalIgnoreCase) ||
-		body.Contains("content isn't available", StringComparison.OrdinalIgnoreCase) ||
-		body.Contains("content is not available", StringComparison.OrdinalIgnoreCase) ||
-		body.Contains("no longer available", StringComparison.OrdinalIgnoreCase) ||
-		body.Contains("has been deleted", StringComparison.OrdinalIgnoreCase) ||
-		body.Contains("was deleted", StringComparison.OrdinalIgnoreCase) ||
-		body.Contains("has been removed", StringComparison.OrdinalIgnoreCase) ||
-		body.Contains("was removed", StringComparison.OrdinalIgnoreCase) ||
-		body.Contains("doesn't exist", StringComparison.OrdinalIgnoreCase) ||
-		body.Contains("does not exist", StringComparison.OrdinalIgnoreCase) ||
-		body.Contains("post unavailable", StringComparison.OrdinalIgnoreCase) ||
-		body.Contains("publication introuvable", StringComparison.OrdinalIgnoreCase) ||
-		body.Contains("medien nicht gefunden", StringComparison.OrdinalIgnoreCase);
-
-	static bool IsRemovedConfirmationReason(string reason) =>
-		reason is "post_removed" or "no_media" or "http_404" or "http_400" or "";
-
 	/// <summary>Why the anonymous path cannot see a post and a signed-in session may help.</summary>
 	static bool IsWallReason(string reason) =>
-		reason is "login_wall" or "http_401" or "http_403" or "http_404" or "http_400" or "no_media";
+		reason is "login_wall" or "http_401" or "http_403" or "http_404" or "no_media";
 
 	/// <summary>
 	/// Session lookup: the media-info JSON with the browser session, then the logged-in post
@@ -1230,7 +1104,7 @@ public sealed class InstagramResolver
 
 			if (IsRemovedPage(pageHtml))
 			{
-				return (null, IsRemovedConfirmationReason(reason) ? RemovedReason : reason);
+				return (null, "post_removed");
 			}
 
 			return (null, reason.Length > 0 ? reason : "no_media");
@@ -1241,9 +1115,9 @@ public sealed class InstagramResolver
 			return (null, pageReason);
 		}
 
-		if (pageReason == "post_removed" || pageReason == "http_404")
+		if (pageReason == "post_removed")
 		{
-			return (null, IsRemovedConfirmationReason(reason) ? RemovedReason : reason);
+			return (null, "post_removed");
 		}
 
 		return (null, reason.Length > 0 ? reason : pageReason);
