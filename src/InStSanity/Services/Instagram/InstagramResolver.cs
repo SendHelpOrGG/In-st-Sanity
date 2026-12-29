@@ -529,6 +529,18 @@ public sealed class InstagramResolver
 			post.SessionResolved = true;
 		}
 
+		// An explicit open or retry rechecks a remembered removed post with the session.
+		// When that check finds nothing but also does not prove the post is live, keep the
+		// remembered removed card instead of replacing it with "No media found".
+		if (recheckRemoved && post is null && reason != RemovedReason)
+		{
+			if (entry is not null && IsRemovedEntry(entry))
+			{
+				_failureReasons[shortcode] = RemovedReason;
+				return null;
+			}
+		}
+
 		if (post is null && previousPost is not null && !IsTransientFailure(reason))
 		{
 			// Keep what was already known when a refresh fails (for example an expired link
@@ -625,36 +637,82 @@ public sealed class InstagramResolver
 	{
 		// The captioned embed page for a removed post shows the EmbedBrokenMedia block
 		// with "The link to this photo or video may be broken, or the post may have been removed."
-		// The class name is the same in every language.
+		// The class name is the same in every language. Signed-in pages use the generic
+		// "Sorry, this page isn't available" page with the apostrophe encoded in several ways.
 		return html.Contains("EmbedBrokenMedia", StringComparison.OrdinalIgnoreCase)
 			|| html.Contains("link to this photo or video may be broken", StringComparison.OrdinalIgnoreCase)
 			|| html.Contains("post may have been removed", StringComparison.OrdinalIgnoreCase)
+			|| html.Contains("the link you followed may be broken", StringComparison.OrdinalIgnoreCase)
+			|| html.Contains("the link you followed may be invalid", StringComparison.OrdinalIgnoreCase)
 			|| html.Contains("page isn't available", StringComparison.OrdinalIgnoreCase)
 			|| html.Contains("page isn&#x27;t available", StringComparison.OrdinalIgnoreCase)
+			|| html.Contains("page isn&#39;t available", StringComparison.OrdinalIgnoreCase)
 			|| html.Contains("page isn&apos;t available", StringComparison.OrdinalIgnoreCase)
+			|| html.Contains("page isn&rsquo;t available", StringComparison.OrdinalIgnoreCase)
 			|| html.Contains("page isn’t available", StringComparison.OrdinalIgnoreCase)
 			|| html.Contains("page is not available", StringComparison.OrdinalIgnoreCase)
 			|| html.Contains("page is no longer available", StringComparison.OrdinalIgnoreCase)
+			|| html.Contains("page not found", StringComparison.OrdinalIgnoreCase)
 			|| html.Contains("page may have been removed", StringComparison.OrdinalIgnoreCase)
 			|| html.Contains("page may have been deleted", StringComparison.OrdinalIgnoreCase)
 			|| html.Contains("post has been removed", StringComparison.OrdinalIgnoreCase)
 			|| html.Contains("post was removed", StringComparison.OrdinalIgnoreCase)
+			|| html.Contains("post has been deleted", StringComparison.OrdinalIgnoreCase)
+			|| html.Contains("post was deleted", StringComparison.OrdinalIgnoreCase)
 			|| html.Contains("post is no longer available", StringComparison.OrdinalIgnoreCase)
+			|| html.Contains("post isn't available", StringComparison.OrdinalIgnoreCase)
+			|| html.Contains("post isn&#x27;t available", StringComparison.OrdinalIgnoreCase)
+			|| html.Contains("post isn&#39;t available", StringComparison.OrdinalIgnoreCase)
+			|| html.Contains("post isn&apos;t available", StringComparison.OrdinalIgnoreCase)
+			|| html.Contains("post isn’t available", StringComparison.OrdinalIgnoreCase)
+			|| html.Contains("post is not available", StringComparison.OrdinalIgnoreCase)
+			|| html.Contains("post unavailable", StringComparison.OrdinalIgnoreCase)
 			|| html.Contains("this post is unavailable", StringComparison.OrdinalIgnoreCase)
+			|| html.Contains("this post is no longer available", StringComparison.OrdinalIgnoreCase)
+			|| html.Contains("content isn't available", StringComparison.OrdinalIgnoreCase)
+			|| html.Contains("content isn&#x27;t available", StringComparison.OrdinalIgnoreCase)
+			|| html.Contains("content isn&#39;t available", StringComparison.OrdinalIgnoreCase)
+			|| html.Contains("content isn&apos;t available", StringComparison.OrdinalIgnoreCase)
+			|| html.Contains("content isn’t available", StringComparison.OrdinalIgnoreCase)
+			|| html.Contains("content is not available", StringComparison.OrdinalIgnoreCase)
+			|| html.Contains("content is no longer available", StringComparison.OrdinalIgnoreCase)
+			|| html.Contains("media not found", StringComparison.OrdinalIgnoreCase)
+			|| html.Contains("media_not_found", StringComparison.OrdinalIgnoreCase)
+			|| html.Contains("media has been removed", StringComparison.OrdinalIgnoreCase)
+			|| html.Contains("can't load this post", StringComparison.OrdinalIgnoreCase)
+			|| html.Contains("can’t load this post", StringComparison.OrdinalIgnoreCase)
+			|| html.Contains("couldn't load this post", StringComparison.OrdinalIgnoreCase)
+			|| html.Contains("couldn’t load this post", StringComparison.OrdinalIgnoreCase)
+			|| html.Contains("\"error_type\":\"not_found\"", StringComparison.OrdinalIgnoreCase)
+			|| html.Contains("\"error_type\":\"media_not_found\"", StringComparison.OrdinalIgnoreCase)
 			|| html.Contains("страница недоступна", StringComparison.OrdinalIgnoreCase)
 			|| html.Contains("страница была удалена", StringComparison.OrdinalIgnoreCase)
 			|| html.Contains("страница удалена", StringComparison.OrdinalIgnoreCase)
+			|| html.Contains("эта страница недоступна", StringComparison.OrdinalIgnoreCase)
+			|| html.Contains("публикация недоступна", StringComparison.OrdinalIgnoreCase)
+			|| html.Contains("запись удалена", StringComparison.OrdinalIgnoreCase)
+			|| html.Contains("публикация была удалена", StringComparison.OrdinalIgnoreCase)
+			|| html.Contains("материал не найден", StringComparison.OrdinalIgnoreCase)
 			|| html.Contains("ця сторінка недоступна", StringComparison.OrdinalIgnoreCase)
+			|| html.Contains("публікація недоступна", StringComparison.OrdinalIgnoreCase)
 			|| html.Contains("página no está disponible", StringComparison.OrdinalIgnoreCase)
 			|| html.Contains("página se haya eliminado", StringComparison.OrdinalIgnoreCase)
+			|| html.Contains("esta página no está disponible", StringComparison.OrdinalIgnoreCase)
+			|| html.Contains("la publicación no está disponible", StringComparison.OrdinalIgnoreCase)
 			|| html.Contains("página não está disponível", StringComparison.OrdinalIgnoreCase)
+			|| html.Contains("esta página não está disponível", StringComparison.OrdinalIgnoreCase)
 			|| html.Contains("page n'est pas disponible", StringComparison.OrdinalIgnoreCase)
+			|| html.Contains("cette page n'est pas disponible", StringComparison.OrdinalIgnoreCase)
 			|| html.Contains("page a peut-être été supprimée", StringComparison.OrdinalIgnoreCase)
 			|| html.Contains("seite ist leider nicht verfügbar", StringComparison.OrdinalIgnoreCase)
+			|| html.Contains("diese seite ist leider nicht verfügbar", StringComparison.OrdinalIgnoreCase)
 			|| html.Contains("seite wurde möglicherweise entfernt", StringComparison.OrdinalIgnoreCase)
 			|| html.Contains("pagina non è disponibile", StringComparison.OrdinalIgnoreCase)
+			|| html.Contains("questa pagina non è disponibile", StringComparison.OrdinalIgnoreCase)
 			|| html.Contains("strona jest niedostępna", StringComparison.OrdinalIgnoreCase)
-			|| html.Contains("bu sayfa kullanılamıyor", StringComparison.OrdinalIgnoreCase);
+			|| html.Contains("ta strona jest niedostępna", StringComparison.OrdinalIgnoreCase)
+			|| html.Contains("bu sayfa kullanılamıyor", StringComparison.OrdinalIgnoreCase)
+			|| html.Contains("bu gönderi kullanılamıyor", StringComparison.OrdinalIgnoreCase);
 	}
 
 	/// <summary>True when a signed CDN link in this post is expired (or expires within two minutes).</summary>
@@ -843,8 +901,9 @@ public sealed class InstagramResolver
 
 				// Only a signed-in lookup can tell a deleted post from a restricted one.
 				// Anonymous media-info 404/400 answers also happen for live restricted posts.
-				if (kind == InstagramRequestKind.Session &&
-					(status == 404 || (status == 400 && IsRemovedMediaMessage(body))))
+				// For the signed-in session both 404 and 400 mean the post is gone; the body
+				// can be empty or in another language, so it is not required to match a phrase.
+				if (kind == InstagramRequestKind.Session && (status == 404 || status == 400))
 				{
 					return (null, RemovedReason);
 				}
@@ -1043,11 +1102,28 @@ public sealed class InstagramResolver
 	static bool IsRemovedMediaMessage(string body) =>
 		body.Contains("Media not found", StringComparison.OrdinalIgnoreCase) ||
 		body.Contains("media_not_found", StringComparison.OrdinalIgnoreCase) ||
-		body.Contains("Media has been removed", StringComparison.OrdinalIgnoreCase);
+		body.Contains("Media has been removed", StringComparison.OrdinalIgnoreCase) ||
+		body.Contains("\"error_type\":\"not_found\"", StringComparison.OrdinalIgnoreCase) ||
+		body.Contains("\"error_type\":\"media_not_found\"", StringComparison.OrdinalIgnoreCase) ||
+		body.Contains("content isn't available", StringComparison.OrdinalIgnoreCase) ||
+		body.Contains("content is not available", StringComparison.OrdinalIgnoreCase) ||
+		body.Contains("no longer available", StringComparison.OrdinalIgnoreCase) ||
+		body.Contains("has been deleted", StringComparison.OrdinalIgnoreCase) ||
+		body.Contains("was deleted", StringComparison.OrdinalIgnoreCase) ||
+		body.Contains("has been removed", StringComparison.OrdinalIgnoreCase) ||
+		body.Contains("was removed", StringComparison.OrdinalIgnoreCase) ||
+		body.Contains("doesn't exist", StringComparison.OrdinalIgnoreCase) ||
+		body.Contains("does not exist", StringComparison.OrdinalIgnoreCase) ||
+		body.Contains("post unavailable", StringComparison.OrdinalIgnoreCase) ||
+		body.Contains("publication introuvable", StringComparison.OrdinalIgnoreCase) ||
+		body.Contains("medien nicht gefunden", StringComparison.OrdinalIgnoreCase);
+
+	static bool IsRemovedConfirmationReason(string reason) =>
+		reason is "post_removed" or "no_media" or "http_404" or "http_400" or "";
 
 	/// <summary>Why the anonymous path cannot see a post and a signed-in session may help.</summary>
 	static bool IsWallReason(string reason) =>
-		reason is "login_wall" or "http_401" or "http_403" or "http_404" or "no_media";
+		reason is "login_wall" or "http_401" or "http_403" or "http_404" or "http_400" or "no_media";
 
 	/// <summary>
 	/// Session lookup: the media-info JSON with the browser session, then the logged-in post
@@ -1109,7 +1185,7 @@ public sealed class InstagramResolver
 
 			if (IsRemovedPage(pageHtml))
 			{
-				return (null, reason is "post_removed" or "no_media" or "http_404" or "" ? RemovedReason : reason);
+				return (null, IsRemovedConfirmationReason(reason) ? RemovedReason : reason);
 			}
 
 			return (null, reason.Length > 0 ? reason : "no_media");
@@ -1120,9 +1196,9 @@ public sealed class InstagramResolver
 			return (null, pageReason);
 		}
 
-		if (pageReason == "post_removed")
+		if (pageReason == "post_removed" || pageReason == "http_404")
 		{
-			return (null, reason is "post_removed" or "no_media" or "http_404" or "" ? RemovedReason : reason);
+			return (null, IsRemovedConfirmationReason(reason) ? RemovedReason : reason);
 		}
 
 		return (null, reason.Length > 0 ? reason : pageReason);
