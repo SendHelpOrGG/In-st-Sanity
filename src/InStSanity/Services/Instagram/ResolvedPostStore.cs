@@ -35,7 +35,7 @@ public sealed class StoredResolve
 public sealed class ResolvedPostStore
 {
 	/// <summary>Bumped when a remembered failure verdict is no longer trusted.</summary>
-	public const int CurrentVersion = 2;
+	public const int CurrentVersion = 3;
 
 	static readonly JsonSerializerOptions JsonOptions = new()
 	{

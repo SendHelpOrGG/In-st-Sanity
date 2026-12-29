@@ -467,9 +467,12 @@ public sealed class InstagramResolver
 
 		var previousPost = entry?.Post is { Ok: true } prior ? prior : null;
 
-		// refresh=1 skips a cached post, but a remembered removed answer stands until the
-		// cache is cleared: a dead post never comes back.
-		if (entry is not null && IsEntryFresh(entry, now) && (!forceRefresh || IsRemovedEntry(entry)))
+		// refresh=1 skips a cached post. A remembered removed answer stands for automatic
+		// lookups, but an explicit open or retry with the signed-in session checks it again:
+		// live restricted posts can look removed to the anonymous path.
+		var recheckRemoved = entry is not null && IsRemovedEntry(entry) && sessionAvailable &&
+			(forceRefresh || !summaryOnly);
+		if (entry is not null && IsEntryFresh(entry, now) && (!forceRefresh || IsRemovedEntry(entry)) && !recheckRemoved)
 		{
 			if (entry.Post is { Ok: true } cachedPost && (summaryOnly || cachedPost.FullResolved))
 			{
@@ -838,6 +841,14 @@ public sealed class InstagramResolver
 						shortcode);
 				}
 
+				// Only a signed-in lookup can tell a deleted post from a restricted one.
+				// Anonymous media-info 404/400 answers also happen for live restricted posts.
+				if (kind == InstagramRequestKind.Session &&
+					(status == 404 || (status == 400 && IsRemovedMediaMessage(body))))
+				{
+					return (null, RemovedReason);
+				}
+
 				return (null, $"http_{status}");
 			}
 
@@ -848,7 +859,7 @@ public sealed class InstagramResolver
 					"Media info returned non-JSON content ({ContentType}) for {Shortcode}",
 					contentType,
 					shortcode);
-				return (null, IsRemovedPage(body) ? "post_removed" : "no_media");
+				return (null, kind == InstagramRequestKind.Session && IsRemovedPage(body) ? RemovedReason : "no_media");
 			}
 
 			var root = JsonNode.Parse(body);
@@ -863,6 +874,11 @@ public sealed class InstagramResolver
 						: InstagramRequestCategory.MediaInfo);
 					return (built, string.Empty);
 				}
+			}
+
+			if (kind == InstagramRequestKind.Session && IsRemovedMediaMessage(body))
+			{
+				return (null, RemovedReason);
 			}
 
 			return (null, "no_media");
@@ -902,7 +918,6 @@ public sealed class InstagramResolver
 		var embedUrl = $"https://www.instagram.com/p/{shortcode}/embed/captioned/";
 		ResolvedPost? embedPreview = null;
 		string? embedReason = null;
-		var embedSaidRemoved = false;
 
 		if (embedFirst)
 		{
@@ -928,18 +943,14 @@ public sealed class InstagramResolver
 					// JSON try first for the exact counts and slides.
 					embedPreview = parsed;
 				}
-				else if (IsRemovedPage(firstHtml))
-				{
-					// The captioned embed shows the same "broken or removed" page for live
-					// posts too (restricted or throttled lookups). Do not remember the post
-					// as removed from this page alone: media-info below confirms it.
-					embedSaidRemoved = true;
-				}
+				// The captioned embed shows the same "broken or removed" page for live
+				// restricted posts too, so it is not proof that the post was removed.
 			}
 			else if (firstReason == RemovedReason)
 			{
-				// A 404 from the embed can also be a throttled answer; confirm below.
-				embedSaidRemoved = true;
+				// A 404 from the embed can also be a restricted answer; keep it as a wall
+				// so an explicit open can ask the session.
+				embedReason = "http_404";
 			}
 			else if (firstReason == "session_blocked")
 			{
@@ -981,25 +992,12 @@ public sealed class InstagramResolver
 			return (WithShortcodeTimestamp(embedPreview, shortcode), string.Empty);
 		}
 
-		if (infoReason == "post_removed")
-		{
-			return (null, "post_removed");
-		}
-
 		if (!allowHtmlFallback)
 		{
 			// An explicit open can use the session next; skipping this extra page fetch
 			// keeps the click fast and sends one fewer request.
 			if (embedFirst)
 			{
-				// Only two layers that both give no usable post confirm a removed post.
-				// A wall, pause or network error from media-info means the post may be live
-				// and the card must retry instead of showing "Post removed".
-				if (embedSaidRemoved && infoReason is "post_removed" or "no_media" or "http_404" or "http_400" or "")
-				{
-					return (null, RemovedReason);
-				}
-
 				if (embedReason is not null && (embedReason == "login_wall" || IsWallReason(embedReason)) && IsWallReason(infoReason))
 				{
 					return (null, embedReason);
@@ -1025,28 +1023,27 @@ public sealed class InstagramResolver
 				return (WithShortcodeTimestamp(direct, shortcode), string.Empty);
 			}
 
-			if (IsRemovedPage(html) && infoReason is "post_removed" or "no_media" or "http_404" or "http_400" or "")
-			{
-				return (null, RemovedReason);
-			}
-
+			// A broken embed page is not proof of removal: live restricted posts show it too.
 			return (null, infoReason.Length > 0 ? infoReason : "no_media");
 		}
 
 		// Keep a wall or a network reason from the HTML fetch. When the HTML fetch failed
 		// without a wall, keep the JSON wall reason: a timeout or an error on the embed
 		// must not hide that the post asked for a session.
-		var removedConfirmed = fetchReason == "post_removed" &&
-			infoReason is "post_removed" or "no_media" or "http_404" or "http_400" or "";
-		var reason = fetchReason is "paused" or "session_blocked" or "login_wall" or "http_404" or "bad_url"
-			? fetchReason
-			: removedConfirmed ? RemovedReason
-			: fetchReason == "post_removed" && infoReason.Length > 0 ? infoReason
+		var embedFetchReason = fetchReason == RemovedReason ? "http_404" : fetchReason;
+		var reason = embedFetchReason is "paused" or "session_blocked" or "login_wall" or "http_404" or "bad_url"
+			? embedFetchReason
 			: IsWallReason(infoReason) ? infoReason
-			: fetchReason.Length > 0 ? fetchReason : infoReason;
+			: embedFetchReason.Length > 0 ? embedFetchReason : infoReason;
 
 		return (null, reason);
 	}
+
+	/// <summary>Instagram's JSON answer for a deleted post (signed-in lookups only).</summary>
+	static bool IsRemovedMediaMessage(string body) =>
+		body.Contains("Media not found", StringComparison.OrdinalIgnoreCase) ||
+		body.Contains("media_not_found", StringComparison.OrdinalIgnoreCase) ||
+		body.Contains("Media has been removed", StringComparison.OrdinalIgnoreCase);
 
 	/// <summary>Why the anonymous path cannot see a post and a signed-in session may help.</summary>
 	static bool IsWallReason(string reason) =>
@@ -1112,7 +1109,7 @@ public sealed class InstagramResolver
 
 			if (IsRemovedPage(pageHtml))
 			{
-				return (null, reason is "post_removed" or "no_media" or "http_404" or "http_400" or "" ? RemovedReason : reason);
+				return (null, reason is "post_removed" or "no_media" or "http_404" or "" ? RemovedReason : reason);
 			}
 
 			return (null, reason.Length > 0 ? reason : "no_media");
@@ -1125,7 +1122,7 @@ public sealed class InstagramResolver
 
 		if (pageReason == "post_removed")
 		{
-			return (null, "post_removed");
+			return (null, reason is "post_removed" or "no_media" or "http_404" or "" ? RemovedReason : reason);
 		}
 
 		return (null, reason.Length > 0 ? reason : pageReason);

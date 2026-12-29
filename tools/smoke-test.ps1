@@ -1530,8 +1530,8 @@ try {
 
     $projectPath = Join-Path $PSScriptRoot '..\src\InStSanity\InStSanity.csproj'
     $projectSource = Get-Content -LiteralPath $projectPath -Raw
-    if (-not $projectSource.Contains('<ApplicationDisplayVersion>2.186</ApplicationDisplayVersion>') -or
-        -not $projectSource.Contains('<ApplicationVersion>254</ApplicationVersion>')) {
+    if (-not $projectSource.Contains('<ApplicationDisplayVersion>2.187</ApplicationDisplayVersion>') -or
+        -not $projectSource.Contains('<ApplicationVersion>255</ApplicationVersion>')) {
         throw 'The display version and integer application version code must be bumped for this release.'
     }
 
@@ -2011,10 +2011,11 @@ try {
         -not $resolverSource.Contains('if (embedFirst)') -or
         -not $resolverSource.Contains('EmbedBrokenMedia') -or
         -not $resolverSource.Contains('post may have been removed') -or
-        -not $resolverSource.Contains('var embedSaidRemoved = false;') -or
-        -not $resolverSource.Contains('if (embedSaidRemoved && infoReason is "post_removed" or "no_media" or "http_404" or "http_400" or "")') -or
-        -not $resolverSource.Contains('removedConfirmed') -or
-        -not $resolvedStoreSource.Contains('public const int CurrentVersion = 2;') -or
+        -not $resolverSource.Contains('// A broken embed page is not proof of removal: live restricted posts show it too.') -or
+        -not $resolverSource.Contains('var embedFetchReason = fetchReason == RemovedReason ? "http_404" : fetchReason;') -or
+        -not $resolverSource.Contains('var recheckRemoved = entry is not null && IsRemovedEntry(entry) && sessionAvailable &&') -or
+        -not $resolverSource.Contains('kind == InstagramRequestKind.Session && IsRemovedPage(body) ? RemovedReason : "no_media"') -or
+        -not $resolvedStoreSource.Contains('public const int CurrentVersion = 3;') -or
         -not $resolvedStoreSource.Contains('IsStaleRemoved(entry)') -or
         -not $resolverSource.Contains('(!forceRefresh || IsRemovedEntry(entry))') -or
         -not $resolverSource.Contains('ResolveAnonymousAsync(shortcode, htmlFallback, summaryOnly, cancellationToken)') -or
