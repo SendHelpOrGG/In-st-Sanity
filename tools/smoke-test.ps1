@@ -1530,8 +1530,8 @@ try {
 
     $projectPath = Join-Path $PSScriptRoot '..\src\InStSanity\InStSanity.csproj'
     $projectSource = Get-Content -LiteralPath $projectPath -Raw
-    if (-not $projectSource.Contains('<ApplicationDisplayVersion>2.188</ApplicationDisplayVersion>') -or
-        -not $projectSource.Contains('<ApplicationVersion>256</ApplicationVersion>')) {
+    if (-not $projectSource.Contains('<ApplicationDisplayVersion>2.189</ApplicationDisplayVersion>') -or
+        -not $projectSource.Contains('<ApplicationVersion>257</ApplicationVersion>')) {
         throw 'The display version and integer application version code must be bumped for this release.'
     }
 
@@ -1585,6 +1585,53 @@ try {
         -not $document.Content.Contains('function photoPreviewGlow(') -or
         -not $document.Content.Contains('photoPreviewDehaze,photoPreviewHexColor,photoPreviewCreativeEffects,photoPreviewSplitTone,photoPreviewGlow')) {
         throw 'Image Edit must offer the reworked looks, the new one-click looks, and the Dehaze, Glow, and Split tone controls.'
+    }
+    if (-not $document.Content.Contains('id="photoEditUndoBtn"') -or
+        -not $document.Content.Contains('id="photoEditRedoBtn"') -or
+        -not $document.Content.Contains('onclick="undoPhotoEdit()"') -or
+        -not $document.Content.Contains('onclick="redoPhotoEdit()"') -or
+        -not $document.Content.Contains('function undoPhotoEdit()') -or
+        -not $document.Content.Contains('function redoPhotoEdit()') -or
+        -not $document.Content.Contains('function handlePhotoEditGlobalKeydown(event)') -or
+        -not $document.Content.Contains("if(key==='z'&&!event.shiftKey){event.preventDefault();undoPhotoEdit()}") -or
+        -not $document.Content.Contains("else if(key==='y'||(key==='z'&&event.shiftKey)){event.preventDefault();redoPhotoEdit()}") -or
+        -not $document.Content.Contains('function recordPhotoEditHistory(') -or
+        -not $document.Content.Contains('function restorePhotoEditHistorySnapshot(')) {
+        throw 'Image Edit must support Undo and Redo with Ctrl+Z and Ctrl+Y across its edit history.'
+    }
+    if (-not $document.Content.Contains('id="photoResizeCropOverlay"') -or
+        -not $document.Content.Contains('id="photoResizeCropBox"') -or
+        -not $document.Content.Contains('data-crop-handle="nw"') -or
+        -not $document.Content.Contains('id="photoCropModeBtn" onclick="togglePhotoResizeCropMode()"') -or
+        -not $document.Content.Contains('id="photoCropAspect" onchange="setPhotoCropAspect(this.value)"') -or
+        -not $document.Content.Contains('<option value="free">Free crop</option>') -or
+        -not $document.Content.Contains('<option value="1:1">Square 1:1</option>') -or
+        -not $document.Content.Contains('id="photoRotateLeftBtn" onclick="rotatePhotoResizeGeometry(-90)"') -or
+        -not $document.Content.Contains('id="photoRotateRightBtn" onclick="rotatePhotoResizeGeometry(90)"') -or
+        -not $document.Content.Contains("id=\"photoFlipHBtn\" onclick=\"flipPhotoResizeGeometry('h')\"") -or
+        -not $document.Content.Contains("id=\"photoFlipVBtn\" onclick=\"flipPhotoResizeGeometry('v')\"") -or
+        -not $document.Content.Contains('id="photoAdjStraighten"') -or
+        -not $document.Content.Contains('id="photoAutoStraightenBtn" onclick="autoStraightenPhotoResizeGeometry()"') -or
+        -not $document.Content.Contains('function handlePhotoResizeCropPointerDown(event)') -or
+        -not $document.Content.Contains('function constrainPhotoCropDragRect(drag,px,py)') -or
+        -not $document.Content.Contains('function autoStraightenPhotoResizeGeometry()') -or
+        -not $document.Content.Contains('function renderPhotoResizeGeometryToPreview(resetZoom=false)') -or
+        -not $document.Content.Contains('rotate:(((Math.round((Number(photoResizeGeometry.rotate)||0)/90)*90)%360+360)%360)') -or
+        -not $document.Content.Contains('cropX:g.x,cropY:g.y,cropW:g.w,cropH:g.h') -or
+        -not $document.Content.Contains('.photo-crop-box{position:absolute;')) {
+        throw 'Image Edit must offer free crop, aspect presets, 90-degree rotation, flips, straighten, and auto straighten.'
+    }
+    if (-not $document.Content.Contains('id="photoResizeHistogramCanvas"') -or
+        -not $document.Content.Contains('id="photoResizeHistogramWrap"') -or
+        -not $document.Content.Contains('function drawPhotoResizeHistogram(pixels,width,height)') -or
+        -not $document.Content.Contains('id="photoResizePreviewClippingToggle" onclick="togglePhotoResizePreviewClipping()"') -or
+        -not $document.Content.Contains('id="photoResizePreviewClipCanvas"') -or
+        -not $document.Content.Contains('function renderPhotoResizeClippingOverlay(pixels,width,height)') -or
+        -not $document.Content.Contains('id="photoResizePreviewFullPanelToggle" onclick="togglePhotoResizePreviewFullPanel()"') -or
+        -not $document.Content.Contains('function togglePhotoResizePreviewFullPanel(force)') -or
+        -not $document.Content.Contains('#photoEditorEditGrid.is-preview-maximized .photo-adjustment-groups{display:none!important}') -or
+        -not $document.Content.Contains('function finishPhotoResizePreviewFrame(pixels,width,height)')) {
+        throw 'Image Edit must show a histogram, a highlight and shadow clipping warning, and a larger full-panel preview.'
     }
     if (-not $document.Content.Contains('@container (min-width:1680px) {') -or
         -not $document.Content.Contains('#postGrid { grid-template-columns:repeat(5,minmax(0,1fr)); }') -or
@@ -1697,7 +1744,7 @@ try {
         -not $resizeServiceSource.Contains('Status == "skipped"') -or
         -not $resizeServiceSource.Contains('int SkippedCount') -or
         -not $resizeServiceSource.Contains('suffix == 1 ? filename : $"{stem} ({suffix}){extension}"') -or
-        -not $imageResizerSource.Contains('largestSide < targetSide && !upscale') -or
+        -not $imageResizerSource.Contains('largestSide < targetSide && upscale') -or
         -not $imageResizerSource.Contains('catch when (!adjustments.HasEdits)') -or
         -not $imageResizerSource.Contains('return new ImageResizeResult(payload, originalExtension, WasResized: false, WasEdited: false);') -or
         -not $imageResizerSource.Contains('ScaledHeight = targetHeight') -or
@@ -1710,6 +1757,16 @@ try {
         -not $photoAdjustmentsSource.Contains('OldPhotoSeed { get; init; } = 1') -or
         -not $photoAdjustmentsSource.Contains('settings.OldPhotoSeed') -or
         -not $resizeConvertSource.Contains('TryReadNumber(element, "oldPhoto", 0, 100, 0, out var oldPhoto)') -or
+        -not $photoAdjustmentsSource.Contains('public bool HasGeometry =>') -or
+        -not $photoAdjustmentsSource.Contains('public bool HasPixelEdits =>') -or
+        -not $imageResizerSource.Contains('TryResizeWithGeometryAsync(') -or
+        -not $imageResizerSource.Contains('static byte[] ApplyPhotoGeometry(') -or
+        -not $imageResizerSource.Contains('static byte[] StraightenBgra(') -or
+        -not $resizeConvertSource.Contains('TryReadNumber(element, "rotate", 0, 270, 0, out var rotate)') -or
+        -not $resizeConvertSource.Contains('TryReadBool(element, "flipH", false, out var flipH)') -or
+        -not $resizeConvertSource.Contains('TryReadNumber(element, "straighten", -45, 45, 0, out var straighten)') -or
+        -not $resizeConvertSource.Contains('CropW = cropW') -or
+        -not $resizeConvertSource.Contains('static bool TryReadBool(JsonElement element') -or
         -not $resizeConvertSource.Contains('TryReadNumber(element, "oldPhotoSeed", 0, int.MaxValue, 1, out var oldPhotoSeed)') -or
         -not $resizeConvertSource.Contains('OldPhotoSeed = (int)oldPhotoSeed') -or
         -not $photoAdjustmentsSource.Contains('Glow { get; init; }') -or

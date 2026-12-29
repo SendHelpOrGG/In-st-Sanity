@@ -41,13 +41,27 @@ public sealed record PhotoImageAdjustments
 	public double Vignette { get; init; }
 	public double OldPhoto { get; init; }
 	public int OldPhotoSeed { get; init; } = 1;
+	public int Rotate { get; init; }
+	public bool FlipH { get; init; }
+	public bool FlipV { get; init; }
+	public double Straighten { get; init; }
+	public double CropX { get; init; }
+	public double CropY { get; init; }
+	public double CropW { get; init; } = 1;
+	public double CropH { get; init; } = 1;
 
-	public bool HasEdits =>
+	public bool HasGeometry =>
+		((Rotate % 360) + 360) % 360 != 0 || FlipH || FlipV || Math.Abs(Straighten) > 0.0001 ||
+		CropX > 0.0001 || CropY > 0.0001 || CropW < 0.9999 || CropH < 0.9999;
+
+	public bool HasPixelEdits =>
 		Exposure != 0 || Brightness != 0 || Contrast != 0 || Gamma != 0 || Highlights != 0 || Shadows != 0 ||
 		Temperature != 0 || Tint != 0 || Saturation != 0 || Vibrance != 0 || Sharpness != 0 ||
 		Clarity != 0 || Texture != 0 || Blur != 0 || Denoise != 0 || Sepia != 0 || Invert != 0 ||
 		Posterize != 0 || Pixelate != 0 || Duotone != 0 || Halftone != 0 || Colorize != 0 ||
 		Glow != 0 || SplitTone != 0 || Dehaze != 0 || Grain != 0 || Fade != 0 || Vignette != 0 || OldPhoto != 0;
+
+	public bool HasEdits => HasPixelEdits || HasGeometry;
 }
 
 internal sealed record PhotoImageDamageTexture(int Width, int Height, byte[] Luminance);
@@ -60,7 +74,7 @@ internal static class PhotoImageAdjustmentProcessor
 
 	public static void Apply(byte[] pixels, int width, int height, PhotoImageAdjustments settings, byte[] seedBytes, PhotoImageDamageTexture? oldPhotoTexture = null)
 	{
-		if (!settings.HasEdits)
+		if (!settings.HasPixelEdits)
 		{
 			return;
 		}

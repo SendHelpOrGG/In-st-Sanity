@@ -198,7 +198,17 @@ public sealed class ResizeConvertEndpoint : IApiEndpoint
 			!TryReadNumber(element, "vignette", 0, 100, 0, out var vignette) ||
 			!TryReadNumber(element, "oldPhoto", 0, 100, 0, out var oldPhoto) ||
 			!TryReadNumber(element, "oldPhotoSeed", 0, int.MaxValue, 1, out var oldPhotoSeed) ||
-			oldPhotoSeed != Math.Truncate(oldPhotoSeed))
+			oldPhotoSeed != Math.Truncate(oldPhotoSeed) ||
+			!TryReadNumber(element, "rotate", 0, 270, 0, out var rotate) ||
+			rotate != Math.Truncate(rotate) || ((int)rotate % 90) != 0 ||
+			!TryReadBool(element, "flipH", false, out var flipH) ||
+			!TryReadBool(element, "flipV", false, out var flipV) ||
+			!TryReadNumber(element, "straighten", -45, 45, 0, out var straighten) ||
+			!TryReadNumber(element, "cropX", 0, 1, 0, out var cropX) ||
+			!TryReadNumber(element, "cropY", 0, 1, 0, out var cropY) ||
+			!TryReadNumber(element, "cropW", 0.02, 1, 1, out var cropW) ||
+			!TryReadNumber(element, "cropH", 0.02, 1, 1, out var cropH) ||
+			cropX + cropW > 1.0001 || cropY + cropH > 1.0001)
 		{
 			return false;
 		}
@@ -265,8 +275,39 @@ public sealed class ResizeConvertEndpoint : IApiEndpoint
 			Vignette = vignette,
 			OldPhoto = oldPhoto,
 			OldPhotoSeed = (int)oldPhotoSeed,
+			Rotate = (int)rotate,
+			FlipH = flipH,
+			FlipV = flipV,
+			Straighten = straighten,
+			CropX = cropX,
+			CropY = cropY,
+			CropW = cropW,
+			CropH = cropH,
 		};
 		return true;
+	}
+
+	static bool TryReadBool(JsonElement element, string name, bool defaultValue, out bool result)
+	{
+		result = defaultValue;
+		if (!TryGetProperty(element, name, out var value))
+		{
+			return true;
+		}
+
+		if (value.ValueKind == JsonValueKind.True)
+		{
+			result = true;
+			return true;
+		}
+
+		if (value.ValueKind == JsonValueKind.False)
+		{
+			result = false;
+			return true;
+		}
+
+		return false;
 	}
 
 	static bool TryReadNumber(JsonElement element, string name, double minimum, double maximum, double defaultValue, out double result)
