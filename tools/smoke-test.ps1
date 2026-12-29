@@ -1530,8 +1530,8 @@ try {
 
     $projectPath = Join-Path $PSScriptRoot '..\src\InStSanity\InStSanity.csproj'
     $projectSource = Get-Content -LiteralPath $projectPath -Raw
-    if (-not $projectSource.Contains('<ApplicationDisplayVersion>2.192</ApplicationDisplayVersion>') -or
-        -not $projectSource.Contains('<ApplicationVersion>260</ApplicationVersion>')) {
+    if (-not $projectSource.Contains('<ApplicationDisplayVersion>2.193</ApplicationDisplayVersion>') -or
+        -not $projectSource.Contains('<ApplicationVersion>261</ApplicationVersion>')) {
         throw 'The display version and integer application version code must be bumped for this release.'
     }
 
@@ -2069,7 +2069,7 @@ try {
         -not $resolverSource.Contains('if (embedFirst)') -or
         -not $resolverSource.Contains('EmbedBrokenMedia') -or
         -not $resolverSource.Contains('post may have been removed') -or
-        -not $resolverSource.Contains('// A broken embed page is not proof of removal: live restricted posts show it too.') -or
+        -not $resolverSource.Contains('// The broken embed page is not proof of removal on its own: live restricted posts') -or
         -not $resolverSource.Contains('var embedFetchReason = fetchReason == RemovedReason ? "http_404" : fetchReason;') -or
         -not $resolverSource.Contains('var recheckRemoved = entry is not null && IsRemovedEntry(entry) && sessionAvailable &&') -or
         -not $resolverSource.Contains('kind == InstagramRequestKind.Session && IsRemovedPage(body) ? RemovedReason : "no_media"') -or
@@ -2088,9 +2088,10 @@ try {
         -not $resolverSource.Contains('reason is "login_wall" or "http_401" or "http_403" or "http_404" or "http_400" or "no_media"') -or
         -not $resolverSource.Contains('_failureReasons[shortcode] = RemovedReason;') -or
         -not $resolverSource.Contains('if (recheckRemoved && post is null && reason != RemovedReason)') -or
-        -not $resolverSource.Contains('PublicPostPageVerdictAsync(string shortcode, CancellationToken cancellationToken)') -or
+        -not $resolverSource.Contains('if (embedSaidRemoved && IsRemovedConfirmationReason(infoReason))') -or
+        -not $resolverSource.Contains('var removedConfirmed = fetchReason == RemovedReason && IsRemovedConfirmationReason(infoReason);') -or
+        -not $resolverSource.Contains('if (post is null && reason == RemovedReason && !usedSession && !allowSession &&') -or
         -not $resolverSource.Contains('var retryWall = allowSession && entry is not null && entry.Post is null && IsWallReason(entry.Reason);') -or
-        -not $resolverSource.Contains('pageReason == "login_wall" && IsRemovedConfirmationReason(reason)') -or
         -not $resolverSource.Contains('the link you followed may be broken') -or
         -not $resolverSource.Contains('post isn&#39;t available') -or
         -not $resolveEndpointsSource.Contains('GetCachedFailureReasonAsync(url, cancellationToken)')) {
