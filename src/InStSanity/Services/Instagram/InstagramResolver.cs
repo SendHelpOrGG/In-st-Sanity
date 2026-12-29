@@ -122,6 +122,15 @@ public sealed class InstagramResolver
 		string.Equals(reason, RemovedReason, StringComparison.Ordinal);
 
 	/// <summary>
+	/// True when the signed-in session gave a final "this post is not there" answer instead
+	/// of a wall, a block or a temporary error. With an anonymous "post removed" answer,
+	/// this confirms the post is dead: it did not load with the signed-in session either.
+	/// A wall, a block or a temporary error means the session could not check it.
+	/// </summary>
+	static bool SessionConfirmsRemoval(string? reason) =>
+		IsRemovedReason(reason) || reason is "no_media" or "http_404" or "http_400";
+
+	/// <summary>
 	/// One page fetch. Kept short on purpose: the grid gives a batch 16 s and an opened
 	/// post 12 s, so a fetch that is going to fail has to fail inside that window.
 	/// </summary>
@@ -477,6 +486,7 @@ public sealed class InstagramResolver
 		}
 
 		var previousPost = entry?.Post is { Ok: true } prior ? prior : null;
+		var previousRemovedGuess = entry is not null && IsRemovedEntry(entry) && !entry.RemovedConfirmed;
 
 		// refresh=1 skips a cached post, but a session-confirmed removed answer stands
 		// until the cache is cleared: a dead post never comes back.
@@ -528,6 +538,7 @@ public sealed class InstagramResolver
 					allowSession,
 					sessionAvailable,
 					previousPost,
+					previousRemovedGuess,
 					cancellationToken)
 				.ConfigureAwait(false);
 		}
@@ -651,6 +662,8 @@ public sealed class InstagramResolver
 			|| html.Contains("post may have been removed", StringComparison.OrdinalIgnoreCase)
 			|| html.Contains("page isn't available", StringComparison.OrdinalIgnoreCase)
 			|| html.Contains("page isn&#x27;t available", StringComparison.OrdinalIgnoreCase)
+			|| html.Contains("page isn&#39;t available", StringComparison.OrdinalIgnoreCase)
+			|| html.Contains("page isn\\u0027t available", StringComparison.OrdinalIgnoreCase)
 			|| html.Contains("page isn&apos;t available", StringComparison.OrdinalIgnoreCase)
 			|| html.Contains("page isn’t available", StringComparison.OrdinalIgnoreCase)
 			|| html.Contains("page is not available", StringComparison.OrdinalIgnoreCase)
@@ -1150,7 +1163,14 @@ public sealed class InstagramResolver
 			return (null, pageReason.Length > 0 ? pageReason : "no_media");
 		}
 
-		return (null, reason.Length > 0 ? reason : pageReason);
+		// The final session page check failed (a wall, a timeout, a refused session):
+		// keep that reason so a failed check never looks like a final answer.
+		if (pageReason.Length > 0)
+		{
+			return (null, pageReason);
+		}
+
+		return (null, reason.Length > 0 ? reason : "no_media");
 	}
 
 	/// <summary>
@@ -1164,6 +1184,7 @@ public sealed class InstagramResolver
 		bool allowSession,
 		bool sessionAvailable,
 		ResolvedPost? cachedPost,
+		bool previousRemovedGuess,
 		CancellationToken cancellationToken)
 	{
 		// A partial cached summary already came from the anonymous path. An explicit open
@@ -1203,8 +1224,11 @@ public sealed class InstagramResolver
 				return (null, sessionReason, false, false, false);
 			}
 
-			// The session is the final check: only it can confirm "post removed".
-			if (sessionReason == "post_removed")
+			// The session is the final check: only it can confirm "post removed". When the
+			// anonymous check already said "removed" and the session also cannot find the
+			// post (no media, 404), the post is dead: it does not load with the session.
+			if (sessionReason == "post_removed" ||
+				(previousRemovedGuess && SessionConfirmsRemoval(sessionReason)))
 			{
 				return (null, "post_removed", false, false, true);
 			}
@@ -1257,10 +1281,23 @@ public sealed class InstagramResolver
 					return (null, sessionReason, true, false, false);
 				}
 
+				// The anonymous check said "removed". When the signed-in session also cannot
+				// find the post (no media, 404), the post is dead. A wall, a block or a
+				// temporary error means the session could not check it, so keep that reason.
+				if (SessionConfirmsRemoval(sessionReason))
+				{
+					return (null, "post_removed", false, false, true);
+				}
+
 				return (null, sessionReason.Length > 0 ? sessionReason : "no_media", true, false, false);
 			}
 
 			if (anonymous is null && sessionReason == "post_removed")
+			{
+				return (null, "post_removed", needsSession, false, true);
+			}
+
+			if (previousRemovedGuess && SessionConfirmsRemoval(sessionReason))
 			{
 				return (null, "post_removed", needsSession, false, true);
 			}

@@ -1915,7 +1915,7 @@ body[data-theme="v15"] #dyiLinkWrap a { color:var(--t-accent2,#a8ffd1)!important
     <div class="version-history-list" id="versionHistoryList"></div>
   </section>
 </div>
-<button type="button" class="app-version-button" id="appVersionButton" onclick="showVersionHistory()" aria-label="Version 2.195; open version history">v.2.195</button>
+<button type="button" class="app-version-button" id="appVersionButton" onclick="showVersionHistory()" aria-label="Version 2.196; open version history">v.2.196</button>
 <div class="leaving-overlay" id="leavingPromptOverlay" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="leavingPromptTitle">
   <section class="leaving-dialog">
     <h2 id="leavingPromptTitle"><span class="brand-name leaving-title-brand" id="leavingPromptTitleText" data-text="Leaving already?"><span class="brand-part-sanity">Leaving already?</span></span></h2>
@@ -10794,8 +10794,9 @@ function initializeSavedTheme(){
     setAppTheme('default',true);
   }
 }
-const APP_VERSION='2.195';
+const APP_VERSION='2.196';
 const VERSION_HISTORY=[
+  {version:'2.196',added:'No new features.',removed:'No removals.',fixed:'Dead posts again show the crying sticker and "Post removed". A post is confirmed removed when the anonymous check says removed and your signed-in session also cannot find it (no media or 404). A live session post still loads normally, and a wall, block or temporary error still keeps its own reason.',tone:'green'},
   {version:'2.195',added:'No new features.',removed:'No removals.',fixed:'Age-restricted and follower-only posts no longer show as "Post removed". An anonymous "post removed" answer is only a guess: the app now checks the post with your signed-in session before it shows "Post removed". A live session post loads normally, and a failed or unconfirmed session check no longer counts as removed. Only a session-confirmed removed answer is remembered, old unconfirmed removed cards are checked again, and "No media found" is no longer shown as "Post removed".',tone:'green'},
   {version:'2.194',added:'No new features.',removed:'No removals.',fixed:'Removed-post detection is rolled back to the v2.184 behavior: a broken embed page or a 404 can again mark a post "Post removed" with no extra check. The fifth-card grid row, the Image Edit tools, and the current looks stay.',tone:'green'},
   {version:'2.193',added:'No new features.',removed:'No removals.',fixed:'Removed posts again show the crying sticker and "Post removed" instead of the "No media found" lock card. When the captioned embed page and the media-info lookup both miss a post, it again counts as removed, and the signed-in session is asked once first so a live restricted post still loads. A failed or stopped session check keeps the removed card instead of replacing it with "No media found".',tone:'green'},

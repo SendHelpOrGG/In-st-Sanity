@@ -1530,8 +1530,8 @@ try {
 
     $projectPath = Join-Path $PSScriptRoot '..\src\InStSanity\InStSanity.csproj'
     $projectSource = Get-Content -LiteralPath $projectPath -Raw
-    if (-not $projectSource.Contains('<ApplicationDisplayVersion>2.195</ApplicationDisplayVersion>') -or
-        -not $projectSource.Contains('<ApplicationVersion>263</ApplicationVersion>')) {
+    if (-not $projectSource.Contains('<ApplicationDisplayVersion>2.196</ApplicationDisplayVersion>') -or
+        -not $projectSource.Contains('<ApplicationVersion>264</ApplicationVersion>')) {
         throw 'The display version and integer application version code must be bumped for this release.'
     }
 
@@ -2078,6 +2078,9 @@ try {
         -not $resolverSource.Contains('var anonymousSaidRemoved = anonymousReason == "post_removed";') -or
         -not $resolverSource.Contains('if (anonymousSaidRemoved)') -or
         -not $resolverSource.Contains('if (sessionReason == "post_removed")') -or
+        -not $resolverSource.Contains('SessionConfirmsRemoval') -or
+        -not $resolverSource.Contains('previousRemovedGuess') -or
+        -not $resolverSource.Contains("page isn&#39;t available") -or
         -not $resolvedStoreSource.Contains('rememberedRemoved') -or
         -not $resolvedStoreSource.Contains('RemovedConfirmed') -or
         -not $resolveEndpointsSource.Contains('GetCachedFailureReasonAsync(url, cancellationToken)')) {

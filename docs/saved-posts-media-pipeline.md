@@ -90,9 +90,12 @@ this photo or video may be broken, or the post may have been removed."). That pa
 anonymous 404 also appear for live age-restricted and follower-only posts, so an anonymous
 `post_removed` answer is only a guess. When a signed-in session is available, the resolver
 checks the media-info JSON and the logged-in post page with that session before it says
-`post_removed`: a live post wins, a session refusal or failed check is kept as its own
-reason, and only a session-confirmed `post_removed` answer is remembered until the cache is
-cleared. Old unconfirmed removed records are ignored and checked again. A `refresh=1`
+`post_removed`: a live post wins, and only a session-confirmed `post_removed` answer is
+remembered until the cache is cleared. Removal is confirmed when the anonymous check said
+`post_removed` and the signed-in session also cannot find the post (`post_removed`,
+`no_media`, `http_404` or `http_400` on the session check). A wall, a blocked session or a
+temporary error means the session could not check the post, so that reason is kept as its
+own. Old unconfirmed removed records are ignored and checked again. A `refresh=1`
 request never clears a session-confirmed removed answer.
 
 `/api/resolve-owners` resolves just the account (for full-list search) the same way.
