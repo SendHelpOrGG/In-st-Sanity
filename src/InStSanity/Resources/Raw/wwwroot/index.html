@@ -1259,10 +1259,18 @@ body[data-theme="v15"] #dyiLinkWrap a { color:var(--t-accent2,#a8ffd1)!important
               <div class="photo-adjustment-group">
                 <div class="photo-adjustment-look-heading"><h3>One-click looks</h3><div class="photo-adjustment-look-actions"><button type="button" class="outline photo-look-icon-btn" id="photoResizeLookUpdateBtn" onclick="updatePhotoResizeLookPreset()" aria-label="Update selected one-click look" title="Save changed slider values to the selected look" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h12l3 3v13H4V4z"/><path d="M8 4v6h8V4M8 20v-7h8v7"/></svg></button><button type="button" class="outline photo-look-icon-btn" id="photoResizeLookResetBtn" onclick="resetPhotoResizeLookPreset()" aria-label="Restore selected look defaults" title="Restore the selected look's original default settings" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 7v5h-5"/><path d="M20 12a8 8 0 1 1-2.3-5.6L20 12"/></svg></button></div></div>
                 <div class="photo-adjustment-look-grid" role="group" aria-label="Apply a photo look">
-                  <button type="button" class="outline photo-adjustment-look-button" data-photo-look="noir" aria-pressed="false" onclick="applyPhotoResizeLook('noir')">Noir</button>
+                  <button type="button" class="outline photo-adjustment-look-button" data-photo-look="" aria-pressed="true" title="No look: reset all adjustments" onclick="applyPhotoResizeLook('')">Original</button>
+                  <button type="button" class="outline photo-adjustment-look-button" data-photo-look="noir" aria-pressed="false" title="High-contrast black and white with fine grain and a soft vignette" onclick="applyPhotoResizeLook('noir')">Noir</button>
                   <button type="button" class="outline photo-adjustment-look-button" data-photo-look="vintage" aria-pressed="false" title="Cool blue split-tone, deep shadows, and fine film grain" onclick="applyPhotoResizeLook('vintage')">Vintage</button>
-                  <button type="button" class="outline photo-adjustment-look-button" data-photo-look="dreamy" aria-pressed="false" onclick="applyPhotoResizeLook('dreamy')">Dreamy</button>
-                  <button type="button" class="outline photo-adjustment-look-button" data-photo-look="cyberpunk" aria-pressed="false" onclick="applyPhotoResizeLook('cyberpunk')">Cyberpunk</button>
+                  <button type="button" class="outline photo-adjustment-look-button" data-photo-look="dreamy" aria-pressed="false" title="Soft pastel glow with lifted shadows and warm highlights" onclick="applyPhotoResizeLook('dreamy')">Dreamy</button>
+                  <button type="button" class="outline photo-adjustment-look-button" data-photo-look="cyberpunk" aria-pressed="false" title="Neon night grade with deep blue shadows, hot magenta highlights, and halation glow" onclick="applyPhotoResizeLook('cyberpunk')">Cyberpunk</button>
+                  <button type="button" class="outline photo-adjustment-look-button" data-photo-look="golden" aria-pressed="false" title="Warm golden sunlight with glowing highlights and a gentle vignette" onclick="applyPhotoResizeLook('golden')">Golden Hour</button>
+                  <button type="button" class="outline photo-adjustment-look-button" data-photo-look="cinematic" aria-pressed="false" title="Teal and orange color grade with filmic contrast and soft fade" onclick="applyPhotoResizeLook('cinematic')">Cinematic</button>
+                  <button type="button" class="outline photo-adjustment-look-button" data-photo-look="punch" aria-pressed="false" title="Bold crisp color with strong vibrance and clarity" onclick="applyPhotoResizeLook('punch')">Punch</button>
+                  <button type="button" class="outline photo-adjustment-look-button" data-photo-look="arctic" aria-pressed="false" title="Clean cool light with crisp detail and icy highlights" onclick="applyPhotoResizeLook('arctic')">Arctic</button>
+                  <button type="button" class="outline photo-adjustment-look-button" data-photo-look="blush" aria-pressed="false" title="Soft warm portrait look with gentle rose tones and subtle glow" onclick="applyPhotoResizeLook('blush')">Blush</button>
+                  <button type="button" class="outline photo-adjustment-look-button" data-photo-look="silver" aria-pressed="false" title="Bright monochrome with crisp detail, silvery highlights, and light grain" onclick="applyPhotoResizeLook('silver')">Silver</button>
+                  <button type="button" class="outline photo-adjustment-look-button" data-photo-look="moody" aria-pressed="false" title="Dark subdued cinematic grade with cool shadows and muted color" onclick="applyPhotoResizeLook('moody')">Moody</button>
                 </div>
                 <div class="photo-adjustment-control photo-adjustment-look-strength"><label for="photoResizeLookStrength"><span>Look strength</span><output id="photoResizeLookStrengthValue">0%</output></label><input id="photoResizeLookStrength" type="range" min="0" max="100" step="1" value="0" aria-label="Selected look strength" oninput="updatePhotoResizeLookStrength(this.value)" disabled></div>
                 <div class="hint-tip-row"><button type="button" class="hint-tip" title="Choose a look to enable strength. Edit controls without losing its strength; use the save icon to update this look for future use or the reset icon to restore its original defaults." aria-label="About one-click looks">?</button></div>
@@ -1273,6 +1281,7 @@ body[data-theme="v15"] #dyiLinkWrap a { color:var(--t-accent2,#a8ffd1)!important
                   <div class="photo-adjustment-control"><label for="photoAdjExposure"><span>Exposure</span><output id="photoAdjValueExposure">0.0 EV</output></label><input id="photoAdjExposure" type="range" min="-100" max="100" step="1" data-adjustment="exposure" oninput="updatePhotoResizeAdjustment('exposure',this.value)"></div>
                   <div class="photo-adjustment-control"><label for="photoAdjBrightness"><span>Brightness</span><output id="photoAdjValueBrightness">0%</output></label><input id="photoAdjBrightness" type="range" min="-100" max="100" step="1" data-adjustment="brightness" oninput="updatePhotoResizeAdjustment('brightness',this.value)"></div>
                   <div class="photo-adjustment-control"><label for="photoAdjContrast"><span>Contrast</span><output id="photoAdjValueContrast">0%</output></label><input id="photoAdjContrast" type="range" min="-100" max="100" step="1" data-adjustment="contrast" oninput="updatePhotoResizeAdjustment('contrast',this.value)"></div>
+                  <div class="photo-adjustment-control"><label for="photoAdjDehaze"><span>Dehaze</span><output id="photoAdjValueDehaze">0%</output></label><input id="photoAdjDehaze" type="range" min="-100" max="100" step="1" data-adjustment="dehaze" title="Remove haze with positive values or add soft haze with negative values" aria-label="Dehaze" oninput="updatePhotoResizeAdjustment('dehaze',this.value)"></div>
                   <div class="photo-adjustment-control"><label for="photoAdjGamma"><span>Gamma</span><output id="photoAdjValueGamma">1.00×</output></label><input id="photoAdjGamma" type="range" min="-100" max="100" step="1" data-adjustment="gamma" oninput="updatePhotoResizeAdjustment('gamma',this.value)"></div>
                   <div class="photo-adjustment-control"><label for="photoAdjHighlights"><span>Highlights</span><output id="photoAdjValueHighlights">0%</output></label><input id="photoAdjHighlights" type="range" min="-100" max="100" step="1" data-adjustment="highlights" oninput="updatePhotoResizeAdjustment('highlights',this.value)"></div>
                   <div class="photo-adjustment-control"><label for="photoAdjShadows"><span>Shadows</span><output id="photoAdjValueShadows">0%</output></label><input id="photoAdjShadows" type="range" min="-100" max="100" step="1" data-adjustment="shadows" oninput="updatePhotoResizeAdjustment('shadows',this.value)"></div>
@@ -1309,8 +1318,18 @@ body[data-theme="v15"] #dyiLinkWrap a { color:var(--t-accent2,#a8ffd1)!important
                 </div>
               </div>
               <div class="photo-adjustment-group">
+                <h3>Color grade</h3>
+                <div class="photo-adjustment-control-grid">
+                  <div class="photo-adjustment-control"><label for="photoAdjSplitTone"><span>Split tone</span><output id="photoAdjValueSplitTone">0%</output></label><input id="photoAdjSplitTone" type="range" min="0" max="100" step="1" data-adjustment="splitTone" oninput="updatePhotoResizeAdjustment('splitTone',this.value)"></div>
+                  <div class="photo-adjustment-color-control"><label for="photoAdjSplitToneShadowColor">Shadow tint</label><input id="photoAdjSplitToneShadowColor" type="color" data-adjustment="splitToneShadowColor" aria-label="Color grade shadow tint" oninput="updatePhotoResizeAdjustment('splitToneShadowColor',this.value)"><output id="photoAdjValueSplitToneShadowColor">#2F6F8F</output></div>
+                  <div class="photo-adjustment-color-control"><label for="photoAdjSplitToneHighlightColor">Highlight tint</label><input id="photoAdjSplitToneHighlightColor" type="color" data-adjustment="splitToneHighlightColor" aria-label="Color grade highlight tint" oninput="updatePhotoResizeAdjustment('splitToneHighlightColor',this.value)"><output id="photoAdjValueSplitToneHighlightColor">#F2B36B</output></div>
+                </div>
+                <div class="hint-tip-row"><button type="button" class="hint-tip" title="Tints dark areas with the shadow tint and bright areas with the highlight tint, like a cinematic color grade. Lower Split tone for a gentler grade, or use 0% to turn it off." aria-label="About color grade">?</button></div>
+              </div>
+              <div class="photo-adjustment-group">
                 <h3>Finishing effects</h3>
                 <div class="photo-adjustment-control-grid">
+                  <div class="photo-adjustment-control"><label for="photoAdjGlow"><span>Glow</span><output id="photoAdjValueGlow">0%</output></label><input id="photoAdjGlow" type="range" min="0" max="100" step="1" data-adjustment="glow" title="Soft bloom over the bright areas of the photo" aria-label="Glow bloom" oninput="updatePhotoResizeAdjustment('glow',this.value)"></div>
                   <div class="photo-adjustment-control"><label for="photoAdjGrain"><span>Grain</span><output id="photoAdjValueGrain">0%</output></label><input id="photoAdjGrain" type="range" min="0" max="100" step="1" data-adjustment="grain" oninput="updatePhotoResizeAdjustment('grain',this.value)"></div>
                   <div class="photo-adjustment-control"><label for="photoAdjGrainSize"><span>Grain size</span><output id="photoAdjValueGrainSize">35%</output></label><input id="photoAdjGrainSize" type="range" min="0" max="100" step="1" data-adjustment="grainSize" oninput="updatePhotoResizeAdjustment('grainSize',this.value)"></div>
                   <label class="photo-adjustment-checkbox" for="photoAdjMonochromeGrain"><input id="photoAdjMonochromeGrain" type="checkbox" data-adjustment="monochromeGrain" onchange="updatePhotoResizeAdjustment('monochromeGrain',this.checked)"><span>Monochrome grain</span></label>
@@ -1855,7 +1874,7 @@ body[data-theme="v15"] #dyiLinkWrap a { color:var(--t-accent2,#a8ffd1)!important
     <div class="version-history-list" id="versionHistoryList"></div>
   </section>
 </div>
-<button type="button" class="app-version-button" id="appVersionButton" onclick="showVersionHistory()" aria-label="Version 2.183; open version history">v.2.183</button>
+<button type="button" class="app-version-button" id="appVersionButton" onclick="showVersionHistory()" aria-label="Version 2.184; open version history">v.2.184</button>
 <div class="leaving-overlay" id="leavingPromptOverlay" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="leavingPromptTitle">
   <section class="leaving-dialog">
     <h2 id="leavingPromptTitle"><span class="brand-name leaving-title-brand" id="leavingPromptTitleText" data-text="Leaving already?"><span class="brand-part-sanity">Leaving already?</span></span></h2>
@@ -5016,15 +5035,24 @@ const RESIZER_MAX_FILE_BYTES=50*1024*1024;
 const RESIZER_ADJUSTMENTS_KEY='stillSane.photoResizeAdjustmentsV1';
 const RESIZER_LOOK_STATE_KEY='stillSane.photoResizeLookV1';
 const RESIZER_LOOK_PRESETS_KEY='stillSane.photoResizeLookPresetsV1';
-const PHOTO_ADJUSTMENT_DEFAULTS=Object.freeze({exposure:0,brightness:0,contrast:0,gamma:0,highlights:0,shadows:0,temperature:0,tint:0,saturation:0,vibrance:0,sharpness:0,clarity:0,texture:0,blur:0,denoise:0,sepia:0,invert:0,posterize:0,pixelate:0,duotone:0,duotoneShadowColor:'#1B1B3A',duotoneHighlightColor:'#FFD166',halftone:0,halftoneSize:12,colorize:0,colorizeColor:'#D94F70',grain:0,grainSize:35,monochromeGrain:false,fade:0,vignette:0,oldPhoto:0,oldPhotoSeed:1});
-const PHOTO_ADJUSTMENT_RANGES=Object.freeze({exposure:[-100,100],brightness:[-100,100],contrast:[-100,100],gamma:[-100,100],highlights:[-100,100],shadows:[-100,100],temperature:[-100,100],tint:[-100,100],saturation:[-100,100],vibrance:[-100,100],sharpness:[0,100],clarity:[-100,100],texture:[-100,100],blur:[0,100],denoise:[0,100],sepia:[0,100],invert:[0,100],posterize:[0,100],pixelate:[0,100],duotone:[0,100],halftone:[0,100],halftoneSize:[4,40],colorize:[0,100],grain:[0,100],grainSize:[0,100],fade:[0,100],vignette:[0,100],oldPhoto:[0,100],oldPhotoSeed:[0,2147483647]});
-const PHOTO_ADJUSTMENT_COLOR_KEYS=new Set(['duotoneShadowColor','duotoneHighlightColor','colorizeColor']);
-const PHOTO_ADJUSTMENT_META_KEYS=new Set(['grainSize','monochromeGrain','halftoneSize','duotoneShadowColor','duotoneHighlightColor','colorizeColor','oldPhotoSeed']);
+const RESIZER_LOOK_PRESETS_VERSION_KEY='stillSane.photoResizeLookPresetsVersionV1';
+const RESIZER_LOOK_PRESETS_VERSION='2';
+const PHOTO_ADJUSTMENT_DEFAULTS=Object.freeze({exposure:0,brightness:0,contrast:0,gamma:0,highlights:0,shadows:0,temperature:0,tint:0,saturation:0,vibrance:0,sharpness:0,clarity:0,texture:0,blur:0,denoise:0,sepia:0,invert:0,posterize:0,pixelate:0,duotone:0,duotoneShadowColor:'#1B1B3A',duotoneHighlightColor:'#FFD166',halftone:0,halftoneSize:12,colorize:0,colorizeColor:'#D94F70',glow:0,splitTone:0,splitToneShadowColor:'#2F6F8F',splitToneHighlightColor:'#F2B36B',dehaze:0,grain:0,grainSize:35,monochromeGrain:false,fade:0,vignette:0,oldPhoto:0,oldPhotoSeed:1});
+const PHOTO_ADJUSTMENT_RANGES=Object.freeze({exposure:[-100,100],brightness:[-100,100],contrast:[-100,100],gamma:[-100,100],highlights:[-100,100],shadows:[-100,100],temperature:[-100,100],tint:[-100,100],saturation:[-100,100],vibrance:[-100,100],sharpness:[0,100],clarity:[-100,100],texture:[-100,100],blur:[0,100],denoise:[0,100],sepia:[0,100],invert:[0,100],posterize:[0,100],pixelate:[0,100],duotone:[0,100],halftone:[0,100],halftoneSize:[4,40],colorize:[0,100],glow:[0,100],splitTone:[0,100],dehaze:[-100,100],grain:[0,100],grainSize:[0,100],fade:[0,100],vignette:[0,100],oldPhoto:[0,100],oldPhotoSeed:[0,2147483647]});
+const PHOTO_ADJUSTMENT_COLOR_KEYS=new Set(['duotoneShadowColor','duotoneHighlightColor','colorizeColor','splitToneShadowColor','splitToneHighlightColor']);
+const PHOTO_ADJUSTMENT_META_KEYS=new Set(['grainSize','monochromeGrain','halftoneSize','duotoneShadowColor','duotoneHighlightColor','colorizeColor','splitToneShadowColor','splitToneHighlightColor','oldPhotoSeed']);
 const PHOTO_RESIZE_LOOK_DEFAULTS=Object.freeze({
   noir:{label:'Noir',values:{saturation:-100,contrast:24,highlights:6,shadows:-8,clarity:12,grain:20,grainSize:28,monochromeGrain:true,vignette:20}},
   vintage:{label:'Vintage',values:{exposure:25,brightness:8,contrast:22,gamma:-23,highlights:-14,shadows:-90,temperature:-8,tint:-6,saturation:15,vibrance:-35,sharpness:4,clarity:0,texture:6,blur:0,denoise:0,sepia:0,invert:2,posterize:4,pixelate:0,duotone:25,duotoneShadowColor:'#1B9FC0',duotoneHighlightColor:'#72B8F3',halftone:0,halftoneSize:4,colorize:0,colorizeColor:'#D94F70',grain:100,grainSize:10}},
-  dreamy:{label:'Dreamy',values:{brightness:8,highlights:12,contrast:-8,saturation:10,clarity:-28,blur:8,fade:10,temperature:6}},
-  cyberpunk:{label:'Cyberpunk',values:{contrast:18,saturation:22,vibrance:20,temperature:-18,tint:20,duotone:35,duotoneShadowColor:'#101838',duotoneHighlightColor:'#FF4CBA',grain:4,vignette:12}}
+  dreamy:{label:'Dreamy',values:{exposure:6,brightness:6,contrast:-8,highlights:4,shadows:12,temperature:8,tint:4,saturation:-6,vibrance:8,clarity:-18,texture:-6,glow:42,splitTone:14,splitToneShadowColor:'#A06A8A',splitToneHighlightColor:'#FFD3B8',fade:12,vignette:6,grain:5,grainSize:26}},
+  cyberpunk:{label:'Cyberpunk',values:{exposure:-2,contrast:28,highlights:10,shadows:-12,temperature:-12,tint:18,saturation:12,vibrance:24,sharpness:10,clarity:18,texture:8,splitTone:42,splitToneShadowColor:'#0E1F52',splitToneHighlightColor:'#FF3D9A',glow:22,vignette:18,grain:6,grainSize:20}},
+  golden:{label:'Golden Hour',values:{exposure:8,contrast:10,highlights:-6,shadows:10,temperature:34,tint:6,saturation:8,vibrance:18,clarity:4,texture:4,glow:26,splitTone:20,splitToneShadowColor:'#7A4E2A',splitToneHighlightColor:'#FFB65C',fade:4,vignette:12,grain:4,grainSize:30}},
+  cinematic:{label:'Cinematic',values:{contrast:18,highlights:-10,shadows:-4,temperature:4,saturation:-4,vibrance:10,sharpness:4,clarity:10,splitTone:46,splitToneShadowColor:'#0F4C5C',splitToneHighlightColor:'#FF9E5E',glow:10,fade:12,vignette:22,grain:10,grainSize:22}},
+  punch:{label:'Punch',values:{contrast:16,highlights:6,shadows:6,vibrance:38,saturation:12,sharpness:18,clarity:20,texture:12,vignette:8}},
+  arctic:{label:'Arctic',values:{exposure:6,contrast:14,highlights:-4,shadows:8,temperature:-26,tint:-4,saturation:-6,vibrance:14,sharpness:14,clarity:22,texture:10,splitTone:16,splitToneShadowColor:'#2B5B7A',splitToneHighlightColor:'#D9F1FF',glow:6,vignette:8}},
+  blush:{label:'Blush',values:{exposure:6,brightness:4,contrast:-4,highlights:2,shadows:10,temperature:12,tint:8,saturation:4,vibrance:14,sharpness:6,clarity:-10,texture:-6,glow:18,splitTone:18,splitToneShadowColor:'#7A4F73',splitToneHighlightColor:'#FFC2B8',fade:6,vignette:6,grain:4,grainSize:28}},
+  silver:{label:'Silver',values:{saturation:-100,contrast:34,highlights:10,shadows:4,gamma:-8,sharpness:12,clarity:26,texture:14,glow:12,fade:6,vignette:10,grain:5,grainSize:35,monochromeGrain:true}},
+  moody:{label:'Moody',values:{exposure:-4,contrast:14,highlights:-18,shadows:-20,temperature:-10,saturation:-22,vibrance:4,clarity:14,splitTone:28,splitToneShadowColor:'#2A3B5C',splitToneHighlightColor:'#C7A27C',fade:8,vignette:28,grain:12,grainSize:24}}
 });
 let PHOTO_RESIZE_LOOKS=JSON.parse(JSON.stringify(PHOTO_RESIZE_LOOK_DEFAULTS));
 let photoResizeAdjustments={...PHOTO_ADJUSTMENT_DEFAULTS};
@@ -5090,6 +5118,11 @@ function clonePhotoResizeLookPresets(){return JSON.parse(JSON.stringify(PHOTO_RE
 function loadPhotoResizeLookPresets(){
   PHOTO_RESIZE_LOOKS=clonePhotoResizeLookPresets();
   try{
+    if(localStorage.getItem(RESIZER_LOOK_PRESETS_VERSION_KEY)!==RESIZER_LOOK_PRESETS_VERSION){
+      localStorage.removeItem(RESIZER_LOOK_PRESETS_KEY);
+      localStorage.setItem(RESIZER_LOOK_PRESETS_VERSION_KEY,RESIZER_LOOK_PRESETS_VERSION);
+      return;
+    }
     const saved=JSON.parse(localStorage.getItem(RESIZER_LOOK_PRESETS_KEY)||'null');
     if(!saved||typeof saved!=='object'||Array.isArray(saved))return;
     for(const [name,entry] of Object.entries(saved)){
@@ -5107,7 +5140,7 @@ function loadPhotoResizeLookPresets(){
     }
   }catch(_){}
 }
-function persistPhotoResizeLookPresets(){try{localStorage.setItem(RESIZER_LOOK_PRESETS_KEY,JSON.stringify(PHOTO_RESIZE_LOOKS))}catch(_){}}
+function persistPhotoResizeLookPresets(){try{localStorage.setItem(RESIZER_LOOK_PRESETS_KEY,JSON.stringify(PHOTO_RESIZE_LOOKS));localStorage.setItem(RESIZER_LOOK_PRESETS_VERSION_KEY,RESIZER_LOOK_PRESETS_VERSION)}catch(_){}}
 function hasPhotoResizeAdjustmentEdits(settings=photoResizeAdjustments){return Object.keys(PHOTO_ADJUSTMENT_DEFAULTS).some(name=>{if(PHOTO_ADJUSTMENT_META_KEYS.has(name))return false;const value=settings?.[name];return typeof value==='boolean'?value:Boolean(Number.isFinite(Number(value))&&Number(value)!==0)})}
 function getPhotoResizeAdjustmentPayload(){return{...photoResizeAdjustments}}
 function formatPhotoResizeAdjustmentValue(name,value){if(PHOTO_ADJUSTMENT_COLOR_KEYS.has(name))return String(value||'').toUpperCase();if(name==='exposure')return`${(Number(value)/50).toFixed(1)} EV`;if(name==='gamma')return`${Math.pow(2,(Number(value)||0)/100*1.2).toFixed(2)}×`;if(name==='halftoneSize')return`${Math.round(Number(value)||12)} px`;if(name==='oldPhotoSeed')return String(Math.round(Number(value)||0));return`${Math.round(Number(value)||0)}%`}
@@ -5194,6 +5227,7 @@ function getPhotoResizeLookAdjustments(name,strengthPercent,overrides={}){
 }
 function applyPhotoResizeLook(name){
   if(photoEditBusy)return;
+  if(!name){resetPhotoResizeAdjustments();return;}
   const look=PHOTO_RESIZE_LOOKS[name];
   if(!look)return;
   photoResizeActiveLook=name;
@@ -5640,7 +5674,7 @@ function swapPhotoResizePreviewRedBlueChannels(pixels){
 function photoResizePreviewWorkerFunctions(){
   return[
     photoPreviewLuminance,photoPreviewBoxBlur,photoPreviewDenoise,photoPreviewUnsharp,photoPreviewBlur,
-    photoPreviewTone,photoPreviewHexColor,photoPreviewCreativeEffects,photoPreviewHashNoise,photoPreviewGrainNoise,
+    photoPreviewTone,photoPreviewDehaze,photoPreviewHexColor,photoPreviewCreativeEffects,photoPreviewSplitTone,photoPreviewGlow,photoPreviewHashNoise,photoPreviewGrainNoise,
     photoPreviewSeed,photoPreviewSmoothStep,photoPreviewTextureMapping,photoPreviewTextureSample,
     photoPreviewSharpenDamageTexture,photoPreviewFinishing,photoPreviewPosterize,photoPreviewHalftone,
     photoPreviewPixelate,swapPhotoResizePreviewRedBlueChannels,applyPhotoResizePreviewAdjustments
@@ -5804,6 +5838,32 @@ function photoPreviewTone(pixels,width,height,settings){
     pixels[i]=blue*255;pixels[i+1]=green*255;pixels[i+2]=red*255;
   }
 }
+function photoPreviewDehaze(pixels,width,height,amount){
+  const strength=Math.max(-1,Math.min(1,amount/100));
+  if(!strength)return;
+  if(strength>0){
+    const black=.09*strength,contrast=1+.22*strength,saturation=1+.15*strength;
+    for(let i=0;i<pixels.length;i+=4){
+      if(pixels[i+3]===0)continue;
+      let blue=pixels[i]/255,green=pixels[i+1]/255,red=pixels[i+2]/255;
+      red=Math.max(0,Math.min(1,(red-black)/(1-black)));green=Math.max(0,Math.min(1,(green-black)/(1-black)));blue=Math.max(0,Math.min(1,(blue-black)/(1-black)));
+      red=Math.max(0,Math.min(1,.5+(red-.5)*contrast));green=Math.max(0,Math.min(1,.5+(green-.5)*contrast));blue=Math.max(0,Math.min(1,.5+(blue-.5)*contrast));
+      const luminance=photoPreviewLuminance(red,green,blue);
+      red=luminance+(red-luminance)*saturation;green=luminance+(green-luminance)*saturation;blue=luminance+(blue-luminance)*saturation;
+      pixels[i]=blue*255;pixels[i+1]=green*255;pixels[i+2]=red*255;
+    }
+    return;
+  }
+  const haze=-strength,lift=.16*haze,compress=1-.10*haze,saturation=1-.08*haze;
+  for(let i=0;i<pixels.length;i+=4){
+    if(pixels[i+3]===0)continue;
+    let blue=pixels[i]/255,green=pixels[i+1]/255,red=pixels[i+2]/255;
+    red=Math.max(0,Math.min(1,lift+red*compress));green=Math.max(0,Math.min(1,lift+green*compress));blue=Math.max(0,Math.min(1,lift+blue*compress));
+    const luminance=photoPreviewLuminance(red,green,blue);
+    red=luminance+(red-luminance)*saturation;green=luminance+(green-luminance)*saturation;blue=luminance+(blue-luminance)*saturation;
+    pixels[i]=blue*255;pixels[i+1]=green*255;pixels[i+2]=red*255;
+  }
+}
 function photoPreviewHexColor(value,fallback){
   const match=/^#?([0-9a-f]{6})$/i.exec(String(value||''));
   const hex=(match?match[1]:fallback.slice(1));
@@ -5824,6 +5884,33 @@ function photoPreviewCreativeEffects(pixels,width,height,settings){
     if(colorize>0){const luminance=photoPreviewLuminance(red,green,blue);red=red*(1-colorize)+luminance*tintColor[0]*colorize;green=green*(1-colorize)+luminance*tintColor[1]*colorize;blue=blue*(1-colorize)+luminance*tintColor[2]*colorize}
     if(duotone>0){const luminance=Math.max(0,Math.min(1,photoPreviewLuminance(red,green,blue))),toneRed=shadowColor[0]+(highlightColor[0]-shadowColor[0])*luminance,toneGreen=shadowColor[1]+(highlightColor[1]-shadowColor[1])*luminance,toneBlue=shadowColor[2]+(highlightColor[2]-shadowColor[2])*luminance;red=red*(1-duotone)+toneRed*duotone;green=green*(1-duotone)+toneGreen*duotone;blue=blue*(1-duotone)+toneBlue*duotone}
     pixels[i]=blue*255;pixels[i+1]=green*255;pixels[i+2]=red*255;
+  }
+}
+function photoPreviewSplitTone(pixels,width,height,settings){
+  const strength=Math.max(0,Math.min(1,settings.splitTone/100))*.8;
+  if(strength<=0)return;
+  const shadow=photoPreviewHexColor(settings.splitToneShadowColor,'#2F6F8F'),highlight=photoPreviewHexColor(settings.splitToneHighlightColor,'#F2B36B');
+  const shadowRed=(shadow[0]-.5)*strength,shadowGreen=(shadow[1]-.5)*strength,shadowBlue=(shadow[2]-.5)*strength;
+  const highlightRed=(highlight[0]-.5)*strength,highlightGreen=(highlight[1]-.5)*strength,highlightBlue=(highlight[2]-.5)*strength;
+  for(let i=0;i<pixels.length;i+=4){
+    if(pixels[i+3]===0)continue;
+    let blue=pixels[i]/255,green=pixels[i+1]/255,red=pixels[i+2]/255;
+    const luminance=Math.max(0,Math.min(1,photoPreviewLuminance(red,green,blue))),shadowWeight=(1-luminance)*(1-luminance),highlightWeight=luminance*luminance;
+    red+=shadowRed*shadowWeight+highlightRed*highlightWeight;green+=shadowGreen*shadowWeight+highlightGreen*highlightWeight;blue+=shadowBlue*shadowWeight+highlightBlue*highlightWeight;
+    pixels[i]=blue*255;pixels[i+1]=green*255;pixels[i+2]=red*255;
+  }
+}
+function photoPreviewGlow(pixels,width,height,amount){
+  const strength=Math.max(0,Math.min(1,amount/100));
+  if(strength<=0)return;
+  const radius=Math.max(2,Math.min(12,Math.round(Math.min(width,height)/120)));
+  const original=new Uint8ClampedArray(pixels),blurred=photoPreviewBoxBlur(original,width,height,radius);
+  for(let i=0;i<pixels.length;i+=4){
+    if(pixels[i+3]===0)continue;
+    const blurredBlue=blurred[i]/255,blurredGreen=blurred[i+1]/255,blurredRed=blurred[i+2]/255,mask=photoPreviewSmoothStep(.45,.95,photoPreviewLuminance(blurredRed,blurredGreen,blurredBlue)),gain=mask*strength;
+    const red=pixels[i+2]/255,green=pixels[i+1]/255,blue=pixels[i]/255;
+    const glowRed=Math.max(0,Math.min(1,blurredRed*gain)),glowGreen=Math.max(0,Math.min(1,blurredGreen*gain)),glowBlue=Math.max(0,Math.min(1,blurredBlue*gain));
+    pixels[i]=(1-(1-blue)*(1-glowBlue))*255;pixels[i+1]=(1-(1-green)*(1-glowGreen))*255;pixels[i+2]=(1-(1-red)*(1-glowRed))*255;
   }
 }
 function photoPreviewHashNoise(x,y,seed,channel){
@@ -5931,7 +6018,10 @@ function photoPreviewPixelate(pixels,width,height,amount){
 function applyPhotoResizePreviewAdjustments(pixels,width,height,settings,seedData,previewSeed){
   if(settings.denoise>0)photoPreviewDenoise(pixels,width,height,settings.denoise);
   photoPreviewTone(pixels,width,height,settings);
+  if(settings.dehaze)photoPreviewDehaze(pixels,width,height,settings.dehaze);
   if(settings.sepia>0||settings.invert>0||settings.colorize>0||settings.duotone>0)photoPreviewCreativeEffects(pixels,width,height,settings);
+  if(settings.splitTone>0)photoPreviewSplitTone(pixels,width,height,settings);
+  if(settings.glow>0)photoPreviewGlow(pixels,width,height,settings.glow);
   if(settings.sharpness>0)photoPreviewUnsharp(pixels,width,height,1,settings.sharpness/100*1.8,false);
   if(settings.clarity!==0)photoPreviewUnsharp(pixels,width,height,Math.max(2,Math.min(10,Math.floor(Math.min(width,height)/100))),settings.clarity/100*1.15,true);
   if(settings.texture!==0)photoPreviewUnsharp(pixels,width,height,2,settings.texture/100*1.35,false);
@@ -10118,8 +10208,9 @@ function initializeSavedTheme(){
     setAppTheme('default',true);
   }
 }
-const APP_VERSION='2.183';
+const APP_VERSION='2.184';
 const VERSION_HISTORY=[
+  {version:'2.184',added:'More one-click looks in Image Edit: Original, Golden Hour, Cinematic, Punch, Arctic, Blush, Silver, and Moody. Original resets all adjustments. New sliders: Dehaze, Glow, and Split tone with shadow and highlight tint colors.',removed:'No removals.',fixed:'Dreamy and Cyberpunk are rebuilt to look like professional filters: Dreamy uses a soft pastel glow with lifted shadows, and Cyberpunk uses a deep blue and magenta color grade with halation glow instead of a flat duotone overlay. Noir and Vintage stay the same.',tone:'green'},
   {version:'2.183',added:'No new features.',removed:'No removals.',fixed:'The Post cards size setting now starts at 281 px instead of 278 px. A saved size stays as you set it.',tone:'green'},
   {version:'2.182',added:'No new features.',removed:'No removals.',fixed:'The Saved Posts JSON tab now uses the free space at both sides of the window, like the Browser, Image Edit and Settings tabs. The card grid stays at four cards per row and each card gets wider.',tone:'green'},
   {version:'2.181',added:'No new features.',removed:'No removals.',fixed:'The top-bar home icon now sits 2px left and up, centered in its button.',tone:'green'},

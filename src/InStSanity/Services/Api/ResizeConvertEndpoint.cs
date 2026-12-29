@@ -189,6 +189,9 @@ public sealed class ResizeConvertEndpoint : IApiEndpoint
 			!TryReadNumber(element, "halftone", 0, 100, 0, out var halftone) ||
 			!TryReadNumber(element, "halftoneSize", 4, 40, 12, out var halftoneSize) ||
 			!TryReadNumber(element, "colorize", 0, 100, 0, out var colorize) ||
+			!TryReadNumber(element, "glow", 0, 100, 0, out var glow) ||
+			!TryReadNumber(element, "splitTone", 0, 100, 0, out var splitTone) ||
+			!TryReadNumber(element, "dehaze", -100, 100, 0, out var dehaze) ||
 			!TryReadNumber(element, "grain", 0, 100, 0, out var grain) ||
 			!TryReadNumber(element, "grainSize", 0, 100, 35, out var grainSize) ||
 			!TryReadNumber(element, "fade", 0, 100, 0, out var fade) ||
@@ -202,7 +205,9 @@ public sealed class ResizeConvertEndpoint : IApiEndpoint
 
 		if (!TryReadColor(element, "duotoneShadowColor", "#1B1B3A", out var duotoneShadowColor) ||
 			!TryReadColor(element, "duotoneHighlightColor", "#FFD166", out var duotoneHighlightColor) ||
-			!TryReadColor(element, "colorizeColor", "#D94F70", out var colorizeColor))
+			!TryReadColor(element, "colorizeColor", "#D94F70", out var colorizeColor) ||
+			!TryReadColor(element, "splitToneShadowColor", "#2F6F8F", out var splitToneShadowColor) ||
+			!TryReadColor(element, "splitToneHighlightColor", "#F2B36B", out var splitToneHighlightColor))
 		{
 			return false;
 		}
@@ -248,6 +253,11 @@ public sealed class ResizeConvertEndpoint : IApiEndpoint
 			HalftoneSize = halftoneSize,
 			Colorize = colorize,
 			ColorizeColor = colorizeColor,
+			Glow = glow,
+			SplitTone = splitTone,
+			SplitToneShadowColor = splitToneShadowColor,
+			SplitToneHighlightColor = splitToneHighlightColor,
+			Dehaze = dehaze,
 			Grain = grain,
 			GrainSize = grainSize,
 			MonochromeGrain = monochromeGrain,

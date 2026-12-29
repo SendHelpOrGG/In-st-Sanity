@@ -1079,7 +1079,7 @@ try {
         -not $document.Content.Contains('id="photoAdjOldPhotoSeed"') -or
         -not $document.Content.Contains('data-adjustment="oldPhotoSeed"') -or
         -not $document.Content.Contains('function randomizeOldPhotoSeed()') -or
-        -not $document.Content.Contains("'colorizeColor','oldPhotoSeed']);") -or
+        -not $document.Content.Contains("'colorizeColor','splitToneShadowColor','splitToneHighlightColor','oldPhotoSeed']);") -or
         -not $document.Content.Contains('oldPhoto:[0,100]') -or
         -not $document.Content.Contains('oldPhotoSeed:[0,2147483647]') -or
         -not $document.Content.Contains('photoPreviewTextureMapping(texture,width,height,settings.oldPhotoSeed)') -or
@@ -1530,8 +1530,8 @@ try {
 
     $projectPath = Join-Path $PSScriptRoot '..\src\InStSanity\InStSanity.csproj'
     $projectSource = Get-Content -LiteralPath $projectPath -Raw
-    if (-not $projectSource.Contains('<ApplicationDisplayVersion>2.183</ApplicationDisplayVersion>') -or
-        -not $projectSource.Contains('<ApplicationVersion>251</ApplicationVersion>')) {
+    if (-not $projectSource.Contains('<ApplicationDisplayVersion>2.184</ApplicationDisplayVersion>') -or
+        -not $projectSource.Contains('<ApplicationVersion>252</ApplicationVersion>')) {
         throw 'The display version and integer application version code must be bumped for this release.'
     }
 
@@ -1560,6 +1560,25 @@ try {
     }
     if (-not $document.Content.Contains('Default: 281 px. Smaller shows more cards')) {
         throw 'The Post cards setting must show 281 px as its default.'
+    }
+    if (-not $document.Content.Contains('data-photo-look="golden"') -or
+        -not $document.Content.Contains('data-photo-look="cinematic"') -or
+        -not $document.Content.Contains('data-photo-look="punch"') -or
+        -not $document.Content.Contains('data-photo-look="arctic"') -or
+        -not $document.Content.Contains('data-photo-look="blush"') -or
+        -not $document.Content.Contains('data-photo-look="silver"') -or
+        -not $document.Content.Contains('data-photo-look="moody"') -or
+        -not $document.Content.Contains("if(!name){resetPhotoResizeAdjustments();return;}") -or
+        -not $document.Content.Contains('id="photoAdjGlow"') -or
+        -not $document.Content.Contains('id="photoAdjDehaze"') -or
+        -not $document.Content.Contains('id="photoAdjSplitTone"') -or
+        -not $document.Content.Contains('id="photoAdjSplitToneShadowColor"') -or
+        -not $document.Content.Contains('id="photoAdjSplitToneHighlightColor"') -or
+        -not $document.Content.Contains('function photoPreviewDehaze(') -or
+        -not $document.Content.Contains('function photoPreviewSplitTone(') -or
+        -not $document.Content.Contains('function photoPreviewGlow(') -or
+        -not $document.Content.Contains('photoPreviewDehaze,photoPreviewHexColor,photoPreviewCreativeEffects,photoPreviewSplitTone,photoPreviewGlow')) {
+        throw 'Image Edit must offer the reworked looks, the new one-click looks, and the Dehaze, Glow, and Split tone controls.'
     }
     if (-not $document.Content.Contains('.app-hint-tip.hint-dock-left{') -or
         -not $document.Content.Contains("t.classList.add('hint-dock-left')") -or
@@ -1682,6 +1701,15 @@ try {
         -not $resizeConvertSource.Contains('TryReadNumber(element, "oldPhoto", 0, 100, 0, out var oldPhoto)') -or
         -not $resizeConvertSource.Contains('TryReadNumber(element, "oldPhotoSeed", 0, int.MaxValue, 1, out var oldPhotoSeed)') -or
         -not $resizeConvertSource.Contains('OldPhotoSeed = (int)oldPhotoSeed') -or
+        -not $photoAdjustmentsSource.Contains('Glow { get; init; }') -or
+        -not $photoAdjustmentsSource.Contains('SplitTone { get; init; }') -or
+        -not $photoAdjustmentsSource.Contains('Dehaze { get; init; }') -or
+        -not $photoAdjustmentsSource.Contains('static void ApplyGlow(') -or
+        -not $photoAdjustmentsSource.Contains('static void ApplySplitTone(') -or
+        -not $photoAdjustmentsSource.Contains('static void ApplyDehaze(') -or
+        -not $resizeConvertSource.Contains('TryReadNumber(element, "glow", 0, 100, 0, out var glow)') -or
+        -not $resizeConvertSource.Contains('TryReadNumber(element, "splitTone", 0, 100, 0, out var splitTone)') -or
+        -not $resizeConvertSource.Contains('TryReadNumber(element, "dehaze", -100, 100, 0, out var dehaze)') -or
         -not $resizeServiceSource.Contains('~/Pictures/Instagram') -or
         -not $mauiSource.Contains('AddSingleton<PhotoResizeService>')) {
         throw 'The photo-resizer endpoints, staged upload, non-overwriting output, max-side conversion, and service registration must be present.'

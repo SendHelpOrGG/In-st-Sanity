@@ -29,6 +29,11 @@ public sealed record PhotoImageAdjustments
 	public double HalftoneSize { get; init; } = 12;
 	public double Colorize { get; init; }
 	public string ColorizeColor { get; init; } = "#D94F70";
+	public double Glow { get; init; }
+	public double SplitTone { get; init; }
+	public string SplitToneShadowColor { get; init; } = "#2F6F8F";
+	public string SplitToneHighlightColor { get; init; } = "#F2B36B";
+	public double Dehaze { get; init; }
 	public double Grain { get; init; }
 	public double GrainSize { get; init; } = 35;
 	public bool MonochromeGrain { get; init; }
@@ -42,7 +47,7 @@ public sealed record PhotoImageAdjustments
 		Temperature != 0 || Tint != 0 || Saturation != 0 || Vibrance != 0 || Sharpness != 0 ||
 		Clarity != 0 || Texture != 0 || Blur != 0 || Denoise != 0 || Sepia != 0 || Invert != 0 ||
 		Posterize != 0 || Pixelate != 0 || Duotone != 0 || Halftone != 0 || Colorize != 0 ||
-		Grain != 0 || Fade != 0 || Vignette != 0 || OldPhoto != 0;
+		Glow != 0 || SplitTone != 0 || Dehaze != 0 || Grain != 0 || Fade != 0 || Vignette != 0 || OldPhoto != 0;
 }
 
 internal sealed record PhotoImageDamageTexture(int Width, int Height, byte[] Luminance);
@@ -71,9 +76,24 @@ internal static class PhotoImageAdjustmentProcessor
 		}
 
 		ApplyToneAndColor(pixels, width, height, settings);
+		if (settings.Dehaze != 0)
+		{
+			ApplyDehaze(pixels, settings.Dehaze);
+		}
+
 		if (settings.Sepia > 0 || settings.Invert > 0 || settings.Colorize > 0 || settings.Duotone > 0)
 		{
 			ApplyCreativeEffects(pixels, settings);
+		}
+
+		if (settings.SplitTone > 0)
+		{
+			ApplySplitTone(pixels, settings);
+		}
+
+		if (settings.Glow > 0)
+		{
+			ApplyGlow(pixels, width, height, settings.Glow);
 		}
 
 		if (settings.Sharpness > 0)
@@ -189,6 +209,148 @@ internal static class PhotoImageAdjustmentProcessor
 				pixels[index + 1] = ToByte(green);
 				pixels[index + 2] = ToByte(red);
 			}
+		}
+	}
+
+	static void ApplyDehaze(byte[] pixels, double amount)
+	{
+		var strength = Math.Clamp(amount / 100.0, -1, 1);
+		if (strength == 0)
+		{
+			return;
+		}
+
+		if (strength > 0)
+		{
+			var black = 0.09 * strength;
+			var contrast = 1 + 0.22 * strength;
+			var saturation = 1 + 0.15 * strength;
+			for (var index = 0; index < pixels.Length; index += 4)
+			{
+				if (pixels[index + 3] == 0)
+				{
+					continue;
+				}
+
+				var blue = pixels[index] / 255.0;
+				var green = pixels[index + 1] / 255.0;
+				var red = pixels[index + 2] / 255.0;
+				red = Math.Clamp((red - black) / (1 - black), 0, 1);
+				green = Math.Clamp((green - black) / (1 - black), 0, 1);
+				blue = Math.Clamp((blue - black) / (1 - black), 0, 1);
+				red = Math.Clamp(0.5 + (red - 0.5) * contrast, 0, 1);
+				green = Math.Clamp(0.5 + (green - 0.5) * contrast, 0, 1);
+				blue = Math.Clamp(0.5 + (blue - 0.5) * contrast, 0, 1);
+				var luminance = Luminance(red, green, blue);
+				red = luminance + (red - luminance) * saturation;
+				green = luminance + (green - luminance) * saturation;
+				blue = luminance + (blue - luminance) * saturation;
+				pixels[index] = ToByte(blue);
+				pixels[index + 1] = ToByte(green);
+				pixels[index + 2] = ToByte(red);
+			}
+
+			return;
+		}
+
+		{
+			var haze = -strength;
+			var lift = 0.16 * haze;
+			var compress = 1 - 0.10 * haze;
+			var saturation = 1 - 0.08 * haze;
+			for (var index = 0; index < pixels.Length; index += 4)
+			{
+				if (pixels[index + 3] == 0)
+				{
+					continue;
+				}
+
+				var blue = pixels[index] / 255.0;
+				var green = pixels[index + 1] / 255.0;
+				var red = pixels[index + 2] / 255.0;
+				red = Math.Clamp(lift + red * compress, 0, 1);
+				green = Math.Clamp(lift + green * compress, 0, 1);
+				blue = Math.Clamp(lift + blue * compress, 0, 1);
+				var luminance = Luminance(red, green, blue);
+				red = luminance + (red - luminance) * saturation;
+				green = luminance + (green - luminance) * saturation;
+				blue = luminance + (blue - luminance) * saturation;
+				pixels[index] = ToByte(blue);
+				pixels[index + 1] = ToByte(green);
+				pixels[index + 2] = ToByte(red);
+			}
+		}
+	}
+
+	static void ApplySplitTone(byte[] pixels, PhotoImageAdjustments settings)
+	{
+		var strength = Math.Clamp(settings.SplitTone / 100.0, 0, 1) * 0.8;
+		if (strength <= 0)
+		{
+			return;
+		}
+
+		var shadowColor = ParseHexColor(settings.SplitToneShadowColor, "#2F6F8F");
+		var highlightColor = ParseHexColor(settings.SplitToneHighlightColor, "#F2B36B");
+		var shadowRed = (shadowColor.Red - 0.5) * strength;
+		var shadowGreen = (shadowColor.Green - 0.5) * strength;
+		var shadowBlue = (shadowColor.Blue - 0.5) * strength;
+		var highlightRed = (highlightColor.Red - 0.5) * strength;
+		var highlightGreen = (highlightColor.Green - 0.5) * strength;
+		var highlightBlue = (highlightColor.Blue - 0.5) * strength;
+		for (var index = 0; index < pixels.Length; index += 4)
+		{
+			if (pixels[index + 3] == 0)
+			{
+				continue;
+			}
+
+			var blue = pixels[index] / 255.0;
+			var green = pixels[index + 1] / 255.0;
+			var red = pixels[index + 2] / 255.0;
+			var luminance = Math.Clamp(Luminance(red, green, blue), 0, 1);
+			var shadowWeight = (1 - luminance) * (1 - luminance);
+			var highlightWeight = luminance * luminance;
+			red += shadowRed * shadowWeight + highlightRed * highlightWeight;
+			green += shadowGreen * shadowWeight + highlightGreen * highlightWeight;
+			blue += shadowBlue * shadowWeight + highlightBlue * highlightWeight;
+			pixels[index] = ToByte(blue);
+			pixels[index + 1] = ToByte(green);
+			pixels[index + 2] = ToByte(red);
+		}
+	}
+
+	static void ApplyGlow(byte[] pixels, int width, int height, double amount)
+	{
+		var strength = Math.Clamp(amount / 100.0, 0, 1);
+		if (strength <= 0)
+		{
+			return;
+		}
+
+		var radius = Math.Clamp((int)Math.Round(Math.Min(width, height) / 120.0), 2, 12);
+		var blurred = BoxBlur(pixels, width, height, radius);
+		for (var index = 0; index < pixels.Length; index += 4)
+		{
+			if (pixels[index + 3] == 0)
+			{
+				continue;
+			}
+
+			var blurredBlue = blurred[index] / 255.0;
+			var blurredGreen = blurred[index + 1] / 255.0;
+			var blurredRed = blurred[index + 2] / 255.0;
+			var mask = SmoothStep(0.45, 0.95, Luminance(blurredRed, blurredGreen, blurredBlue));
+			var gain = mask * strength;
+			var blue = pixels[index] / 255.0;
+			var green = pixels[index + 1] / 255.0;
+			var red = pixels[index + 2] / 255.0;
+			var glowBlue = Math.Clamp(blurredBlue * gain, 0, 1);
+			var glowGreen = Math.Clamp(blurredGreen * gain, 0, 1);
+			var glowRed = Math.Clamp(blurredRed * gain, 0, 1);
+			pixels[index] = ToByte(1 - (1 - blue) * (1 - glowBlue));
+			pixels[index + 1] = ToByte(1 - (1 - green) * (1 - glowGreen));
+			pixels[index + 2] = ToByte(1 - (1 - red) * (1 - glowRed));
 		}
 	}
 
