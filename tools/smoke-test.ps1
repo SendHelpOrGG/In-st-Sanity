@@ -1530,8 +1530,8 @@ try {
 
     $projectPath = Join-Path $PSScriptRoot '..\src\InStSanity\InStSanity.csproj'
     $projectSource = Get-Content -LiteralPath $projectPath -Raw
-    if (-not $projectSource.Contains('<ApplicationDisplayVersion>2.190</ApplicationDisplayVersion>') -or
-        -not $projectSource.Contains('<ApplicationVersion>258</ApplicationVersion>')) {
+    if (-not $projectSource.Contains('<ApplicationDisplayVersion>2.191</ApplicationDisplayVersion>') -or
+        -not $projectSource.Contains('<ApplicationVersion>259</ApplicationVersion>')) {
         throw 'The display version and integer application version code must be bumped for this release.'
     }
 

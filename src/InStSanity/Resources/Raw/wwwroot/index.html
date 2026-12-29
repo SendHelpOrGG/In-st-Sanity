@@ -1915,7 +1915,7 @@ body[data-theme="v15"] #dyiLinkWrap a { color:var(--t-accent2,#a8ffd1)!important
     <div class="version-history-list" id="versionHistoryList"></div>
   </section>
 </div>
-<button type="button" class="app-version-button" id="appVersionButton" onclick="showVersionHistory()" aria-label="Version 2.190; open version history">v.2.190</button>
+<button type="button" class="app-version-button" id="appVersionButton" onclick="showVersionHistory()" aria-label="Version 2.191; open version history">v.2.191</button>
 <div class="leaving-overlay" id="leavingPromptOverlay" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="leavingPromptTitle">
   <section class="leaving-dialog">
     <h2 id="leavingPromptTitle"><span class="brand-name leaving-title-brand" id="leavingPromptTitleText" data-text="Leaving already?"><span class="brand-part-sanity">Leaving already?</span></span></h2>
@@ -10794,8 +10794,9 @@ function initializeSavedTheme(){
     setAppTheme('default',true);
   }
 }
-const APP_VERSION='2.190';
+const APP_VERSION='2.191';
 const VERSION_HISTORY=[
+  {version:'2.191',added:'No new features.',removed:'No removals.',fixed:'The Windows build error in Image Resizer is fixed: rotation, flip, and crop buffer copies now use System.Buffer explicitly, so they do not clash with the Windows stream Buffer type.',tone:'green'},
   {version:'2.190',added:'No new features.',removed:'No removals.',fixed:'Removed posts again show the crying sticker and "Post removed" instead of the "No media found" lock card. A signed-in check now treats every session 400 or 404 answer, and more unavailable-page messages, as a removed post. A remembered removed card is kept when a retry cannot prove the post is live, and an anonymous HTTP 400 now asks the signed-in session too.',tone:'green'},
   {version:'2.189',added:'Image Edit now has Undo and Redo with Ctrl+Z and Ctrl+Y, a Crop and straighten group with free crop, aspect presets, rotate 90 degrees, flips and auto straighten, plus a histogram, a highlight and shadow clipping warning, and a larger full-panel preview.',removed:'No removals.',fixed:'No fixes.',tone:'green'},
   {version:'2.188',added:'The Silver one-click look is back in Image Edit.',removed:'No removals.',fixed:'No fixes.',tone:'green'},

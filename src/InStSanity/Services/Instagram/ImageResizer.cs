@@ -402,7 +402,7 @@ internal static class ImageResizer
 		var rowBytes = checked(croppedWidth * 4);
 		for (var row = 0; row < croppedHeight; row++)
 		{
-			Buffer.BlockCopy(current, checked(((top + row) * currentWidth + left) * 4), cropped, row * rowBytes, rowBytes);
+			System.Buffer.BlockCopy(current, checked(((top + row) * currentWidth + left) * 4), cropped, row * rowBytes, rowBytes);
 		}
 
 		outputWidth = croppedWidth;
@@ -419,7 +419,7 @@ internal static class ImageResizer
 			{
 				var destinationX = height - 1 - y;
 				var destinationY = x;
-				Buffer.BlockCopy(pixels, (y * width + x) * 4, rotated, (destinationY * height + destinationX) * 4, 4);
+				System.Buffer.BlockCopy(pixels, (y * width + x) * 4, rotated, (destinationY * height + destinationX) * 4, 4);
 			}
 		}
 
@@ -433,7 +433,7 @@ internal static class ImageResizer
 		{
 			for (var x = 0; x < width; x++)
 			{
-				Buffer.BlockCopy(pixels, (y * width + x) * 4, flipped, (y * width + (width - 1 - x)) * 4, 4);
+				System.Buffer.BlockCopy(pixels, (y * width + x) * 4, flipped, (y * width + (width - 1 - x)) * 4, 4);
 			}
 		}
 
@@ -446,7 +446,7 @@ internal static class ImageResizer
 		var rowBytes = width * 4;
 		for (var y = 0; y < height; y++)
 		{
-			Buffer.BlockCopy(pixels, y * rowBytes, flipped, (height - 1 - y) * rowBytes, rowBytes);
+			System.Buffer.BlockCopy(pixels, y * rowBytes, flipped, (height - 1 - y) * rowBytes, rowBytes);
 		}
 
 		return flipped;
