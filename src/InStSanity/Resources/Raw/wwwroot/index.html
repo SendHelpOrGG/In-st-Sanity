@@ -1049,7 +1049,8 @@ body[data-theme="v15"] #dyiLinkWrap a { color:var(--t-accent2,#a8ffd1)!important
 .picture-tile:hover,.picture-tile.is-video:hover { border-color:var(--t-accent,#648296); }
 
 /* Library grid: use the available width and show four cards per row when the grid is wide enough. */
-#libraryPage { max-width:1340px; }
+/* v2.182: the Saved Posts JSON page uses the free space at both sides like the other tabs. */
+#libraryPage { max-width:none; }
 .post-grid-wrap { container-type:inline-size; }
 @container (min-width:1200px) {
   #postGrid { grid-template-columns:repeat(4,minmax(0,1fr)); }
@@ -1854,7 +1855,7 @@ body[data-theme="v15"] #dyiLinkWrap a { color:var(--t-accent2,#a8ffd1)!important
     <div class="version-history-list" id="versionHistoryList"></div>
   </section>
 </div>
-<button type="button" class="app-version-button" id="appVersionButton" onclick="showVersionHistory()" aria-label="Version 2.181; open version history">v.2.181</button>
+<button type="button" class="app-version-button" id="appVersionButton" onclick="showVersionHistory()" aria-label="Version 2.182; open version history">v.2.182</button>
 <div class="leaving-overlay" id="leavingPromptOverlay" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="leavingPromptTitle">
   <section class="leaving-dialog">
     <h2 id="leavingPromptTitle"><span class="brand-name leaving-title-brand" id="leavingPromptTitleText" data-text="Leaving already?"><span class="brand-part-sanity">Leaving already?</span></span></h2>
@@ -10117,8 +10118,9 @@ function initializeSavedTheme(){
     setAppTheme('default',true);
   }
 }
-const APP_VERSION='2.181';
+const APP_VERSION='2.182';
 const VERSION_HISTORY=[
+  {version:'2.182',added:'No new features.',removed:'No removals.',fixed:'The Saved Posts JSON tab now uses the free space at both sides of the window, like the Browser, Image Edit and Settings tabs. The card grid stays at four cards per row and each card gets wider.',tone:'green'},
   {version:'2.181',added:'No new features.',removed:'No removals.',fixed:'The top-bar home icon now sits 2px left and up, centered in its button.',tone:'green'},
   {version:'2.180',added:'No new features.',removed:'No removals.',fixed:'The top-bar status hint no longer goes under the built-in Browser page. When the hint would cover the Instagram page, it now docks in the free left gutter over the sidebar, so it stays fully visible and on top.',tone:'green'},
   {version:'2.179',added:'No new features.',removed:'No removals.',fixed:'The Browser + Add button now sits lower only when Instagram’s three-dot menu is over the media, as on feed videos. On a photo card the header is above the photo, so the button now stays near the top-right corner of the photo instead of jumping down over it.',tone:'green'},
