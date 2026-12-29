@@ -1530,9 +1530,21 @@ try {
 
     $projectPath = Join-Path $PSScriptRoot '..\src\InStSanity\InStSanity.csproj'
     $projectSource = Get-Content -LiteralPath $projectPath -Raw
-    if (-not $projectSource.Contains('<ApplicationDisplayVersion>2.196</ApplicationDisplayVersion>') -or
-        -not $projectSource.Contains('<ApplicationVersion>264</ApplicationVersion>')) {
+    if (-not $projectSource.Contains('<ApplicationDisplayVersion>2.197</ApplicationDisplayVersion>') -or
+        -not $projectSource.Contains('<ApplicationVersion>265</ApplicationVersion>')) {
         throw 'The display version and integer application version code must be bumped for this release.'
+    }
+
+    if (-not $document.Content.Contains('id="settings-reset"') -or
+        -not $document.Content.Contains("showSettingsTab('reset',this)") -or
+        -not $document.Content.Contains('id="resetOptCache"') -or
+        -not $document.Content.Contains('id="resetOptLogin"') -or
+        -not $document.Content.Contains('id="resetOptBackground"') -or
+        -not $document.Content.Contains('class="leaving-overlay" id="resetConfirmOverlay"') -or
+        -not $document.Content.Contains('id="resetStickerArt"') -or
+        -not $document.Content.Contains('function refreshRemovedStickerArt()') -or
+        -not $document.Content.Contains('try{refreshRemovedStickerArt()}')) {
+        throw 'The Reset tab, selectable reset options, themed reset window, and theme-aware removed sticker refresh must be present.'
     }
 
     if (-not $document.Content.Contains('.app-hint-tip{position:fixed;') -or

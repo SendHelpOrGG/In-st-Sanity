@@ -176,7 +176,7 @@ body[data-theme="v14"] main::-webkit-scrollbar-track,body[data-theme="v14"] .det
 body[data-theme="v14"] .sidebar-sticker-slot svg,body[data-theme="v14"] .main-bg-sticker svg{filter:drop-shadow(0 8px 20px rgba(245,158,11,.22))}
 body[data-theme="v14"] #lsBoot .pip.on{background:#f59e0b;box-shadow:0 0 8px rgba(245,158,11,.7)}
 body[data-theme="v14"] .ls-restart-ring{border-color:rgba(245,158,11,.24);border-top-color:#f59e0b}
-body[data-theme="v14"] #leavingYesButton{color:#fef3c7!important;border-color:#f59e0b!important}body[data-theme="v14"] #leavingNotYetButton{color:#fef3c7!important}body[data-theme="v14"] #leavingYesButton:hover,body[data-theme="v14"] #leavingNotYetButton:hover{color:#0a0f1e!important}body[data-theme="v14"] #clearCacheConfirmBtn{color:#fef3c7!important;border-color:#f59e0b!important}body[data-theme="v14"] #clearCacheCancelBtn{color:#fef3c7!important}body[data-theme="v14"] #clearCacheConfirmBtn:hover,body[data-theme="v14"] #clearCacheCancelBtn:hover{color:#0a0f1e!important}
+body[data-theme="v14"] #leavingYesButton{color:#fef3c7!important;border-color:#f59e0b!important}body[data-theme="v14"] #leavingNotYetButton{color:#fef3c7!important}body[data-theme="v14"] #leavingYesButton:hover,body[data-theme="v14"] #leavingNotYetButton:hover{color:#0a0f1e!important}body[data-theme="v14"] #clearCacheConfirmBtn,body[data-theme="v14"] #resetConfirmBtn{color:#fef3c7!important;border-color:#f59e0b!important}body[data-theme="v14"] #clearCacheCancelBtn,body[data-theme="v14"] #resetCancelBtn{color:#fef3c7!important}body[data-theme="v14"] #clearCacheConfirmBtn:hover,body[data-theme="v14"] #clearCacheCancelBtn:hover,body[data-theme="v14"] #resetConfirmBtn:hover,body[data-theme="v14"] #resetCancelBtn:hover{color:#0a0f1e!important}
 body[data-theme="v15"]{--t-body-bg:radial-gradient(circle at 82% 14%,rgba(30,58,95,.18),transparent 44%),linear-gradient(140deg,#0a0f14 0%,#0e141e 55%,#0a0f14 100%);--t-sidebar-bg:linear-gradient(175deg,#0e141e 0%,#0a0f14 100%);--t-line:#1a2a3d;--t-ink:#d6e2f5;--t-muted:#7aa0c4;--t-accent:#1e3a5f;--t-accent2:#a8ffd1;--t-btn-bg:linear-gradient(135deg,#1e3a5f 0%,#2d5a8e 50%,#a8ffd1 100%);--t-btn-border:#1e3a5f;--t-btn-ink:#d6e2f5;--t-nav-bg:linear-gradient(105deg,rgba(30,58,95,.055),rgba(168,255,209,.045));--t-nav-border:rgba(30,58,95,.18);--t-nav-ink:#d6e2f5;--t-nav-act-bg:linear-gradient(100deg,rgba(30,58,95,.16),rgba(168,255,209,.12));--t-nav-act-border:#1e3a5f;--t-nav-act-ink:#d6e2f5;--t-nav-act-bar:#1e3a5f;--t-card-bg:rgba(14,20,32,.62);--t-modal-bg:linear-gradient(155deg,#0e141e 0%,#0a0f14 100%);--t-card-border:rgba(30,58,95,.32);--t-input-bg:rgba(14,20,32,.92);--t-input-border:rgba(30,58,95,.3);--t-count-bg:#1a2a3d;--t-count-border:#1e3a5f;--t-count-ink:#d6e2f5;--t-brand-grad:linear-gradient(135deg,#1e3a5f 0%,#a8ffd1 48%,#d6e2f5 100%);--t-logo-bg:#0e141e;--t-logo-c1:#1e3a5f;--t-logo-c2:#a8ffd1;--t-logo-c3:#d6e2f5}
 body[data-theme="v15"] .sort-control select option{background:#0E141E;color:#D6E2F5}
 body[data-theme="v15"] .theme-option{background:rgba(14,20,32,.92);border-color:rgba(30,58,95,.32);color:#D6E2F5}
@@ -1025,13 +1025,23 @@ body.theme-swapping,body.theme-swapping *,body.theme-swapping *::before,body.the
   @keyframes leavingSniffleTears { 0% { transform:translateY(-2px); opacity:.35; } 70% { opacity:1; } 100% { transform:translateY(8px); opacity:0; } }
   .leaving-actions { display:flex; justify-content:center; gap:10px; }
   .leaving-actions button { display:flex; align-items:center; justify-content:center; flex:1 1 0; min-height:40px; font:inherit; }
-  #leavingYesButton,#clearCacheConfirmBtn { border-color:color-mix(in srgb,var(--t-accent2,#ec4899) 58%,var(--t-card-border,#496073)); color:var(--t-accent2,#ec4899); }
-  #leavingNotYetButton,#clearCacheCancelBtn { background:var(--t-card-bg,linear-gradient(120deg,#25313d,#1a232c)); border-color:var(--t-input-border,#496073); color:var(--t-muted,#94a3b8); }
-  #leavingYesButton,#leavingNotYetButton,#clearCacheConfirmBtn,#clearCacheCancelBtn { transition:background .16s ease,border-color .16s ease,color .16s ease; }
-  #leavingYesButton:hover,#leavingNotYetButton:hover,#clearCacheConfirmBtn:hover,#clearCacheCancelBtn:hover { background:var(--t-btn-bg,linear-gradient(118deg,#cbd5e1 0%,#99f6e4 50%,#2dd4bf 100%)); border-color:var(--t-btn-border,#f1f5f9); color:var(--t-btn-ink,#091318); }
-  #leavingYesButton:focus,#leavingNotYetButton:focus,#clearCacheConfirmBtn:focus,#clearCacheCancelBtn:focus { outline:none; }
-  #leavingYesButton:focus-visible,#leavingNotYetButton:focus-visible,#clearCacheConfirmBtn:focus-visible,#clearCacheCancelBtn:focus-visible { outline:2px solid var(--t-accent,#38bdf8); outline-offset:2px; }
+  #leavingYesButton,#clearCacheConfirmBtn,#resetConfirmBtn { border-color:color-mix(in srgb,var(--t-accent2,#ec4899) 58%,var(--t-card-border,#496073)); color:var(--t-accent2,#ec4899); }
+  #leavingNotYetButton,#clearCacheCancelBtn,#resetCancelBtn { background:var(--t-card-bg,linear-gradient(120deg,#25313d,#1a232c)); border-color:var(--t-input-border,#496073); color:var(--t-muted,#94a3b8); }
+  #leavingYesButton,#leavingNotYetButton,#clearCacheConfirmBtn,#clearCacheCancelBtn,#resetConfirmBtn,#resetCancelBtn { transition:background .16s ease,border-color .16s ease,color .16s ease; }
+  #leavingYesButton:hover,#leavingNotYetButton:hover,#clearCacheConfirmBtn:hover,#clearCacheCancelBtn:hover,#resetConfirmBtn:hover:not(:disabled),#resetCancelBtn:hover { background:var(--t-btn-bg,linear-gradient(118deg,#cbd5e1 0%,#99f6e4 50%,#2dd4bf 100%)); border-color:var(--t-btn-border,#f1f5f9); color:var(--t-btn-ink,#091318); }
+  #leavingYesButton:focus,#leavingNotYetButton:focus,#clearCacheConfirmBtn:focus,#clearCacheCancelBtn:focus,#resetConfirmBtn:focus,#resetCancelBtn:focus { outline:none; }
+  #leavingYesButton:focus-visible,#leavingNotYetButton:focus-visible,#clearCacheConfirmBtn:focus-visible,#clearCacheCancelBtn:focus-visible,#resetConfirmBtn:focus-visible,#resetCancelBtn:focus-visible { outline:2px solid var(--t-accent,#38bdf8); outline-offset:2px; }
+  #resetConfirmBtn:disabled { opacity:.5; cursor:not-allowed; }
   .clear-cache-dialog p { margin:0 0 20px; color:var(--t-muted,#94a3b8); font-size:13px; line-height:1.6; }
+  .reset-dialog { width:min(480px,calc(100vw - 36px)); max-height:calc(100vh - 44px); overflow:auto; }
+  .reset-dialog .leaving-sticker-slot { width:132px; height:132px; margin:10px auto 12px; }
+  .reset-dialog p { margin:0 0 12px; }
+  .reset-options { display:flex; flex-direction:column; gap:6px; margin:0 0 16px; text-align:left; }
+  .reset-option { display:flex; align-items:flex-start; gap:9px; padding:9px 11px; border:1px solid var(--t-input-border,#496073); border-radius:10px; background:var(--t-card-bg,linear-gradient(120deg,#25313d,#1a232c)); color:var(--t-ink,#f1f5f9); font-size:12px; line-height:1.45; cursor:pointer; }
+  .reset-option input { flex:0 0 auto; margin:2px 0 0; accent-color:var(--t-accent,#38bdf8); }
+  .reset-option span { display:flex; flex-direction:column; gap:2px; min-width:0; }
+  .reset-option strong { font-size:12px; font-weight:650; }
+  .reset-option small { font-size:10.5px; color:var(--t-muted,#94a3b8); line-height:1.45; }
   @media(max-width:480px) { .leaving-dialog { padding:22px 18px 18px; } }
   @media(prefers-reduced-motion:reduce) { .leaving-overlay,.leaving-dialog { transition:none; } .leaving-sticker-art svg,.leaving-sticker-art svg * { animation:none!important; } .leaving-sticker-art .leaving-sad-expression { transition:none; } }
 </style>
@@ -1427,7 +1437,7 @@ body[data-theme="v15"] #dyiLinkWrap a { color:var(--t-accent2,#a8ffd1)!important
       <button class="settings-tab" role="tab" aria-selected="false" aria-controls="settings-sound" onclick="showSettingsTab('sound',this)">Sounds</button>
       <button class="settings-tab" role="tab" aria-selected="false" aria-controls="settings-saving" onclick="showSettingsTab('saving',this)">Saving</button>
       <button class="settings-tab" role="tab" aria-selected="false" aria-controls="settings-cache" onclick="showSettingsTab('cache',this)">Cache</button>
-      <button type="button" class="outline danger" id="resetAllSettingsBtn" onclick="showResetConfirm()" style="margin-left:auto">Full reset</button>
+      <button class="settings-tab" role="tab" aria-selected="false" aria-controls="settings-reset" onclick="showSettingsTab('reset',this)">Reset</button>
     </div>
     <div class="settings-layout">
       <div class="settings-tab-panel active" id="settings-privacy" role="tabpanel">
@@ -1904,6 +1914,28 @@ body[data-theme="v15"] #dyiLinkWrap a { color:var(--t-accent2,#a8ffd1)!important
           </div>
         </div>
         </div>
+      <div class="settings-tab-panel" id="settings-reset" role="tabpanel">
+        <div class="settings-card collapsed">
+          <div class="settings-card-head" role="button" tabindex="0" aria-expanded="false" onclick="toggleUiSettingsPanel(this.closest('.settings-card'))" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();toggleUiSettingsPanel(this.closest('.settings-card'))}">
+            <div class="settings-card-head-inner">
+              <div class="settings-card-head-text">
+                <h2>Reset app data</h2>
+                <p>Clear cached data, forget saved posts, sign out, or restore app settings to factory defaults. You choose what to reset in the confirmation window.</p>
+              </div>
+              <span class="settings-card-chevron" aria-hidden="true">▾</span>
+            </div>
+          </div>
+          <div class="setting-body">
+            <div class="anim-group">
+              <div class="anim-group-title">Full reset</div>
+              <p class="hint">Click Full reset to choose exactly what to clear or restore. Nothing changes until you press Reset selected in the confirmation window.</p>
+              <div class="background-actions" style="margin-top:13px">
+                <button type="button" class="outline danger" id="resetAllSettingsBtn" onclick="showResetConfirm()">Full reset</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
         </div>
       </div>
     </div>
@@ -1915,7 +1947,7 @@ body[data-theme="v15"] #dyiLinkWrap a { color:var(--t-accent2,#a8ffd1)!important
     <div class="version-history-list" id="versionHistoryList"></div>
   </section>
 </div>
-<button type="button" class="app-version-button" id="appVersionButton" onclick="showVersionHistory()" aria-label="Version 2.196; open version history">v.2.196</button>
+<button type="button" class="app-version-button" id="appVersionButton" onclick="showVersionHistory()" aria-label="Version 2.197; open version history">v.2.197</button>
 <div class="leaving-overlay" id="leavingPromptOverlay" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="leavingPromptTitle">
   <section class="leaving-dialog">
     <h2 id="leavingPromptTitle"><span class="brand-name leaving-title-brand" id="leavingPromptTitleText" data-text="Leaving already?"><span class="brand-part-sanity">Leaving already?</span></span></h2>
@@ -1943,18 +1975,24 @@ body[data-theme="v15"] #dyiLinkWrap a { color:var(--t-accent2,#a8ffd1)!important
 <div class="crop-modal-wrap" id="backgroundCropModal"><section class="crop-modal" role="dialog" aria-modal="true" aria-labelledby="cropTitle"><div class="crop-heading"><div><div class="eyebrow">BACKGROUND IMAGE</div><h2 id="cropTitle">Choose the crop</h2><p>Drag the picture to reposition it, then zoom to frame the area you want.</p></div><button class="icon-btn" onclick="cancelBackgroundCrop()" aria-label="Cancel crop">✕</button></div><div class="crop-ratios" role="group" aria-label="Crop shape"><button class="crop-ratio active" onclick="setCropRatio(16,9,this)">Wide · 16:9</button><button class="crop-ratio" onclick="setCropRatio(4,3,this)">Classic · 4:3</button><button class="crop-ratio" onclick="setCropRatio(1,1,this)">Square</button><button class="crop-ratio" onclick="setCropFullSize(this)">Full size</button></div><div class="crop-preview" id="cropViewport" onpointerdown="startCropDrag(event)"><img id="cropImage" alt="Move and zoom to select the background crop" draggable="false"></div><label class="field-label crop-zoom-label" for="cropZoom">Zoom <strong id="cropZoomValue">100%</strong></label><input class="opacity-slider" id="cropZoom" type="range" min="1" max="3" step="0.01" value="1" oninput="setCropZoom(this.value)"><div class="crop-actions"><button class="outline" onclick="cancelBackgroundCrop()">Cancel</button><button class="primary" onclick="applyBackgroundCrop()">Use this crop</button></div></section></div>
 <div class="crop-modal-wrap" id="uploadJsonModal" onclick="if(event.target===this)closeUploadJsonModal()"><section class="upload-json-modal" role="dialog" aria-modal="true" aria-labelledby="uploadJsonModalTitle"><div class="crop-heading"><div><div class="eyebrow">IMPORT SAVED POSTS</div><h2 id="uploadJsonModalTitle">Upload JSON file</h2><p>Select or drag &amp; drop your Instagram <code>saved_posts.json</code> file to load your saved posts.</p></div><button class="icon-btn" onclick="closeUploadJsonModal()" aria-label="Close Upload JSON window">✕</button></div><div class="upload-dropzone file-picker-control file-picker-control--dropzone" id="uploadJsonDropzone" ondragover="handleJsonDragOver(event)" ondragleave="handleJsonDragLeave(event)" ondrop="handleJsonDrop(event)"><div class="upload-dropzone-icon"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12"/></svg></div><strong>Click to choose a JSON file, or drag &amp; drop it here</strong><span>Supports Instagram saved posts JSON exports (<code>.json</code>)</span><input class="native-file-picker-input" id="uploadJsonModalFile" type="file" accept=".json,application/json" aria-label="Choose an Instagram saved-posts JSON file" onchange="importPostsFromJson(event)"></div><div class="upload-or" id="uploadJsonOr" hidden>or</div><div class="upload-recent" id="uploadJsonRecent" hidden><div class="upload-recent-icon"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3.5 2"/></svg></div><div class="upload-recent-copy"><strong id="uploadJsonRecentName"></strong><span id="uploadJsonRecentMeta"></span></div><div class="upload-recent-actions"><button class="primary" id="uploadJsonRecentBtn" onclick="useLastUploadedJson()">Use it</button><button class="icon-btn" onclick="forgetLastUploadedJson()" aria-label="Forget the last uploaded JSON file" title="Forget this file"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V5h6v2M6 7l1 13h10l1-13"/></svg></button></div></div><div id="dyiLinkWrap" style="display:flex;align-items:center;gap:12px;margin-top:12px"><span style="font-size:11.5px;color:#94a3b8;flex:1 1 auto;min-width:0">Get your export here: <a href="https://accountscenter.instagram.com/info_and_permissions/dyi/?theme=dark" target="_blank" rel="noopener noreferrer" style="color:#99f6e4;text-decoration:underline;font-size:11.5px;font-weight:600;word-break:break-all">https://accountscenter.instagram.com/info_and_permissions/dyi/?theme=dark</a></span><button type="button" class="icon-btn" id="dyiHelpBtn" onclick="openDyiDocPopup()" aria-label="Open how to export instructions" title="How to export" style="width:37px;height:37px;flex:0 0 37px;margin-left:auto"><svg class="dyi-help-icon" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9.25"/><path d="M9.8 9.1a2.25 2.25 0 1 1 3.7 1.72c-1.05.84-1.5 1.29-1.5 2.68"/><circle cx="12" cy="16.85" r=".72" fill="currentColor" stroke="none"/></svg></button></div><div id="dyiDocPopup" class="detail-overlay" style="z-index:95" onclick="if(event.target===this)closeDyiDocPopup()"><section class="post-modal" style="width:min(560px,90vw);padding:22px 20px"><header style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px"><h3 style="margin:0;font-size:14px;color:#f1f5f9">How to export</h3><button type="button" class="icon-btn" onclick="closeDyiDocPopup()" aria-label="Close">✕</button></header><p style="margin:0;color:#cbd5e1;font-size:12px;line-height:1.7;white-space:pre-wrap">Profile -&gt; Settings -&gt; Account Center -&gt; Your information and permissions -&gt; Export your information, then click Create export -&gt; Customize it and then click on Start Export -&gt; Wait</p></section></div></div></section></div>
 <div class="modal-wrap" id="logoutConfirmModal" onclick="if(event.target===this)dismissLogoutConfirm()"><div class="modal" role="alertdialog" aria-modal="true" aria-labelledby="logoutConfirmTitle" aria-describedby="logoutConfirmMessage"><button class="close" onclick="dismissLogoutConfirm()" aria-label="Close">✕</button><div class="modal-logo"><svg width="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5"/><path d="M21 12H9"/></svg></div><h2 id="logoutConfirmTitle">Log out of Instagram?</h2><p id="logoutConfirmMessage">The Instagram session kept in the app's browser profile on this PC will be cleared. You can sign in again any time in the in-app browser.</p><div class="input-row" style="justify-content:flex-end;margin-top:6px"><button class="outline" onclick="dismissLogoutConfirm()">Cancel</button><button class="outline danger" onclick="confirmLogout()">Log Out</button></div></div></div>
-<div class="modal-wrap" id="resetConfirmModal" onclick="if(event.target===this)dismissResetConfirm()">
-  <div class="modal" role="alertdialog" aria-modal="true" aria-labelledby="resetConfirmTitle" aria-describedby="resetConfirmMessage">
-    <button class="close" onclick="dismissResetConfirm()" aria-label="Close">✕</button>
-    <div class="modal-logo">
-      <svg width="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
+<div class="leaving-overlay" id="resetConfirmOverlay" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="resetConfirmTitle" aria-describedby="resetConfirmMessage" onclick="if(event.target===this)dismissResetConfirm()">
+  <section class="leaving-dialog clear-cache-dialog reset-dialog">
+    <h2 id="resetConfirmTitle"><span class="brand-name leaving-title-brand" id="resetTitleText" data-text="Full reset?"><span class="brand-part-sanity">Full reset?</span></span></h2>
+    <div class="leaving-sticker-slot leaving-sticker-art" id="resetStickerArt" data-concept="02" data-reaction="idle" aria-hidden="true"></div>
+    <p id="resetConfirmMessage">Choose what to clear or restore. Selected items cannot be undone.</p>
+    <div class="reset-options" id="resetOptions">
+      <label class="reset-option" for="resetOptSettings"><input type="checkbox" id="resetOptSettings" checked onchange="syncResetConfirmSelection()"><span><strong>App settings</strong><small>Restores theme, colors, background opacity, animations, loading screen, sounds, UI toggles, card sizes, folder paths, and Image Edit defaults.</small></span></label>
+      <label class="reset-option" for="resetOptLibrary"><input type="checkbox" id="resetOptLibrary" checked onchange="syncResetConfirmSelection()"><span><strong>Saved posts library and uploaded JSON</strong><small>Clears the loaded library and forgets the remembered JSON file on this PC.</small></span></label>
+      <label class="reset-option" for="resetOptHistory"><input type="checkbox" id="resetOptHistory" checked onchange="syncResetConfirmSelection()"><span><strong>Download history</strong><small>Clears download marks and history. Downloaded files stay on disk and can fill the marks again.</small></span></label>
+      <label class="reset-option" for="resetOptCache"><input type="checkbox" id="resetOptCache" onchange="syncResetConfirmSelection()"><span><strong>Post cache</strong><small>Clears cached post details, cached photos, and cached videos. Downloaded files stay on disk.</small></span></label>
+      <label class="reset-option" for="resetOptLogin"><input type="checkbox" id="resetOptLogin" onchange="syncResetConfirmSelection()"><span><strong>Instagram login session</strong><small>Logs you out in the in-app browser. You must sign in again to load restricted posts.</small></span></label>
+      <label class="reset-option" for="resetOptBackground"><input type="checkbox" id="resetOptBackground" onchange="syncResetConfirmSelection()"><span><strong>Custom background image or GIF</strong><small>Removes the custom background and returns to the theme background.</small></span></label>
     </div>
-<h2 id="resetConfirmTitle">Full reset?</h2>
-<p id="resetConfirmMessage">This will restore theme, toggles, audio, folder paths, and clear imported posts and download history to factory defaults. This cannot be undone. Your custom background image/GIF and Instagram login session will be kept.</p>
-    <div class="input-row" style="justify-content:flex-end;margin-top:6px">
-      <button class="outline danger" onclick="confirmResetAll()">Understood, reset all</button>
+    <div class="leaving-actions">
+      <button type="button" class="outline" id="resetCancelBtn" onclick="dismissResetConfirm()">Cancel</button>
+      <button type="button" class="outline" id="resetConfirmBtn" onclick="confirmResetAll()">Reset selected</button>
     </div>
-  </div>
+  </section>
 </div>
 <div class="modal-wrap" id="jsonNoticeModal" onclick="if(event.target===this)closeJsonNoticeModal()"><div class="modal" role="alertdialog" aria-modal="true" aria-labelledby="jsonNoticeTitle" aria-describedby="jsonNoticeMessage"><button class="close" onclick="closeJsonNoticeModal()" aria-label="Close">✕</button><div class="modal-logo"><svg width="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v5"/><circle cx="12" cy="16.5" r=".8" fill="currentColor"/></svg></div><h2 id="jsonNoticeTitle">No posts found in this file</h2><p id="jsonNoticeMessage">The uploaded JSON file contains no posts, or this may be the wrong file overall. Please double-check the file and try again.</p><button class="primary ig-login" onclick="closeJsonNoticeModal()">Got it</button></div></div>
 <div class="json-throw-fx-layer" id="jsonThrowFxLayer" aria-hidden="true">
@@ -2674,6 +2712,13 @@ function buildRemovedPostSticker(uid){
   const cut=out.lastIndexOf('</g></svg>');out=cut>=0?out.slice(0,cut)+extra+out.slice(cut):out.replace('</svg>',extra+'</svg>');
   return out;
 }
+function refreshRemovedStickerArt(){
+  if(typeof buildRemovedPostSticker!=='function')return;
+  document.querySelectorAll('.removed-sticker').forEach((el,index)=>{
+    const svg=buildRemovedPostSticker('theme'+index);
+    if(svg)el.innerHTML=svg;
+  });
+}
 function buildRemovedPostHtml(uid,extraClass=''){
   const sticker=buildRemovedPostSticker(uid);
   return `<div class="removed-cover${extraClass?' '+extraClass:''}" title="Instagram says this post was deleted or the link is broken."><div class="removed-sticker" aria-hidden="true">${sticker}</div><strong>Post removed</strong></div>`;
@@ -3151,7 +3196,7 @@ function initPhotoZoom(){
 try{ if(document.readyState==='loading') document.addEventListener('DOMContentLoaded', initPhotoZoom); else initPhotoZoom(); }catch(_){}
 function openPhotoFullSize(event,slideIdx,isUrlTab=false){if(event)event.stopPropagation();playUiClick();const post=isUrlTab?urlTabPost:(currentPost>=0?posts[currentPost]:null);const pic=post?.pictures?.[slideIdx];if(!pic||pic.isVideo)return;const modal=document.getElementById('photoFullSizeModal');const mediaEl=document.getElementById('photoFullSizeMedia');const labelEl=document.getElementById('photoFullSizeLabel');const extLink=document.getElementById('photoFullSizeExternal');if(!modal||!mediaEl)return;const total=post?.pictures?.length||1;if(labelEl)labelEl.textContent=`Photo ${slideIdx+1} of ${total} · ${post?.title||'Instagram post'}`;if(typeof pic.artIndex==='number'&&art[pic.artIndex]&&!pic.rawUrl&&!pic.imgUrl&&!pic.dataUri){mediaEl.innerHTML=art[pic.artIndex];if(extLink)extLink.style.display='none'}else{const rawUrl=String(pic.rawUrl||'');const fullWsrv=rawUrl?`/api/image?url=${encodeURIComponent(rawUrl)}`:(pic.fallbackUrl||pic.imgUrl||'');const apiImgPath=(pic.proxyUrl||rawUrl)?(pic.proxyUrl||`/api/image?url=${encodeURIComponent(rawUrl)}`):'';const serverProxyUrl=apiImgPath?(isLocalBackendOrigin()?apiImgPath:(SERVER_API_BASE&&Date.now()>serverBaseDeadUntil?SERVER_API_BASE+apiImgPath:'')):'';const primarySrc=pic.dataUri||fullWsrv||serverProxyUrl;const secondSrc=serverProxyUrl&&serverProxyUrl!==primarySrc?serverProxyUrl:'';mediaEl.innerHTML=`<img src="${escapeHtml(primarySrc)}" data-fallback="${escapeHtml(secondSrc)}" onerror="handlePostImageError(this,'')" alt="${escapeHtml(post?.title||'Full size photo')}" decoding="async" referrerpolicy="no-referrer">`;if(extLink){const href=fullWsrv||primarySrc;if(href&&!href.startsWith('data:')){extLink.href=href;extLink.style.display='inline-flex'}else{extLink.style.display='none'}}}modal.classList.add('show'); resetPhotoZoom(); setTimeout(initPhotoZoom, 0);}
 function closePhotoFullSize(){const modal=document.getElementById('photoFullSizeModal');const mediaEl=document.getElementById('photoFullSizeMedia');try{ resetPhotoZoom(); }catch(_){} if(mediaEl){mediaEl.querySelectorAll('img').forEach(im=>{try{im.src=''}catch(_){}});mediaEl.innerHTML=''; mediaEl.classList.remove('zoomed');}if(modal)modal.classList.remove('show')}
-document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(document.getElementById('photoFullSizeModal')?.classList.contains('show')){e.stopPropagation();closePhotoFullSize()}else if(document.getElementById('uploadJsonModal')?.classList.contains('show')){e.stopPropagation();closeUploadJsonModal()}else if(document.getElementById('jsonNoticeModal')?.classList.contains('show')){e.stopPropagation();closeJsonNoticeModal()}else if(document.getElementById('logoutConfirmModal')?.classList.contains('show')){e.stopPropagation();dismissLogoutConfirm()}else if(document.getElementById('resetConfirmModal')?.classList.contains('show')){e.stopPropagation();dismissResetConfirm()}}});const CHECKMARK_SVG='<svg width="21" height="21" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" style="position:static!important;inset:auto!important;width:21px!important;height:21px!important;margin:auto!important;display:block!important;pointer-events:none"><path d="M4.6 12.4c-.5-.5-.5-1.3 0-1.8.5-.5 1.4-.5 1.9 0l3.2 2.9c3.1-3.4 6.4-6.3 9.8-8.6.5-.3 1.1.2.8.8-2.6 3.9-5.8 7.8-9.7 11.7-.6.6-1.5.6-2.1 0L4.6 12.4z"/></svg>';
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(document.getElementById('photoFullSizeModal')?.classList.contains('show')){e.stopPropagation();closePhotoFullSize()}else if(document.getElementById('uploadJsonModal')?.classList.contains('show')){e.stopPropagation();closeUploadJsonModal()}else if(document.getElementById('jsonNoticeModal')?.classList.contains('show')){e.stopPropagation();closeJsonNoticeModal()}else if(document.getElementById('logoutConfirmModal')?.classList.contains('show')){e.stopPropagation();dismissLogoutConfirm()}else if(document.getElementById('resetConfirmOverlay')?.classList.contains('show')){e.stopPropagation();dismissResetConfirm()}}});const CHECKMARK_SVG='<svg width="21" height="21" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" style="position:static!important;inset:auto!important;width:21px!important;height:21px!important;margin:auto!important;display:block!important;pointer-events:none"><path d="M4.6 12.4c-.5-.5-.5-1.3 0-1.8.5-.5 1.4-.5 1.9 0l3.2 2.9c3.1-3.4 6.4-6.3 9.8-8.6.5-.3 1.1.2.8.8-2.6 3.9-5.8 7.8-9.7 11.7-.6.6-1.5.6-2.1 0L4.6 12.4z"/></svg>';
 const MOMENT_CAPTURE_OPEN_SVG='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 4v16M17 4v16M3 9h4M17 9h4M3 15h4M17 15h4"/><path d="m10 10 4 2-4 2z"/></svg>';
 function renderDetail(){if(currentPost<0)return;const _dhv=posts[currentPost]?.detailHideVideos!==undefined?posts[currentPost].detailHideVideos:hideVideos;const btn=document.getElementById('detailVideoToggleBtn');if(btn){const _l=_dhv?'Show videos':'Hide videos';const _i=_dhv?VIDEO_OFF_ICON:VIDEO_ICON;btn.innerHTML=_i;btn.title=_l;btn.setAttribute('aria-label',_l);btn.setAttribute('aria-pressed',String(!_dhv));btn.classList.toggle('active',!_dhv)}document.getElementById('postDetail')?.classList.toggle('detail-videos-hidden',_dhv);const momentCaptureButton=document.getElementById('detailOpenMomentCaptureBtn');if(momentCaptureButton)momentCaptureButton.disabled=momentCaptureImportBusy||momentCaptureSaving||_dhv||snapshotSelectedMediaIndices(posts[currentPost]).videoIndices.size===0;let _postRaw=posts[currentPost]; if(_dhv && _postRaw){ const _hasVideo=_postRaw.pictures?.some(p=>p.isVideo); const _hasImage=_postRaw.pictures?.some(p=>!p.isVideo); if(_hasVideo && !_hasImage){const selectedEl=document.getElementById('detailSelected');if(selectedEl)selectedEl.textContent='0';const downloadButton=document.getElementById('detailDownloadBtn');if(downloadButton){downloadButton.style.display='none';downloadButton.disabled=true}const selectButton=document.getElementById('selectAllButton');if(selectButton){selectButton.textContent='Select all';selectButton.disabled=true}document.getElementById('detailGrid').innerHTML='<div class="empty" style="grid-column:1/-1;padding:42px 20px">Video content hidden — toggle the video button to show</div>';return;} } const post=posts[currentPost];if(!post)return;const removedPost=isRemovedPostReason(post.resolveFailedReason);document.getElementById('detailTitle').textContent=post.title;const badgeSummary=removedPost?'':formatMediaBadge(post);const isLoadingMedia=!removedPost&&Boolean(!post.mediaLoaded||(post.loading&&needsFullCarouselResolution(post)));const loadingSuffix=isLoadingMedia?' · Loading all photos & videos…':'';const titleEl=document.getElementById('detailTitle');const fullCapText=String(post.fullCaption||post.title||'');titleEl.textContent=fullCapText||'Post title';titleEl.title=fullCapText;const acctText=buildPostAccountText(post);const acctEl=document.getElementById('detailAccount');acctEl.textContent=acctText;acctEl.title=acctText;const metaText=buildPostMetaText(post,badgeSummary,loadingSuffix);const metaEl=document.getElementById('detailMeta');metaEl.innerHTML=buildPostMetaHtml(post,badgeSummary,loadingSuffix);metaEl.title=metaText;const selected=getPostSelectedCount(post);document.getElementById('detailUrl').value=post.url;document.getElementById('detailSelected').textContent=selected;try{const dl=document.getElementById('detailDownloadBtn'); if(dl){ dl.style.display = selected>0 ? 'inline-flex' : 'none'; dl.innerHTML = '<svg viewBox="0 0 24 24" width="14" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>Download'; dl.disabled = !(selected>0)||downloadRunActive; dl.style.opacity = selected>0&&!downloadRunActive ? '1' : '.55'; }}catch(_){}const {photoCount:selectableCount,videoCount:totalVideos}=getPostMediaCounts(post);const totalExpected=Math.max(1,selectableCount+totalVideos);const selectableMediaCount=removedPost?0:selectableCount+(_dhv?0:totalVideos);const selectAllLabel='Select all';const selectAllButton=document.getElementById('selectAllButton');if(selectAllButton){selectAllButton.textContent=selectableMediaCount>0&&selected>=selectableMediaCount?'Clear selection':selectAllLabel;selectAllButton.disabled=selectableMediaCount<=0;}if(!post.mediaLoaded||!Array.isArray(post.pictures)||!post.pictures.length){const detailGrid=document.getElementById('detailGrid');if(post.resolveFailedReason&&!post.loading){const failureReason=String(post.resolveFailedReason||'');if(isRemovedPostReason(failureReason)){detailGrid.innerHTML=buildRemovedPostHtml('detail')}else{const failureText='The resolver returned no target-matched media (reason: '+escapeHtml(failureReason)+').';detailGrid.innerHTML=`<div class="empty" style="grid-column:1/-1;padding:42px 20px"><b>Full-size media unavailable.</b><br>${failureText} Open the post in Instagram to view the original.<div style="margin-top:12px"><button type="button" class="outline" onclick="event.stopPropagation();openInstagramBrowser(posts[${currentPost}].url)">Open in Instagram browser</button></div></div>`}}else{detailGrid.innerHTML=`<div class="empty" style="grid-column:1/-1;padding:42px 20px">Loading ${escapeHtml(badgeSummary)} for this post…</div>`}return}const zoomBtnSvg='<svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="position:static!important;inset:auto!important;width:21px!important;height:21px!important;margin:auto!important;display:block!important;pointer-events:none"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg>';document.getElementById('detailGrid').innerHTML=getVisiblePostMediaEntries(post,_dhv).map(({pic,contentIndex})=>`<article class="picture-tile ${pic.selected?'chosen':''} ${pic.isVideo?'is-video':''}" data-slide="${contentIndex}" onclick="togglePicture(${contentIndex})"><div class="picture-art">${renderPictureMarkup(pic,post,contentIndex,true)}<span class="picture-num">${pic.isVideo?`▶ Video ${contentIndex+1} of ${Math.max(post.pictures.length,totalExpected)}`:`Photo ${contentIndex+1} of ${Math.max(post.pictures.length,totalExpected)}`}</span>${pic.isVideo&&!pic.videoUrl?'<span class="video-stamp">▶ &nbsp; VIDEO CLIP</span>':''}${pic.isVideo?`<button type="button" class="picture-tick video-select-control" title="${pic.selected?'Deselect':'Select'} video ${getPostVideoOrdinal(post,contentIndex)+1}" aria-label="${pic.selected?'Deselect':'Select'} video ${getPostVideoOrdinal(post,contentIndex)+1}" aria-pressed="${pic.selected?'true':'false'}" onclick="event.stopPropagation();toggleVideoTileSelection(${contentIndex},false)">${pic.selected?CHECKMARK_SVG:''}</button>`:`<span class="picture-tick">${pic.selected?CHECKMARK_SVG:''}</span>`}${renderMediaDownloadHistoryMark(post,pic,contentIndex)}<span class="src-badge-row"><span class="src-badge tile-src-badge" data-role="src-badge" data-kind="unknown" title="Where this file came from: Direct = read from Instagram's own HTML, API = save-free.net had to supply it">—</span><span class="src-badge session-badge tile-session-badge" data-kind="session" title="Loaded with your Instagram session because the anonymous lookup could not see this post" hidden>Your session</span></span>${!pic.isVideo?`<button type="button" class="picture-zoom-btn" title="Open photo in full size" aria-label="Open photo in full size" onclick="openPhotoFullSize(event,${contentIndex},false)">${zoomBtnSvg}</button>`:''}</div></article>`).join('');updateTileSrcBadges()}
 function openCurrentPost(){if(currentPost<0)return;window.open(posts[currentPost].url,'_blank','noopener,noreferrer')}function toggleVideoTileSelection(contentIndex,isUrlTab=false){if(hideVideos)return;if(isUrlTab){toggleUrlTabPicture(contentIndex);return}if(currentPost>=0)togglePicture(contentIndex)}
@@ -4968,39 +5013,151 @@ async function restoreLibraryOnStartup(){
 }
 async function rememberLastUploadedJson(name,text,postCount,sourceHash=''){const rec={name:String(name||'saved_posts.json'),text:String(text||''),size:String(text||'').length,savedAt:Date.now(),postCount:Number(postCount)||0,hash:String(sourceHash||hashImportedJsonText(text))};if(!rec.text)return;const ok=await storeLastUploadedJson(rec);lastJsonMeta=ok?rec:null;if(ok&&activeImportFileName===rec.name&&posts.length){lastImportedJsonHash=rec.hash;lastImportedJsonSavedAt=rec.savedAt;saveImportedPostsState()}refreshLastJsonUi()}
 async function forgetLastUploadedJson(){lastJsonMeta=null;lastImportedJsonHash='';lastImportedJsonSavedAt=0;try{localStorage.setItem('stillSane.autoRestoreDisabled','1');localStorage.removeItem('stillSane.importedPostsV13');localStorage.removeItem('stillSane.sourceKindsV1')}catch(_){}try{const db=await openBackgroundDb();await new Promise(resolve=>{const tx=db.transaction('assets','readwrite');tx.objectStore('assets').delete(LAST_JSON_IDB_KEY);tx.oncomplete=resolve;tx.onerror=resolve;tx.onabort=resolve});db.close()}catch(_){}refreshLastJsonUi();toast('Forgot the last uploaded JSON')}
+let resetReturnFocus=null;
+let resetReactionEventsBound=false;
+function syncResetReactionFromControls(){
+  const overlay=document.getElementById('resetConfirmOverlay');
+  if(!overlay?.classList.contains('show')){setLeavingReaction('idle','resetStickerArt');return;}
+  const cancel=document.getElementById('resetCancelBtn');
+  const confirmBtn=document.getElementById('resetConfirmBtn');
+  if(cancel?.matches(':hover')){setLeavingReaction('cackle','resetStickerArt');return;}
+  if(confirmBtn&&!confirmBtn.disabled&&confirmBtn.matches(':hover')){setLeavingReaction('sad','resetStickerArt');return;}
+  setLeavingReaction('idle','resetStickerArt');
+}
+function bindResetReactionEvents(){
+  if(resetReactionEventsBound)return;
+  const confirmBtn=document.getElementById('resetConfirmBtn');
+  const cancel=document.getElementById('resetCancelBtn');
+  if(!confirmBtn||!cancel)return;
+  confirmBtn.addEventListener('pointerenter',()=>{if(!confirmBtn.disabled)setLeavingReaction('sad','resetStickerArt')});
+  confirmBtn.addEventListener('pointerleave',()=>requestAnimationFrame(syncResetReactionFromControls));
+  cancel.addEventListener('pointerenter',()=>setLeavingReaction('cackle','resetStickerArt'));
+  cancel.addEventListener('pointerleave',()=>requestAnimationFrame(syncResetReactionFromControls));
+  resetReactionEventsBound=true;
+}
+function syncResetConfirmSelection(){
+  const ids=['resetOptSettings','resetOptLibrary','resetOptHistory','resetOptCache','resetOptLogin','resetOptBackground'];
+  const any=ids.some(id=>Boolean(document.getElementById(id)?.checked));
+  const btn=document.getElementById('resetConfirmBtn');
+  if(btn){btn.disabled=!any;btn.textContent=any?'Reset selected':'Nothing selected';}
+  const cancel=document.getElementById('resetCancelBtn');
+  if(cancel?.matches(':hover'))setLeavingReaction('cackle','resetStickerArt');
+  else if(any&&btn?.matches(':hover'))setLeavingReaction('sad','resetStickerArt');
+  else setLeavingReaction('idle','resetStickerArt');
+}
+function handleResetConfirmKeydown(event){
+  const overlay=document.getElementById('resetConfirmOverlay');
+  if(!overlay?.classList.contains('show'))return;
+  if(event.key==='Escape'){
+    event.preventDefault();event.stopPropagation();dismissResetConfirm();return;
+  }
+  if(event.key==='Tab'){
+    const items=[...overlay.querySelectorAll('button:not([disabled]),input:not([disabled])')];
+    if(!items.length)return;
+    const first=items[0],last=items[items.length-1];
+    if(!overlay.contains(document.activeElement)){
+      event.preventDefault();(event.shiftKey?last:first).focus({preventScroll:true});
+    }else if(event.shiftKey&&document.activeElement===first){event.preventDefault();last.focus({preventScroll:true})}
+    else if(!event.shiftKey&&document.activeElement===last){event.preventDefault();first.focus({preventScroll:true})}
+  }
+}
 function showResetConfirm(){
-  document.getElementById('resetConfirmModal')?.classList.add('show');
+  const overlay=document.getElementById('resetConfirmOverlay');
+  if(!overlay||overlay.classList.contains('show'))return;
+  resetReturnFocus=document.activeElement instanceof HTMLElement?document.activeElement:null;
+  renderResetSticker();
+  bindResetReactionEvents();
+  syncResetConfirmSelection();
+  setLeavingReaction('idle','resetStickerArt');
+  overlay.classList.add('show');
+  overlay.setAttribute('aria-hidden','false');
+  if(typeof window.syncStickerEyesToLastCursor==='function')window.syncStickerEyesToLastCursor();
+  document.addEventListener('keydown',handleResetConfirmKeydown,true);
   playUiClick();
+  const cancel=document.getElementById('resetCancelBtn');
+  if(cancel)try{cancel.focus({preventScroll:true})}catch(_){}
 }
 function dismissResetConfirm(){
-  document.getElementById('resetConfirmModal')?.classList.remove('show');
+  const overlay=document.getElementById('resetConfirmOverlay');
+  if(!overlay)return;
+  setLeavingReaction('idle','resetStickerArt');
+  overlay.classList.remove('show');
+  overlay.setAttribute('aria-hidden','true');
+  resetStickerArtEyes('resetStickerArt');
+  document.removeEventListener('keydown',handleResetConfirmKeydown,true);
+  if(resetReturnFocus?.isConnected&&resetReturnFocus!==document.body){
+    try{resetReturnFocus.focus({preventScroll:true})}catch(_){}
+  }
+  resetReturnFocus=null;
 }
 async function confirmResetAll(){
+  const checked=id=>Boolean(document.getElementById(id)?.checked);
+  const choice={settings:checked('resetOptSettings'),library:checked('resetOptLibrary'),history:checked('resetOptHistory'),cache:checked('resetOptCache'),login:checked('resetOptLogin'),background:checked('resetOptBackground')};
+  if(!Object.values(choice).some(Boolean))return;
   dismissResetConfirm();
-  try{localStorage.setItem('stillSane.uiThemeV2','default')}catch(_){}
-  try{localStorage.setItem('stillSane.backgroundOpacity','30')}catch(_){}
-  try{localStorage.setItem('stillSane.uiClick','1')}catch(_){}
-  try{localStorage.setItem('stillSane.uiClickVol','13')}catch(_){}
-  try{localStorage.setItem('stillSane.uiClickSound','thin-tick')}catch(_){}
-  try{localStorage.setItem('stillSane.showSource','0')}catch(_){}
-  try{localStorage.setItem('stillSane.hideVideos','0')}catch(_){}
-  try{localStorage.removeItem('stillSane.downloadFolderV1')}catch(_){}
-  try{localStorage.removeItem('stillSane.videoDownloadFolderV1')}catch(_){}
-  try{localStorage.removeItem('stillSane.photoResizerOutputFolderV1')}catch(_){}
-  try{localStorage.removeItem('stillSane.photoEditOutputFolderV1')}catch(_){}
-  try{localStorage.removeItem('stillSane.momentCaptureOutputFolderV1')}catch(_){}
-  try{localStorage.removeItem('stillSane.urlTabPostV1')}catch(_){}
-  try{localStorage.removeItem('stillSane.urlTabPostV2')}catch(_){}
-  try{localStorage.removeItem('stillSane.urlTabPostV3')}catch(_){}
-  try{localStorage.setItem('stillSane.photoResizerMaxSideV1','1000')}catch(_){}
-  try{localStorage.setItem('stillSane.photoResizerUpscaleV1','1')}catch(_){}
-  try{localStorage.removeItem('stillSane.importedPostsV13')}catch(_){}
-  try{localStorage.removeItem('stillSane.downloadHistoryV1')}catch(_){}
-  try{localStorage.removeItem('stillSane.sourceKindsV1')}catch(_){}
-  try{localStorage.removeItem('stillSane.autoRestoreDisabled')}catch(_){}
-  try{localStorage.removeItem('stillSane.uiPrefsV1')}catch(_){}
-  toast('All app settings reset to factory defaults.');
-  location.reload();
+  let reloadNeeded=false;
+  const failures=[];
+  if(choice.cache){
+    try{await postCacheAction({action:'clear'});const status=document.getElementById('cacheActionStatus');if(status)status.textContent='Cache cleared.';}catch(_){failures.push('post cache');}
+  }
+  if(choice.login){
+    const ok=await logOutInstagram();
+    if(!ok)failures.push('Instagram login');
+  }
+  if(choice.history){
+    try{localStorage.removeItem(DOWNLOAD_HISTORY_KEY);}catch(_){}
+    downloadHistory=Object.create(null);
+    downloadHistorySyncedKeys.clear();
+    const historyCodes=posts.map(post=>String(post?.shortcode||'').trim()).filter(Boolean);
+    if(urlTabPost&&urlTabPost.shortcode)historyCodes.push(String(urlTabPost.shortcode));
+    if(typeof refreshDownloadHistoryUi==='function'&&historyCodes.length)refreshDownloadHistoryUi(historyCodes);
+  }
+  if(choice.settings){
+    const defaults={
+      'stillSane.uiThemeV2':'default',
+      'stillSane.backgroundOpacity':'30',
+      'stillSane.uiClick':'1',
+      'stillSane.uiClickVol':'13',
+      'stillSane.uiClickSound':'thin-tick',
+      'stillSane.showSource':'0',
+      'stillSane.hideVideos':'0',
+      'stillSane.photoResizerMaxSideV1':'1000',
+      'stillSane.photoResizerUpscaleV1':'1'
+    };
+    const removeKeys=[
+      'stillSane.downloadFolderV1','stillSane.videoDownloadFolderV1','stillSane.photoResizerOutputFolderV1',
+      'stillSane.photoEditOutputFolderV1','stillSane.momentCaptureOutputFolderV1','stillSane.urlTabPostV1',
+      'stillSane.urlTabPostV2','stillSane.urlTabPostV3','stillSane.uiPrefsV1','stillSane.stickerSettingsV1',
+      'stillSane.btnGlowSettingsV1','stillSane.extraAnimSettingsV1','stillSane.lsScreens','stillSane.lsSound',
+      'stillSane.lsSoundVol','stillSane.loadingVariant','stillSane.jsonThrowVariant',
+      'stillSane.browserMediaOverlayEnabledV1','stillSane.appFontScale','stillSane.photoResizeAdjustmentsV1',
+      'stillSane.photoResizeLookV1','stillSane.photoResizeLookPresetsV1','stillSane.photoResizeLookPresetsVersionV1'
+    ];
+    try{Object.entries(defaults).forEach(([key,value])=>localStorage.setItem(key,value));removeKeys.forEach(key=>localStorage.removeItem(key));}catch(_){}
+    reloadNeeded=true;
+  }
+  if(choice.library){
+    try{localStorage.removeItem('stillSane.importedPostsV13');localStorage.removeItem('stillSane.sourceKindsV1');localStorage.setItem('stillSane.autoRestoreDisabled','1');}catch(_){}
+    try{await forgetLastUploadedJson();}catch(_){}
+    reloadNeeded=true;
+  }
+  if(choice.background){
+    try{resetBackground();await deleteStoredGif();}catch(_){}
+    reloadNeeded=true;
+  }
+  if(reloadNeeded){
+    toast(failures.length?`Selected data reset. Not changed: ${failures.join(', ')}. Reloading…`:'Selected data reset. Reloading…');
+    setTimeout(()=>location.reload(),180);
+    return;
+  }
+  const done=[];
+  if(choice.cache&&!failures.includes('post cache'))done.push('post cache');
+  if(choice.history)done.push('download history');
+  if(choice.login&&!failures.includes('Instagram login'))done.push('Instagram login');
+  if(done.length&&failures.length)toast(`Reset: ${done.join(', ')}. Not changed: ${failures.join(', ')}.`);
+  else if(done.length)toast(`Reset: ${done.join(', ')}.`);
+  else if(failures.length)toast(`Could not reset: ${failures.join(', ')}.`);
+  else toast('Nothing changed.');
 }
 function waitForImpButtonClickFx(){
   const left=(Number(window.__impBtnFxEndsAt)||0)-performance.now();
@@ -8244,6 +8401,7 @@ function renderStickerArt(targetId,uidPrefix){
 }
 function renderLeavingSticker(){renderStickerArt('leavingStickerArt','leaving')}
 function renderClearCacheSticker(){renderStickerArt('clearCacheStickerArt','clearcache')}
+function renderResetSticker(){renderStickerArt('resetStickerArt','reset')}
 function updateStickerArtEyes(overlayId,targetId,clientX,clientY){
   const overlay=document.getElementById(overlayId);
   const target=document.getElementById(targetId);
@@ -8272,6 +8430,7 @@ function updateStickerArtEyes(overlayId,targetId,clientX,clientY){
 function updateLeavingStickerEyes(clientX,clientY){
   updateStickerArtEyes('leavingPromptOverlay','leavingStickerArt',clientX,clientY);
   updateStickerArtEyes('clearCacheConfirmOverlay','clearCacheStickerArt',clientX,clientY);
+  updateStickerArtEyes('resetConfirmOverlay','resetStickerArt',clientX,clientY);
 }
 function resetStickerArtEyes(targetId){
   const target=document.getElementById(targetId);
@@ -8287,6 +8446,7 @@ function resetStickerArtEyes(targetId){
 function resetLeavingStickerEyes(){
   resetStickerArtEyes('leavingStickerArt');
   resetStickerArtEyes('clearCacheStickerArt');
+  resetStickerArtEyes('resetStickerArt');
 }
 function resetLeavingCackle(state){
   const n=state.nodes;
@@ -10251,6 +10411,7 @@ function setAppTheme(themeId,quiet=false){
     document.body.setAttribute('data-theme',id);
   }
   renderThemeStickers(id);
+  try{refreshRemovedStickerArt()}catch(_){}
   try{localStorage.setItem('stillSane.uiThemeV2',id)}catch(_){}
   document.querySelectorAll('#themePickerGrid .theme-option').forEach(btn=>{
     const isAct=btn.dataset.themeId===id;
@@ -10273,7 +10434,8 @@ function setAppTheme(themeId,quiet=false){
   const bracket=document.getElementById('sidebarBrandBracket');
   const titleWord=document.getElementById('leavingPromptTitleText');
   const clearCacheTitleWord=document.getElementById('clearCacheTitleText');
-  const promptTitles=[titleWord,clearCacheTitleWord].filter(Boolean);
+  const resetTitleWord=document.getElementById('resetTitleText');
+  const promptTitles=[titleWord,clearCacheTitleWord,resetTitleWord].filter(Boolean);
   if(!brand||!logo||!face||!eyes||!word||!bracket)return;
 
   let queuedAftershock=false;
@@ -10329,7 +10491,7 @@ function setAppTheme(themeId,quiet=false){
   }
 
   function runBurst(){
-    const promptTitleVisible=Boolean(document.getElementById('leavingPromptOverlay')?.classList.contains('show')||document.getElementById('clearCacheConfirmOverlay')?.classList.contains('show'));
+    const promptTitleVisible=Boolean(document.getElementById('leavingPromptOverlay')?.classList.contains('show')||document.getElementById('clearCacheConfirmOverlay')?.classList.contains('show')||document.getElementById('resetConfirmOverlay')?.classList.contains('show'));
     if(!logoAnimEnabled||(document.body.classList.contains('sidebar-collapsed')&&!promptTitleVisible)){
       resetRestState();
       scheduleNextBurst();
@@ -10794,8 +10956,9 @@ function initializeSavedTheme(){
     setAppTheme('default',true);
   }
 }
-const APP_VERSION='2.196';
+const APP_VERSION='2.197';
 const VERSION_HISTORY=[
+  {version:'2.197',added:'A Reset tab in Settings holds the Full reset button. The Full reset window now matches the exit and Clear cache windows with the animated Imp sticker, cursor-tracking eyes, and hover reactions. You can choose what to reset: app settings, saved posts library and uploaded JSON, download history, post cache, Instagram login session, and custom background. Removed-post crying stickers now switch with the active theme in cards and open posts.',removed:'The Full reset button at the far right of the Settings tabs row and the old plain Full reset window.',fixed:'The crying sticker on removed posts was not theme-aware and kept the old theme colors after a theme change.',tone:'green'},
   {version:'2.196',added:'No new features.',removed:'No removals.',fixed:'Dead posts again show the crying sticker and "Post removed". A post is confirmed removed when the anonymous check says removed and your signed-in session also cannot find it (no media or 404). A live session post still loads normally, and a wall, block or temporary error still keeps its own reason.',tone:'green'},
   {version:'2.195',added:'No new features.',removed:'No removals.',fixed:'Age-restricted and follower-only posts no longer show as "Post removed". An anonymous "post removed" answer is only a guess: the app now checks the post with your signed-in session before it shows "Post removed". A live session post loads normally, and a failed or unconfirmed session check no longer counts as removed. Only a session-confirmed removed answer is remembered, old unconfirmed removed cards are checked again, and "No media found" is no longer shown as "Post removed".',tone:'green'},
   {version:'2.194',added:'No new features.',removed:'No removals.',fixed:'Removed-post detection is rolled back to the v2.184 behavior: a broken embed page or a 404 can again mark a post "Post removed" with no extra check. The fifth-card grid row, the Image Edit tools, and the current looks stay.',tone:'green'},
