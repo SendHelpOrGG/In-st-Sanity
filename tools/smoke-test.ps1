@@ -1530,8 +1530,8 @@ try {
 
     $projectPath = Join-Path $PSScriptRoot '..\src\InStSanity\InStSanity.csproj'
     $projectSource = Get-Content -LiteralPath $projectPath -Raw
-    if (-not $projectSource.Contains('<ApplicationDisplayVersion>2.191</ApplicationDisplayVersion>') -or
-        -not $projectSource.Contains('<ApplicationVersion>259</ApplicationVersion>')) {
+    if (-not $projectSource.Contains('<ApplicationDisplayVersion>2.192</ApplicationDisplayVersion>') -or
+        -not $projectSource.Contains('<ApplicationVersion>260</ApplicationVersion>')) {
         throw 'The display version and integer application version code must be bumped for this release.'
     }
 
@@ -2088,6 +2088,9 @@ try {
         -not $resolverSource.Contains('reason is "login_wall" or "http_401" or "http_403" or "http_404" or "http_400" or "no_media"') -or
         -not $resolverSource.Contains('_failureReasons[shortcode] = RemovedReason;') -or
         -not $resolverSource.Contains('if (recheckRemoved && post is null && reason != RemovedReason)') -or
+        -not $resolverSource.Contains('PublicPostPageVerdictAsync(string shortcode, CancellationToken cancellationToken)') -or
+        -not $resolverSource.Contains('var retryWall = allowSession && entry is not null && entry.Post is null && IsWallReason(entry.Reason);') -or
+        -not $resolverSource.Contains('pageReason == "login_wall" && IsRemovedConfirmationReason(reason)') -or
         -not $resolverSource.Contains('the link you followed may be broken') -or
         -not $resolverSource.Contains('post isn&#39;t available') -or
         -not $resolveEndpointsSource.Contains('GetCachedFailureReasonAsync(url, cancellationToken)')) {

@@ -472,7 +472,10 @@ public sealed class InstagramResolver
 		// live restricted posts can look removed to the anonymous path.
 		var recheckRemoved = entry is not null && IsRemovedEntry(entry) && sessionAvailable &&
 			(forceRefresh || !summaryOnly);
-		if (entry is not null && IsEntryFresh(entry, now) && (!forceRefresh || IsRemovedEntry(entry)) && !recheckRemoved)
+		// An explicit open or signed-in retry re-asks a remembered wall failure even when
+		// the session is not available, so the public post page check can run again.
+		var retryWall = allowSession && entry is not null && entry.Post is null && IsWallReason(entry.Reason);
+		if (entry is not null && IsEntryFresh(entry, now) && (!forceRefresh || IsRemovedEntry(entry)) && !recheckRemoved && !retryWall)
 		{
 			if (entry.Post is { Ok: true } cachedPost && (summaryOnly || cachedPost.FullResolved))
 			{
@@ -1002,14 +1005,36 @@ public sealed class InstagramResolver
 					// JSON try first for the exact counts and slides.
 					embedPreview = parsed;
 				}
-				// The captioned embed shows the same "broken or removed" page for live
-				// restricted posts too, so it is not proof that the post was removed.
+				else if (IsRemovedPage(firstHtml))
+				{
+					// The captioned embed shows this broken page for live restricted posts too,
+					// so it is not proof on its own. The public post page tells them apart:
+					// a removed post answers 404 or the same unavailable page, while a live
+					// restricted post sends the login page.
+					var publicVerdict = await PublicPostPageVerdictAsync(shortcode, cancellationToken).ConfigureAwait(false);
+					if (publicVerdict == RemovedReason)
+					{
+						return (null, RemovedReason);
+					}
+
+					if (publicVerdict.Length > 0)
+					{
+						embedReason = publicVerdict;
+					}
+				}
 			}
 			else if (firstReason == RemovedReason)
 			{
-				// A 404 from the embed can also be a restricted answer; keep it as a wall
-				// so an explicit open can ask the session.
-				embedReason = "http_404";
+				// A 404 from the embed can also be a restricted answer; the public post page
+				// confirms removal, otherwise keep it as a wall so an explicit open can ask
+				// the session.
+				var publicVerdict = await PublicPostPageVerdictAsync(shortcode, cancellationToken).ConfigureAwait(false);
+				if (publicVerdict == RemovedReason)
+				{
+					return (null, RemovedReason);
+				}
+
+				embedReason = publicVerdict.Length > 0 ? publicVerdict : "http_404";
 			}
 			else if (firstReason == "session_blocked")
 			{
@@ -1118,8 +1143,38 @@ public sealed class InstagramResolver
 		body.Contains("publication introuvable", StringComparison.OrdinalIgnoreCase) ||
 		body.Contains("medien nicht gefunden", StringComparison.OrdinalIgnoreCase);
 
+	/// <summary>
+	/// Fetches the public post page with the crawler identity and reports
+	/// "post_removed" for a 404 or the "page isn't available" page, "login_wall" when
+	/// Instagram sends the login page (a live restricted post), or "" when the page
+	/// does not settle the question. The captioned embed shows its broken page for
+	/// both removed and restricted posts, so this page breaks the tie.
+	/// </summary>
+	async Task<string> PublicPostPageVerdictAsync(string shortcode, CancellationToken cancellationToken)
+	{
+		var (html, reason) = await FetchHtmlAsync(
+				$"https://www.instagram.com/p/{shortcode}/",
+				InstagramHttp.BotUserAgent,
+				InstagramRequestKind.Anonymous,
+				cancellationToken)
+			.ConfigureAwait(false);
+
+		if (reason == RemovedReason || (html is not null && IsRemovedPage(html)))
+		{
+			return RemovedReason;
+		}
+
+		if (reason == "login_wall")
+		{
+			return "login_wall";
+		}
+
+		return string.Empty;
+	}
+
 	static bool IsRemovedConfirmationReason(string reason) =>
-		reason is "post_removed" or "no_media" or "http_404" or "http_400" or "";
+		reason is "post_removed" or "no_media" or "http_404" or "http_400" or "http_401" or "http_403"
+			or "timeout" or "unreachable" or "";
 
 	/// <summary>Why the anonymous path cannot see a post and a signed-in session may help.</summary>
 	static bool IsWallReason(string reason) =>
@@ -1199,6 +1254,18 @@ public sealed class InstagramResolver
 		if (pageReason == "post_removed" || pageReason == "http_404")
 		{
 			return (null, IsRemovedConfirmationReason(reason) ? RemovedReason : reason);
+		}
+
+		// The signed-in post page can redirect to the login page when the copied session
+		// cookie is no longer valid. Ask the public post page in that case: a removed post
+		// still answers with its unavailable page or 404, without any account.
+		if (pageReason == "login_wall" && IsRemovedConfirmationReason(reason))
+		{
+			var publicVerdict = await PublicPostPageVerdictAsync(shortcode, cancellationToken).ConfigureAwait(false);
+			if (publicVerdict == RemovedReason)
+			{
+				return (null, RemovedReason);
+			}
 		}
 
 		return (null, reason.Length > 0 ? reason : pageReason);
