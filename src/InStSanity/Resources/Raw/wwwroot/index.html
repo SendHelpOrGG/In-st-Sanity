@@ -1270,6 +1270,7 @@ body[data-theme="v15"] #dyiLinkWrap a { color:var(--t-accent2,#a8ffd1)!important
                   <button type="button" class="outline photo-adjustment-look-button" data-photo-look="cinematic" aria-pressed="false" title="Teal and orange color grade with filmic contrast and soft fade" onclick="applyPhotoResizeLook('cinematic')">Cinematic</button>
                   <button type="button" class="outline photo-adjustment-look-button" data-photo-look="punch" aria-pressed="false" title="Bold crisp color with strong vibrance and clarity" onclick="applyPhotoResizeLook('punch')">Punch</button>
                   <button type="button" class="outline photo-adjustment-look-button" data-photo-look="arctic" aria-pressed="false" title="Clean cool light with crisp detail and icy highlights" onclick="applyPhotoResizeLook('arctic')">Arctic</button>
+                  <button type="button" class="outline photo-adjustment-look-button" data-photo-look="silver" aria-pressed="false" title="Bright monochrome with crisp detail, silvery highlights, and light grain" onclick="applyPhotoResizeLook('silver')">Silver</button>
                   <button type="button" class="outline photo-adjustment-look-button" data-photo-look="moody" aria-pressed="false" title="Dark subdued cinematic grade with cool shadows and muted color" onclick="applyPhotoResizeLook('moody')">Moody</button>
                 </div>
                 <div class="photo-adjustment-control photo-adjustment-look-strength"><label for="photoResizeLookStrength"><span>Look strength</span><output id="photoResizeLookStrengthValue">0%</output></label><input id="photoResizeLookStrength" type="range" min="0" max="100" step="1" value="0" aria-label="Selected look strength" oninput="updatePhotoResizeLookStrength(this.value)" disabled></div>
@@ -1874,7 +1875,7 @@ body[data-theme="v15"] #dyiLinkWrap a { color:var(--t-accent2,#a8ffd1)!important
     <div class="version-history-list" id="versionHistoryList"></div>
   </section>
 </div>
-<button type="button" class="app-version-button" id="appVersionButton" onclick="showVersionHistory()" aria-label="Version 2.187; open version history">v.2.187</button>
+<button type="button" class="app-version-button" id="appVersionButton" onclick="showVersionHistory()" aria-label="Version 2.188; open version history">v.2.188</button>
 <div class="leaving-overlay" id="leavingPromptOverlay" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="leavingPromptTitle">
   <section class="leaving-dialog">
     <h2 id="leavingPromptTitle"><span class="brand-name leaving-title-brand" id="leavingPromptTitleText" data-text="Leaving already?"><span class="brand-part-sanity">Leaving already?</span></span></h2>
@@ -5048,6 +5049,7 @@ const PHOTO_RESIZE_LOOK_DEFAULTS=Object.freeze({
   cinematic:{label:'Cinematic',values:{contrast:18,highlights:-10,shadows:-4,temperature:4,saturation:-4,vibrance:10,sharpness:4,clarity:10,splitTone:46,splitToneShadowColor:'#0F4C5C',splitToneHighlightColor:'#FF9E5E',glow:10,fade:12,vignette:22,grain:10,grainSize:22}},
   punch:{label:'Punch',values:{contrast:16,highlights:6,shadows:6,vibrance:38,saturation:12,sharpness:18,clarity:20,texture:12,vignette:8}},
   arctic:{label:'Arctic',values:{exposure:6,contrast:14,highlights:-4,shadows:8,temperature:-26,tint:-4,saturation:-6,vibrance:14,sharpness:14,clarity:22,texture:10,splitTone:16,splitToneShadowColor:'#2B5B7A',splitToneHighlightColor:'#D9F1FF',glow:6,vignette:8}},
+  silver:{label:'Silver',values:{saturation:-100,contrast:34,highlights:10,shadows:4,gamma:-8,sharpness:12,clarity:26,texture:14,glow:12,fade:6,vignette:10,grain:5,grainSize:35,monochromeGrain:true}},
   moody:{label:'Moody',values:{exposure:-4,contrast:14,highlights:-18,shadows:-20,temperature:-10,saturation:-22,vibrance:4,clarity:14,splitTone:28,splitToneShadowColor:'#2A3B5C',splitToneHighlightColor:'#C7A27C',fade:8,vignette:28,grain:12,grainSize:24}}
 });
 let PHOTO_RESIZE_LOOKS=JSON.parse(JSON.stringify(PHOTO_RESIZE_LOOK_DEFAULTS));
@@ -10204,8 +10206,9 @@ function initializeSavedTheme(){
     setAppTheme('default',true);
   }
 }
-const APP_VERSION='2.187';
+const APP_VERSION='2.188';
 const VERSION_HISTORY=[
+  {version:'2.188',added:'The Silver one-click look is back in Image Edit.',removed:'No removals.',fixed:'No fixes.',tone:'green'},
   {version:'2.187',added:'No new features.',removed:'No removals.',fixed:'Live posts no longer turn into "Post removed" cards. An anonymous lookup can no longer mark a post removed: only a signed-in check can confirm removal. Live restricted posts open and retry again, old wrong removed records are ignored, and an explicit open or retry rechecks a remembered removed post when the session is available.',tone:'green'},
   {version:'2.186',added:'No new features.',removed:'The Cyberpunk, Noir, Blush, and Silver one-click looks are removed from Image Edit.',fixed:'No fixes.',tone:'green'},
   {version:'2.185',added:'The Saved Posts JSON grid now shows five cards per row when five fixed-size cards fit the page. Otherwise it keeps the four-card fill.',removed:'No removals.',fixed:'Live posts are no longer marked "Post removed" when Instagram shows its broken-embed page or blocks the lookup. The app now confirms removal with a second check, keeps the real reason so the card can retry, and forgets old wrong "Post removed" results from earlier versions.',tone:'green'},

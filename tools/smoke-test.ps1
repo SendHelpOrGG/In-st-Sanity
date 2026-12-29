@@ -1530,8 +1530,8 @@ try {
 
     $projectPath = Join-Path $PSScriptRoot '..\src\InStSanity\InStSanity.csproj'
     $projectSource = Get-Content -LiteralPath $projectPath -Raw
-    if (-not $projectSource.Contains('<ApplicationDisplayVersion>2.187</ApplicationDisplayVersion>') -or
-        -not $projectSource.Contains('<ApplicationVersion>255</ApplicationVersion>')) {
+    if (-not $projectSource.Contains('<ApplicationDisplayVersion>2.188</ApplicationDisplayVersion>') -or
+        -not $projectSource.Contains('<ApplicationVersion>256</ApplicationVersion>')) {
         throw 'The display version and integer application version code must be bumped for this release.'
     }
 
@@ -1565,15 +1565,15 @@ try {
         -not $document.Content.Contains('data-photo-look="cinematic"') -or
         -not $document.Content.Contains('data-photo-look="punch"') -or
         -not $document.Content.Contains('data-photo-look="arctic"') -or
+        -not $document.Content.Contains('data-photo-look="silver"') -or
         -not $document.Content.Contains('data-photo-look="moody"') -or
         $document.Content.Contains('data-photo-look="noir"') -or
         $document.Content.Contains('data-photo-look="cyberpunk"') -or
         $document.Content.Contains('data-photo-look="blush"') -or
-        $document.Content.Contains('data-photo-look="silver"') -or
         $document.Content.Contains("noir:{label:'Noir'") -or
         $document.Content.Contains("cyberpunk:{label:'Cyberpunk'") -or
         $document.Content.Contains("blush:{label:'Blush'") -or
-        $document.Content.Contains("silver:{label:'Silver'") -or
+        -not $document.Content.Contains("silver:{label:'Silver'") -or
         -not $document.Content.Contains("if(!name){resetPhotoResizeAdjustments();return;}") -or
         -not $document.Content.Contains('id="photoAdjGlow"') -or
         -not $document.Content.Contains('id="photoAdjDehaze"') -or
