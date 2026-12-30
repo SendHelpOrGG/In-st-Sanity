@@ -221,20 +221,20 @@ try {
     if (-not $document.Content.Contains('.photo-preview-panel{min-width:0;padding:12px;') -or
         -not $document.Content.Contains('.photo-adjustment-group{min-width:0;padding:12px;') -or
         -not $document.Content.Contains('.photo-editor-layout{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(250px,.65fr);gap:12px;align-items:start}') -or
-        -not $document.Content.Contains('.photo-adjustment-photo-picker{min-width:0;margin:0 0 12px}') -or
+        -not $document.Content.Contains('.photo-adjustment-photo-picker{min-width:0;margin:0 0 16px}') -or
         -not $document.Content.Contains('.photo-preview-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:12px;font-size:11px;color:var(--t-ink,#f1f5f9)}') -or
         $document.Content.Contains('.photo-adjustment-photo-picker{min-width:0;margin:0 0 8px}') -or
-        $document.Content.Contains('.photo-adjustment-photo-picker{min-width:0;margin:0 0 14px}')) {
-        throw 'Image Edit must use a consistent 12px gap for its queue-to-layout, preview-to-controls, and preview-heading spacing, with matching 12px panel insets.'
+        $document.Content.Contains('.photo-adjustment-photo-picker{min-width:0;margin:0 0 12px}')) {
+        throw 'Image Edit must use a 16px queue-to-layout gap and 12px preview-to-controls and preview-heading spacing.'
     }
 
     if (-not $document.Content.Contains('.photo-adjustment-groups{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;min-width:0;max-height:min(82vh,900px);overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;padding:0;box-sizing:border-box;scrollbar-width:thin;')) {
         throw 'Image Edit adjustment groups must not reserve asymmetric right padding beside the scrollbar.'
     }
 
-    if (-not $document.Content.Contains('.moment-capture-body .moment-capture-files-panel{margin:0 0 12px}') -or
+    if (-not $document.Content.Contains('.moment-capture-body .moment-capture-files-panel{margin:0 0 16px}') -or
         -not $document.Content.Contains('.resizer-photo-empty-note{flex:0 1 auto;min-width:0;max-width:100%;overflow:hidden;padding-left:6px;box-sizing:border-box;')) {
-        throw 'Moment preview spacing must use the same 12px queue-to-preview gap as Image Edit, and all three empty queue messages must have left padding.'
+        throw 'Moment preview spacing must use the same 16px queue-to-preview gap as Image Edit, and all three empty queue messages must have left padding.'
     }
 
     if (-not $document.Content.Contains('.resizer-files-panel{margin-top:16px}') -or
@@ -243,10 +243,11 @@ try {
         throw 'Resize, Image Edit, and Moment capture must keep the same 16px gap between the queue row and the controls above it.'
     }
 
-    if (-not $document.Content.Contains('.resizer-upload-actions{justify-content:flex-end;margin-top:12px}') -or
-        -not $document.Content.Contains('.moment-capture-body .moment-capture-files-panel{margin:0 0 12px}') -or
+    if (-not $document.Content.Contains('.resizer-upload-actions{justify-content:flex-end;margin-top:16px}') -or
+        -not $document.Content.Contains('.moment-capture-body .moment-capture-files-panel{margin:0 0 16px}') -or
+        -not $document.Content.Contains('.photo-adjustment-photo-picker{min-width:0;margin:0 0 16px}') -or
         -not $document.Content.Contains('.photo-adjustment-files-panel .resizer-files-toolbar>.photo-adjustment-selection-actions{margin-left:auto;align-self:center}')) {
-        throw 'Resize, Image Edit, and Moment capture must keep the same 12px gap below the queue row and center their Select all and Clear controls on the actions row.'
+        throw 'Resize, Image Edit, and Moment capture must keep the same 16px gap on both sides of the queue row and center their Select all and Clear controls on the actions row.'
     }
 
     if (-not $document.Content.Contains('.photo-editor-tab{border:1px solid var(--t-nav-border,') -or
@@ -401,8 +402,8 @@ try {
         $photoEditSelectionPosition -le $photoEditFolderPosition -or $photoEditClearPosition -le $photoEditSelectionPosition -or
         $photoEditResetPosition -le $photoEditHeadingStart -or $photoEditResetPosition -ge $photoEditHeadingEnd -or
         -not $document.Content.Contains('.photo-adjustment-files-panel .resizer-files-toolbar>.photo-adjustment-selection-actions{margin-left:auto;align-self:center}') -or
-        -not $document.Content.Contains('.photo-adjustment-photo-picker{min-width:0;margin:0 0 12px}')) {
-        throw 'Image Edit must order its actions, center selection controls, and preserve the 12px photo-queue gap.'
+        -not $document.Content.Contains('.photo-adjustment-photo-picker{min-width:0;margin:0 0 16px}')) {
+        throw 'Image Edit must order its actions, center selection controls, and preserve the 16px photo-queue gap.'
     }
     $photoEditHeadingSource = $resizerPageSource.Substring($photoEditHeadingStart, $photoEditHeadingEnd - $photoEditHeadingStart)
     if ($photoEditHeadingSource.Contains('id="photoEditChooseImagesBtn"') -or
@@ -1545,8 +1546,8 @@ try {
 
     $projectPath = Join-Path $PSScriptRoot '..\src\InStSanity\InStSanity.csproj'
     $projectSource = Get-Content -LiteralPath $projectPath -Raw
-    if (-not $projectSource.Contains('<ApplicationDisplayVersion>2.203</ApplicationDisplayVersion>') -or
-        -not $projectSource.Contains('<ApplicationVersion>271</ApplicationVersion>')) {
+    if (-not $projectSource.Contains('<ApplicationDisplayVersion>2.204</ApplicationDisplayVersion>') -or
+        -not $projectSource.Contains('<ApplicationVersion>272</ApplicationVersion>')) {
         throw 'The display version and integer application version code must be bumped for this release.'
     }
 
