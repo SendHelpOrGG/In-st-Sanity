@@ -205,9 +205,12 @@ try {
     if (-not $document.Content.Contains('.photo-editor-tabs{display:flex;gap:8px;margin:0 0 14px;flex-wrap:wrap}') -or
         -not $document.Content.Contains('.photo-editor-tab-panel>.resizer-grid>.resizer-card:first-child,.photo-editor-tab-panel>.moment-capture-card:first-child{margin-top:0}') -or
         -not $document.Content.Contains('@media(min-width:851px){.photo-editor-resize-grid>.resizer-config-card{margin-top:0}}') -or
-        -not $document.Content.Contains('#photoEditorResizePanel .resizer-picker-card .settings-card-head h2,#photoEditorMomentPanel .moment-capture-card-head h2{margin-bottom:6px}') -or
-        -not $document.Content.Contains('#photoEditorEditPanel .resizer-adjustments-card .settings-card-head h2{margin-bottom:5px}')) {
-        throw 'The tool panels, including the desktop Resize configuration card, must align at 14px and keep 14px clear glyph gaps between headings and descriptions.'
+        -not $document.Content.Contains('.settings-card-head h2{font-size:14px;margin:0 0 5px}') -or
+        -not $document.Content.Contains('.moment-capture-card-head h2{font-size:14px;margin:0 0 5px}') -or
+        $document.Content.Contains('photo-adjustment-summary') -or
+        $document.Content.Contains('photoAdjustmentSummary') -or
+        $document.Content.Contains('>No changes</span>')) {
+        throw 'The tool panels, including the desktop Resize configuration card, must align at 14px, keep 14px clear glyph gaps between headings and descriptions, and show the same title area height with no Image Edit effects badge.'
     }
 
     if (-not $document.Content.Contains('.resizer-card .settings-card-head,.moment-capture-card .settings-card-head{padding:17px 20px}') -or
@@ -232,6 +235,12 @@ try {
     if (-not $document.Content.Contains('.moment-capture-body .moment-capture-files-panel{margin:0 0 9px}') -or
         -not $document.Content.Contains('.resizer-photo-empty-note{flex:0 1 auto;min-width:0;max-width:100%;overflow:hidden;padding-left:6px;box-sizing:border-box;')) {
         throw 'Moment preview spacing must match the queue-toolbar gap, and all three empty queue messages must have left padding.'
+    }
+
+    if (-not $document.Content.Contains('.resizer-files-panel{margin-top:16px}') -or
+        -not $document.Content.Contains('.resizer-files-toolbar{display:flex;align-items:center;justify-content:space-between;gap:9px;margin-bottom:16px;color:var(--t-muted,#94a3b8);font-size:11px}') -or
+        -not $document.Content.Contains('.moment-capture-actions{display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin-bottom:16px}')) {
+        throw 'Resize, Image Edit, and Moment capture must keep the same 16px gap between the queue row and the controls above it.'
     }
 
     if (-not $document.Content.Contains('.photo-editor-tab{border:1px solid var(--t-nav-border,') -or
@@ -1005,7 +1014,7 @@ try {
         -not $document.Content.Contains('function scrollPhotoAdjustmentPhotos(direction)') -or
         -not $document.Content.Contains('overflow-x:auto;overflow-y:hidden;padding:4px') -or
         -not $document.Content.Contains('<h2>Resize photos</h2>') -or
-        -not $document.Content.Contains('<h2 id="photoAdjustmentsHeading">Image adjustments ') -or
+        -not $document.Content.Contains('<h2 id="photoAdjustmentsHeading">Image adjustments</h2>') -or
         $photoAdjustmentFolderPosition -lt 0 -or $photoAdjustmentResetPosition -le $photoAdjustmentFolderPosition -or
         -not $photoAdjustmentHeaderSource.Contains('aria-label="Reset adjustments"><svg') -or
         $document.Content.Contains('id="photoAdjustmentResetBtn" onclick="resetPhotoResizeAdjustments()">Reset adjustments</button>') -or
@@ -1530,8 +1539,8 @@ try {
 
     $projectPath = Join-Path $PSScriptRoot '..\src\InStSanity\InStSanity.csproj'
     $projectSource = Get-Content -LiteralPath $projectPath -Raw
-    if (-not $projectSource.Contains('<ApplicationDisplayVersion>2.200</ApplicationDisplayVersion>') -or
-        -not $projectSource.Contains('<ApplicationVersion>268</ApplicationVersion>')) {
+    if (-not $projectSource.Contains('<ApplicationDisplayVersion>2.201</ApplicationDisplayVersion>') -or
+        -not $projectSource.Contains('<ApplicationVersion>269</ApplicationVersion>')) {
         throw 'The display version and integer application version code must be bumped for this release.'
     }
 
