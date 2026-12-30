@@ -1970,7 +1970,7 @@ body[data-theme="v15"] #dyiLinkWrap a { color:var(--t-accent2,#a8ffd1)!important
     <div class="version-history-list" id="versionHistoryList"></div>
   </section>
 </div>
-<button type="button" class="app-version-button" id="appVersionButton" onclick="showVersionHistory()" aria-label="Version 2.213; open version history">v.2.213</button>
+<button type="button" class="app-version-button" id="appVersionButton" onclick="showVersionHistory()" aria-label="Version 2.214; open version history">v.2.214</button>
 <div class="leaving-overlay" id="leavingPromptOverlay" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="leavingPromptTitle">
   <section class="leaving-dialog">
     <h2 id="leavingPromptTitle"><span class="brand-name leaving-title-brand" id="leavingPromptTitleText" data-text="Leaving already?"><span class="brand-part-sanity">Leaving already?</span></span></h2>
@@ -11053,8 +11053,9 @@ function initializeSavedTheme(){
     setAppTheme('default',true);
   }
 }
-const APP_VERSION='2.213';
+const APP_VERSION='2.214';
 const VERSION_HISTORY=[
+  {version:'2.214',added:'No additions.',removed:'No removals.',fixed:'The full screen button now leaves full screen the same way the top bar drag does. The light top line no longer appears after full screen and back on Windows 10, with rounded corners off or on.',tone:'green'},
   {version:'2.213',added:'No additions.',removed:'Removed the 1 px top clip from 2.212.',fixed:'The top light line no longer appears after full screen and back on Windows 10. The app now blocks Windows from adding the frame style that draws it.',tone:'green'},
   {version:'2.212',added:'No additions.',removed:'No removals.',fixed:'The thin light line at the top edge no longer shows on Windows 10 after full screen and back.',tone:'green'},
   {version:'2.211',added:'No additions.',removed:'No removals.',fixed:'The thin light window outline no longer appears after full screen and back on Windows 10. The full screen fix from 2.210 stays.',tone:'green'},

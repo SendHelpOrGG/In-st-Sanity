@@ -1546,8 +1546,8 @@ try {
 
     $projectPath = Join-Path $PSScriptRoot '..\src\InStSanity\InStSanity.csproj'
     $projectSource = Get-Content -LiteralPath $projectPath -Raw
-    if (-not $projectSource.Contains('<ApplicationDisplayVersion>2.213</ApplicationDisplayVersion>') -or
-        -not $projectSource.Contains('<ApplicationVersion>281</ApplicationVersion>')) {
+    if (-not $projectSource.Contains('<ApplicationDisplayVersion>2.214</ApplicationDisplayVersion>') -or
+        -not $projectSource.Contains('<ApplicationVersion>282</ApplicationVersion>')) {
         throw 'The display version and integer application version code must be bumped for this release.'
     }
 
@@ -2055,6 +2055,9 @@ try {
         -not $sizingSource.Contains('ReapplyCornerStyle') -or
         -not $sizingSource.Contains('ClearCornerRegion') -or
         -not $sizingSource.Contains('ScheduleWindows10FrameCleanup') -or
+        -not $sizingSource.Contains('LeaveFullScreenByMove') -or
+        -not $sizingSource.Contains('ExitFullScreenAsync') -or
+        -not $toggleFullscreenSource.Contains('AppWindowSizing.ExitFullScreenAsync') -or
         -not $toggleFullscreenSource.Contains('AppWindowSizing.ClearCornerRegion(appWindow)') -or
         -not $cornersMauiProgramSource.Contains('args.DidPresenterChange || args.DidSizeChange') -or
         -not $cornersMauiProgramSource.Contains('AppWindowSizing.ReapplyCornerStyle(appWindow)')) {

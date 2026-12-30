@@ -306,6 +306,12 @@ public static class AppWindowSizing
 			if (preset.IsFullScreen)
 				preset = FindPreset(GetLastWindowedPreset()) ?? Presets[1];
 
+			// Leave full screen through the same native move the top bar drag uses. WinUI
+			// then restores the windowed window itself, which keeps the frame clean on
+			// Windows 10. The presenter fallback below runs only when that restore fails.
+			if (appWindow.Presenter.Kind == AppWindowPresenterKind.FullScreen)
+				LeaveFullScreenByMove(appWindow);
+
 			// Change the already attached OverlappedPresenter in place. Calling SetPresenter with
 			// a new presenter again (for example inside the first Activated event) makes WinUI
 			// leave the window white while the WebView2 page keeps running in the background.
@@ -383,6 +389,85 @@ public static class AppWindowSizing
 		}
 
 		return ApplyFixedWindow(appWindow, preset.Id);
+	}
+
+	static bool _fullScreenMoveNudge;
+
+	/// <summary>
+	/// Moves the full screen window one pixel with SetWindowPos, the same native call one
+	/// tick of the top bar drag makes. WinUI answers that move by leaving full screen and
+	/// restoring its own windowed window. That restore keeps the frame clean on Windows 10,
+	/// while SetPresenter on a new presenter can leave the thin top line. Returns true when
+	/// the window is no longer full screen.
+	/// </summary>
+	public static bool LeaveFullScreenByMove(AppWindow appWindow)
+	{
+		try
+		{
+			if (appWindow.Presenter.Kind != AppWindowPresenterKind.FullScreen)
+				return true;
+
+			var hwnd = Win32Interop.GetWindowFromWindowId(appWindow.Id);
+			if (hwnd == IntPtr.Zero)
+				return false;
+
+			var position = appWindow.Position;
+			_fullScreenMoveNudge = !_fullScreenMoveNudge;
+			var x = position.X + (_fullScreenMoveNudge ? 1 : -1);
+			SetWindowPos(hwnd, IntPtr.Zero, x, position.Y, 0, 0,
+				SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE);
+			return appWindow.Presenter.Kind != AppWindowPresenterKind.FullScreen;
+		}
+		catch
+		{
+			return false;
+		}
+	}
+
+	/// <summary>
+	/// Leaves full screen with the native move the top bar drag uses. The drag timer
+	/// repeats the move every 15 ms, so this repeats it when WinUI restores the windowed
+	/// window on a later message. If WinUI still keeps full screen after that,
+	/// ApplyFixedWindow uses its presenter fallback.
+	/// </summary>
+	public static Task<bool> ExitFullScreenAsync(AppWindow appWindow, string? windowedId)
+	{
+		var completion = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+		var target = string.IsNullOrEmpty(windowedId) ? GetLastWindowedPreset() : windowedId;
+		try
+		{
+			if (LeaveFullScreenByMove(appWindow))
+			{
+				completion.SetResult(ApplyFixedWindow(appWindow, target));
+				return completion.Task;
+			}
+
+			var queue = Microsoft.UI.Dispatching.DispatcherQueue.GetForCurrentThread();
+			if (queue is null)
+			{
+				completion.SetResult(ApplyFixedWindow(appWindow, target));
+				return completion.Task;
+			}
+
+			var attempts = 0;
+			var timer = queue.CreateTimer();
+			timer.Interval = TimeSpan.FromMilliseconds(15);
+			timer.IsRepeating = true;
+			timer.Tick += (_, _) =>
+			{
+				attempts++;
+				if (!LeaveFullScreenByMove(appWindow) && attempts < 20)
+					return;
+				timer.Stop();
+				completion.TrySetResult(ApplyFixedWindow(appWindow, target));
+			};
+			timer.Start();
+		}
+		catch
+		{
+			completion.TrySetResult(false);
+		}
+		return completion.Task;
 	}
 
 	/// <summary>

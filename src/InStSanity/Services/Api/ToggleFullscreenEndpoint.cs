@@ -25,7 +25,7 @@ public sealed class ToggleFullscreenEndpoint : IApiEndpoint
 #if WINDOWS
 		try
 		{
-			await MainThread.InvokeOnMainThreadAsync(() =>
+			await MainThread.InvokeOnMainThreadAsync(async () =>
 			{
 				try
 				{
@@ -36,7 +36,9 @@ public sealed class ToggleFullscreenEndpoint : IApiEndpoint
 					if (appWindow.Presenter.Kind == Microsoft.UI.Windowing.AppWindowPresenterKind.FullScreen)
 					{
 						var windowed = AppWindowSizing.GetLastWindowedPreset();
-						ok = AppWindowSizing.ApplyFixedWindow(appWindow, windowed);
+						// Leave full screen the same way the top bar drag does, so WinUI restores
+						// the windowed window itself and the frame stays clean on Windows 10.
+						ok = await AppWindowSizing.ExitFullScreenAsync(appWindow, windowed);
 						if (ok)
 							AppWindowSizing.SavePreset(windowed);
 						fullscreen = false;
