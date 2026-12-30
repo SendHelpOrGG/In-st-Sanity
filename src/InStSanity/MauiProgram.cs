@@ -69,6 +69,21 @@ public static class MauiProgram
 
 					AppWindowSizing.ApplyPreset(appWindow, AppWindowSizing.GetSavedPreset());
 
+					// Full screen and back can make WinUI re-apply the native frame. Reapply
+					// the saved corner style and frame cleanup after each presenter or size change.
+					try
+					{
+						appWindow.Changed += (_, args) =>
+						{
+							if (args.DidPresenterChange || args.DidSizeChange)
+								AppWindowSizing.ReapplyCornerStyle(appWindow);
+						};
+					}
+					catch
+					{
+						// best-effort; the window stays usable if the event cannot be attached.
+					}
+
 					// WinUI 3 can leave the client area white after the borderless presenter
 					// is applied at startup while the WebView2 page keeps running, and it can
 					// drop the window from the taskbar. One low-priority pass after creation

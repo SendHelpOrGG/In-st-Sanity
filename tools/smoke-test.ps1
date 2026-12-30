@@ -1546,8 +1546,8 @@ try {
 
     $projectPath = Join-Path $PSScriptRoot '..\src\InStSanity\InStSanity.csproj'
     $projectSource = Get-Content -LiteralPath $projectPath -Raw
-    if (-not $projectSource.Contains('<ApplicationDisplayVersion>2.208</ApplicationDisplayVersion>') -or
-        -not $projectSource.Contains('<ApplicationVersion>276</ApplicationVersion>')) {
+    if (-not $projectSource.Contains('<ApplicationDisplayVersion>2.209</ApplicationDisplayVersion>') -or
+        -not $projectSource.Contains('<ApplicationVersion>277</ApplicationVersion>')) {
         throw 'The display version and integer application version code must be bumped for this release.'
     }
 
@@ -2023,6 +2023,7 @@ try {
 
     $sizingPath = Join-Path $PSScriptRoot '..\src\InStSanity\Platforms\Windows\AppWindowSizing.cs'
     $sizingSource = Get-Content -LiteralPath $sizingPath -Raw
+    $cornersMauiProgramSource = Get-Content -LiteralPath (Join-Path $PSScriptRoot '..\src\InStSanity\MauiProgram.cs') -Raw
     if ($sizingSource -notmatch 'EnsureTaskbarWindow\(AppWindow appWindow\)' -or
         $sizingSource -notmatch 'WS_EX_APPWINDOW' -or
         $sizingSource -notmatch 'DisplayArea\.GetFromWindowId\(' -or
@@ -2045,11 +2046,14 @@ try {
         -not $sizingSource.Contains('DWMWA_NCRENDERING_POLICY') -or
         -not $sizingSource.Contains('DWMNCRP_DISABLED') -or
         -not $sizingSource.Contains('WS_CAPTION | WS_THICKFRAME') -or
-        -not $sizingSource.Contains('Environment.OSVersion.Version.Build >= 22000')) {
-        throw 'The borderless window must remove the frame outline on Windows 10 and 11 and apply the saved rounded corners.'
+        -not $sizingSource.Contains('Environment.OSVersion.Version.Build >= 22000') -or
+        -not $sizingSource.Contains('ReapplyCornerStyle') -or
+        -not $sizingSource.Contains('ScheduleWindows10FrameCleanup') -or
+        -not $cornersMauiProgramSource.Contains('args.DidPresenterChange || args.DidSizeChange') -or
+        -not $cornersMauiProgramSource.Contains('AppWindowSizing.ReapplyCornerStyle(appWindow)')) {
+        throw 'The borderless window must remove the frame outline on Windows 10 and 11, reapply it after presenter changes, and apply the saved rounded corners.'
     }
     $cornersEndpointPath = Join-Path $PSScriptRoot '..\src\InStSanity\Services\Api\WindowCornersEndpoint.cs'
-    $cornersMauiProgramSource = Get-Content -LiteralPath (Join-Path $PSScriptRoot '..\src\InStSanity\MauiProgram.cs') -Raw
     if (-not (Test-Path -LiteralPath $cornersEndpointPath) -or
         -not $cornersMauiProgramSource.Contains('AddSingleton<IApiEndpoint, WindowCornersEndpoint>()') -or
         -not $document.Content.Contains('/api/window-corners') -or
@@ -2061,7 +2065,8 @@ try {
         -not $sizingSource.Contains('DefaultCornerRadiusDip = 30') -or
         -not $document.Content.Contains('id="windowCornersToggleBtn" aria-pressed="false" onclick="toggleWindowCorners()">Rounded corners: Off') -or
         -not $document.Content.Contains('id="windowCornerRadius" type="range" min="4" max="40" step="1" value="30" disabled') -or
-        -not $document.Content.Contains('Default: 30 px.')) {
+        -not $document.Content.Contains('Default: 30 px.') -or
+        -not $sizingSource.Contains('app_window_corner_radius_v3')) {
         throw 'Settings → UI must offer a Window corners toggle and roundness slider saved by the desktop app, off by default with 30 px.'
     }
     $collapseEndpointPath = Join-Path $PSScriptRoot '..\src\InStSanity\Services\Api\CollapseWindowEndpoint.cs'

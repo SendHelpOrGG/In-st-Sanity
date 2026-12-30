@@ -44,6 +44,7 @@ public sealed class ToggleFullscreenEndpoint : IApiEndpoint
 					else
 					{
 						appWindow.SetPresenter(Microsoft.UI.Windowing.AppWindowPresenterKind.FullScreen);
+						AppWindowSizing.ReapplyCornerStyle(appWindow);
 						ok = appWindow.Presenter.Kind == Microsoft.UI.Windowing.AppWindowPresenterKind.FullScreen;
 						fullscreen = ok;
 					}

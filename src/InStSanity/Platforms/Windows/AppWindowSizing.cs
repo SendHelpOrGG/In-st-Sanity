@@ -16,8 +16,8 @@ namespace InStSanity.Platforms.Windows;
 public static class AppWindowSizing
 {
 	public const string PreferenceKey = "app_window_size";
-	public const string RoundCornersPreferenceKey = "app_window_round_corners_v2";
-	public const string CornerRadiusPreferenceKey = "app_window_corner_radius_v2";
+	public const string RoundCornersPreferenceKey = "app_window_round_corners_v3";
+	public const string CornerRadiusPreferenceKey = "app_window_corner_radius_v3";
 	public const int MinCornerRadiusDip = 4;
 	public const int MaxCornerRadiusDip = 40;
 	public const int DefaultCornerRadiusDip = 30;
@@ -534,6 +534,11 @@ public static class AppWindowSizing
 	/// DIPs, so the corners keep the same look at any display scale. Full screen windows
 	/// have no region, and square corners use no region either.
 	/// </summary>
+	public static void ReapplyCornerStyle(AppWindow appWindow)
+	{
+		ApplyCornerStyle(appWindow, GetRoundCorners(), GetCornerRadius());
+	}
+
 	public static void ApplyCornerStyle(AppWindow appWindow, bool roundCorners, int radiusDip)
 	{
 		try
@@ -543,6 +548,8 @@ public static class AppWindowSizing
 				return;
 
 			RemoveWindows10WindowFrame(hwnd);
+			if (!IsWindows11OrLater())
+				ScheduleWindows10FrameCleanup(hwnd);
 
 			var corner = DWMWCP_DONOTROUND;
 			DwmSetWindowAttribute(hwnd, DWMWA_WINDOW_CORNER_PREFERENCE, ref corner, sizeof(int));
@@ -588,11 +595,41 @@ public static class AppWindowSizing
 	/// there. Windows 11 uses the newer attribute path above and keeps its frame
 	/// handling, so this runs only on Windows 10 and older builds.
 	/// </summary>
+	static bool IsWindows11OrLater() => Environment.OSVersion.Version.Build >= 22000;
+
+	/// <summary>
+	/// Presenter changes (full screen and back) can make WinUI re-apply the frame
+	/// styles after a single cleanup pass. Repeat the Windows 10 cleanup a few
+	/// times shortly after a change so the outline stays removed.
+	/// </summary>
+	static void ScheduleWindows10FrameCleanup(IntPtr hwnd)
+	{
+		try
+		{
+			var queue = Microsoft.UI.Dispatching.DispatcherQueue.GetForCurrentThread();
+			if (queue is null)
+				return;
+
+			foreach (var delay in new[] { 60, 200, 500 })
+			{
+				_ = Task.Run(async () =>
+				{
+					await Task.Delay(delay);
+					queue.TryEnqueue(() => RemoveWindows10WindowFrame(hwnd));
+				});
+			}
+		}
+		catch
+		{
+			// best-effort
+		}
+	}
+
 	static void RemoveWindows10WindowFrame(IntPtr hwnd)
 	{
 		try
 		{
-			if (Environment.OSVersion.Version.Build >= 22000)
+			if (IsWindows11OrLater())
 				return;
 
 			var style = GetWindowLongPtr(hwnd, GWL_STYLE).ToInt64();
