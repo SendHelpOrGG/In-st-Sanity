@@ -1546,8 +1546,8 @@ try {
 
     $projectPath = Join-Path $PSScriptRoot '..\src\InStSanity\InStSanity.csproj'
     $projectSource = Get-Content -LiteralPath $projectPath -Raw
-    if (-not $projectSource.Contains('<ApplicationDisplayVersion>2.205</ApplicationDisplayVersion>') -or
-        -not $projectSource.Contains('<ApplicationVersion>273</ApplicationVersion>')) {
+    if (-not $projectSource.Contains('<ApplicationDisplayVersion>2.206</ApplicationDisplayVersion>') -or
+        -not $projectSource.Contains('<ApplicationVersion>274</ApplicationVersion>')) {
         throw 'The display version and integer application version code must be bumped for this release.'
     }
 
@@ -2036,8 +2036,23 @@ try {
         -not $sizingSource.Contains('DWMWA_WINDOW_CORNER_PREFERENCE') -or
         -not $sizingSource.Contains('DWMWA_BORDER_COLOR') -or
         -not $sizingSource.Contains('DWMWA_COLOR_NONE') -or
-        -not $sizingSource.Contains('RemoveWindowOutline(appWindow)')) {
-        throw 'The borderless window must remove the Windows 11 outline and rounded corners.'
+        -not $sizingSource.Contains('ApplyCornerStyle(appWindow') -or
+        -not $sizingSource.Contains('CreateRoundRectRgn') -or
+        -not $sizingSource.Contains('SetWindowRgn') -or
+        -not $sizingSource.Contains('RoundCornersPreferenceKey') -or
+        -not $sizingSource.Contains('CornerRadiusPreferenceKey')) {
+        throw 'The borderless window must remove the Windows 11 outline and apply the saved rounded corners.'
+    }
+    $cornersEndpointPath = Join-Path $PSScriptRoot '..\src\InStSanity\Services\Api\WindowCornersEndpoint.cs'
+    $cornersMauiProgramSource = Get-Content -LiteralPath (Join-Path $PSScriptRoot '..\src\InStSanity\MauiProgram.cs') -Raw
+    if (-not (Test-Path -LiteralPath $cornersEndpointPath) -or
+        -not $cornersMauiProgramSource.Contains('AddSingleton<IApiEndpoint, WindowCornersEndpoint>()') -or
+        -not $document.Content.Contains('/api/window-corners') -or
+        -not $document.Content.Contains('id="windowCornersToggleBtn"') -or
+        -not $document.Content.Contains('id="windowCornerRadius"') -or
+        -not $document.Content.Contains('function toggleWindowCorners()') -or
+        -not $document.Content.Contains('function previewWindowCornerRadius(value)')) {
+        throw 'Settings → UI must offer a Window corners toggle and roundness slider saved by the desktop app.'
     }
     $collapseEndpointPath = Join-Path $PSScriptRoot '..\src\InStSanity\Services\Api\CollapseWindowEndpoint.cs'
     $collapseEndpointSource = Get-Content -LiteralPath $collapseEndpointPath -Raw

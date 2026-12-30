@@ -1629,6 +1629,27 @@ body[data-theme="v15"] #dyiLinkWrap a { color:var(--t-accent2,#a8ffd1)!important
           <div class="settings-card-head" role="button" tabindex="0" aria-expanded="false" onclick="toggleUiSettingsPanel(this.closest('.settings-card'))" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();toggleUiSettingsPanel(this.closest('.settings-card'))}">
             <div class="settings-card-head-inner">
               <div class="settings-card-head-text">
+                <h2>Window corners</h2>
+                <p>Round the desktop window corners, or turn the roundness off for square corners.</p>
+              </div>
+              <span class="settings-card-chevron" aria-hidden="true">▾</span>
+            </div></div>
+          <div class="setting-body">
+            <div class="anim-group">
+              <div class="anim-group-title">Window corners</div>
+              <div class="background-actions">
+                <button type="button" class="outline ui-toggle-btn active" id="windowCornersToggleBtn" aria-pressed="true" onclick="toggleWindowCorners()">Rounded corners: On</button>
+              </div>
+              <label class="field-label opacity-label" for="windowCornerRadius">Corner roundness <strong id="windowCornerRadiusValue">18 px</strong></label>
+              <input class="opacity-slider" id="windowCornerRadius" type="range" min="4" max="40" step="1" value="18" oninput="previewWindowCornerRadius(this.value)" onchange="commitWindowCornerRadius(this.value)">
+              <p class="hint" id="windowCornersHint">Default: 18 px. Works in the desktop app.</p>
+            </div>
+          </div>
+        </div>
+        <div class="settings-card collapsed">
+          <div class="settings-card-head" role="button" tabindex="0" aria-expanded="false" onclick="toggleUiSettingsPanel(this.closest('.settings-card'))" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();toggleUiSettingsPanel(this.closest('.settings-card'))}">
+            <div class="settings-card-head-inner">
+              <div class="settings-card-head-text">
                 <h2>UI scale (beta)</h2>
                 <p>Scale text across the entire app. Affects headings, cards, and controls.</p>
               </div>
@@ -1949,7 +1970,7 @@ body[data-theme="v15"] #dyiLinkWrap a { color:var(--t-accent2,#a8ffd1)!important
     <div class="version-history-list" id="versionHistoryList"></div>
   </section>
 </div>
-<button type="button" class="app-version-button" id="appVersionButton" onclick="showVersionHistory()" aria-label="Version 2.205; open version history">v.2.205</button>
+<button type="button" class="app-version-button" id="appVersionButton" onclick="showVersionHistory()" aria-label="Version 2.206; open version history">v.2.206</button>
 <div class="leaving-overlay" id="leavingPromptOverlay" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="leavingPromptTitle">
   <section class="leaving-dialog">
     <h2 id="leavingPromptTitle"><span class="brand-name leaving-title-brand" id="leavingPromptTitleText" data-text="Leaving already?"><span class="brand-part-sanity">Leaving already?</span></span></h2>
@@ -3299,7 +3320,7 @@ document.addEventListener('keydown',event=>{
   else return;
   event.preventDefault();tabs[next].focus();tabs[next].click();
 });
-function showSettingsTab(name,button){setUiPref('settingsTab',name);document.querySelector('main')?.scrollTo({top:0,behavior:'smooth'});document.querySelectorAll('.settings-tab').forEach(tab=>{const active=tab===button;tab.setAttribute('aria-selected',String(active));tab.setAttribute('class','settings-tab'+(active?' active':''))});document.querySelectorAll('.settings-tab-panel').forEach(panel=>panel.classList.toggle('active',panel.id==='settings-'+name));if(name==='cache'&&typeof loadCacheSettings==='function')setTimeout(loadCacheSettings,0)}function setFilter(el,f){filter=f;currentPage=1;document.querySelectorAll('.filter').forEach(x=>x.classList.remove('active'));el.classList.add('active');render();loadCurrentPagePosts()}function filterSearch(){currentPage=1;render();loadCurrentPagePosts()}function showPage(p){let mode=p==='save-url'?'save-url':p==='settings'?'settings':p==='browser'?'browser':p==='resizer'?'resizer':'library';if(mode==='settings'&&document.getElementById('settingsPage').style.display==='block')mode='library';document.getElementById('libraryPage').style.display=mode==='library'?'block':'none';const saveUrlEl=document.getElementById('saveUrlPage');if(saveUrlEl)saveUrlEl.style.display=mode==='save-url'?'block':'none';document.getElementById('settingsPage').style.display=mode==='settings'?'block':'none';document.getElementById('browserPage').style.display=mode==='browser'?'block':'none';const resizerEl=document.getElementById('resizerPage');if(resizerEl)resizerEl.style.display=mode==='resizer'?'block':'none';document.body.classList.toggle('browser-active',mode==='browser');document.getElementById('libraryNav').classList.toggle('active',mode==='library');document.getElementById('saveUrlNav')?.classList.toggle('active',mode==='save-url');document.getElementById('settingsNav')?.classList.toggle('active',mode==='settings');document.getElementById('browserNav')?.classList.toggle('active',mode==='browser');document.getElementById('resizerNav')?.classList.toggle('active',mode==='resizer');document.getElementById('crumbText').textContent=mode==='settings'?'Settings':mode==='save-url'?'Save via URL':mode==='browser'?'Browser':mode==='resizer'?'Image Edit':'Saved Posts JSON';if(mode==='browser'){startBrowserRegionWatch();startBrowserStateWatch();loadBrowserState()}else{stopBrowserRegionWatch();stopBrowserStateWatch();sendBrowserView({action:'hide'})}if(mode==='settings'||mode==='browser')loadInstagramSession();document.querySelector('main').scrollTo({top:0,behavior:'smooth'})}let urlTabPost=null;
+function showSettingsTab(name,button){setUiPref('settingsTab',name);document.querySelector('main')?.scrollTo({top:0,behavior:'smooth'});document.querySelectorAll('.settings-tab').forEach(tab=>{const active=tab===button;tab.setAttribute('aria-selected',String(active));tab.setAttribute('class','settings-tab'+(active?' active':''))});document.querySelectorAll('.settings-tab-panel').forEach(panel=>panel.classList.toggle('active',panel.id==='settings-'+name));if(name==='cache'&&typeof loadCacheSettings==='function')setTimeout(loadCacheSettings,0);if(name==='ui'&&typeof loadWindowCorners==='function')setTimeout(loadWindowCorners,0)}function setFilter(el,f){filter=f;currentPage=1;document.querySelectorAll('.filter').forEach(x=>x.classList.remove('active'));el.classList.add('active');render();loadCurrentPagePosts()}function filterSearch(){currentPage=1;render();loadCurrentPagePosts()}function showPage(p){let mode=p==='save-url'?'save-url':p==='settings'?'settings':p==='browser'?'browser':p==='resizer'?'resizer':'library';if(mode==='settings'&&document.getElementById('settingsPage').style.display==='block')mode='library';document.getElementById('libraryPage').style.display=mode==='library'?'block':'none';const saveUrlEl=document.getElementById('saveUrlPage');if(saveUrlEl)saveUrlEl.style.display=mode==='save-url'?'block':'none';document.getElementById('settingsPage').style.display=mode==='settings'?'block':'none';document.getElementById('browserPage').style.display=mode==='browser'?'block':'none';const resizerEl=document.getElementById('resizerPage');if(resizerEl)resizerEl.style.display=mode==='resizer'?'block':'none';document.body.classList.toggle('browser-active',mode==='browser');document.getElementById('libraryNav').classList.toggle('active',mode==='library');document.getElementById('saveUrlNav')?.classList.toggle('active',mode==='save-url');document.getElementById('settingsNav')?.classList.toggle('active',mode==='settings');document.getElementById('browserNav')?.classList.toggle('active',mode==='browser');document.getElementById('resizerNav')?.classList.toggle('active',mode==='resizer');document.getElementById('crumbText').textContent=mode==='settings'?'Settings':mode==='save-url'?'Save via URL':mode==='browser'?'Browser':mode==='resizer'?'Image Edit':'Saved Posts JSON';if(mode==='browser'){startBrowserRegionWatch();startBrowserStateWatch();loadBrowserState()}else{stopBrowserRegionWatch();stopBrowserStateWatch();sendBrowserView({action:'hide'})}if(mode==='settings'||mode==='browser')loadInstagramSession();document.querySelector('main').scrollTo({top:0,behavior:'smooth'})}let urlTabPost=null;
 function saveUrlTabState(){try{localStorage.removeItem('stillSane.urlTabPostV3');localStorage.removeItem('stillSane.urlTabPostV2');localStorage.removeItem('stillSane.urlTabPostV1')}catch(_){}}
 function restoreUrlTabState(){try{localStorage.removeItem('stillSane.urlTabPostV3');localStorage.removeItem('stillSane.urlTabPostV2');localStorage.removeItem('stillSane.urlTabPostV1')}catch(_){}}
 function getVisiblePostMediaEntries(post,hideVideos){return(post?.pictures||[]).map((pic,contentIndex)=>({pic,contentIndex})).filter(entry=>!hideVideos||!entry.pic?.isVideo)}
@@ -8762,6 +8783,86 @@ async function setAppWindowSize(size){
 }
 window.loadAppWindowSize=loadAppWindowSize;
 window.setAppWindowSize=setAppWindowSize;
+const WINDOW_CORNERS_DEFAULTS={enabled:true,radius:18,minRadius:4,maxRadius:40};
+let windowCornersState={ok:false,desktop:true,...WINDOW_CORNERS_DEFAULTS};
+let windowCornerSaveTimer=0;
+let windowCornersBusy=false;
+let windowCornersPending=null;
+function windowCornerRadiusLabel(value){return `${Math.round(Number(value)||0)} px`;}
+function applyWindowCornersState(data){
+  if(!data||data.ok!==true)return false;
+  windowCornersState={ok:true,desktop:true,enabled:Boolean(data.enabled),radius:Math.round(Number(data.radius)||WINDOW_CORNERS_DEFAULTS.radius),minRadius:Math.round(Number(data.minRadius)||WINDOW_CORNERS_DEFAULTS.minRadius),maxRadius:Math.round(Number(data.maxRadius)||WINDOW_CORNERS_DEFAULTS.maxRadius)};
+  const toggle=document.getElementById('windowCornersToggleBtn');
+  if(toggle){toggle.disabled=false;toggle.textContent=`Rounded corners: ${windowCornersState.enabled?'On':'Off'}`;toggle.setAttribute('aria-pressed',String(windowCornersState.enabled));toggle.classList.toggle('active',windowCornersState.enabled);}
+  const slider=document.getElementById('windowCornerRadius');
+  if(slider){slider.min=String(windowCornersState.minRadius);slider.max=String(windowCornersState.maxRadius);slider.value=String(windowCornersState.radius);slider.disabled=!windowCornersState.enabled;}
+  const label=document.getElementById('windowCornerRadiusValue');
+  if(label)label.textContent=windowCornerRadiusLabel(windowCornersState.radius);
+  const hint=document.getElementById('windowCornersHint');
+  if(hint)hint.textContent=`Default: 18 px. ${windowCornersState.enabled?'The desktop window keeps its 16:10 shape.':'Corners are square.'}`;
+  return true;
+}
+function renderWindowCornersUnavailable(){
+  const toggle=document.getElementById('windowCornersToggleBtn');if(toggle)toggle.disabled=true;
+  const slider=document.getElementById('windowCornerRadius');if(slider)slider.disabled=true;
+  const hint=document.getElementById('windowCornersHint');if(hint)hint.textContent='Window corners are available in the desktop app.';
+}
+async function loadWindowCorners(){
+  try{
+    const resp=await fetch('/api/window-corners',{headers:{'Accept':'application/json'}});
+    if(!resp.ok)return false;
+    const data=await resp.json().catch(()=>({}));
+    if(applyWindowCornersState(data))return true;
+    if(data&&data.desktop===false)renderWindowCornersUnavailable();
+  }catch(_){}
+  return false;
+}
+async function saveWindowCorners(next){
+  const enabled=next&&typeof next.enabled==='boolean'?next.enabled:windowCornersState.enabled;
+  const radius=Math.round(Number(next&&next.radius!=null?next.radius:windowCornersState.radius)||WINDOW_CORNERS_DEFAULTS.radius);
+  if(windowCornersBusy){windowCornersPending={enabled,radius};return false;}
+  windowCornersBusy=true;
+  try{
+    const resp=await fetch('/api/window-corners',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({enabled,radius})});
+    if(!resp.ok)throw new Error('no endpoint');
+    const data=await resp.json().catch(()=>({}));
+    if(!applyWindowCornersState(data))throw new Error('failed');
+    return true;
+  }catch(_){
+    renderWindowCornersUnavailable();
+    return false;
+  }finally{
+    windowCornersBusy=false;
+    if(windowCornersPending){const pending=windowCornersPending;windowCornersPending=null;saveWindowCorners(pending);}
+  }
+}
+function toggleWindowCorners(){
+  const next=!windowCornersState.enabled;
+  windowCornersState.enabled=next;
+  const toggle=document.getElementById('windowCornersToggleBtn');
+  if(toggle){toggle.textContent=`Rounded corners: ${next?'On':'Off'}`;toggle.setAttribute('aria-pressed',String(next));toggle.classList.toggle('active',next);}
+  const slider=document.getElementById('windowCornerRadius');if(slider)slider.disabled=!next;
+  const hint=document.getElementById('windowCornersHint');if(hint)hint.textContent=`Default: 18 px. ${next?'The desktop window keeps its 16:10 shape.':'Corners are square.'}`;
+  saveWindowCorners({enabled:next,radius:windowCornersState.radius});
+}
+function previewWindowCornerRadius(value){
+  const radius=Math.round(Number(value)||WINDOW_CORNERS_DEFAULTS.radius);
+  windowCornersState.radius=radius;
+  const label=document.getElementById('windowCornerRadiusValue');if(label)label.textContent=windowCornerRadiusLabel(radius);
+  if(!windowCornersState.enabled)return;
+  clearTimeout(windowCornerSaveTimer);
+  windowCornerSaveTimer=setTimeout(()=>{saveWindowCorners({enabled:windowCornersState.enabled,radius});},140);
+}
+function commitWindowCornerRadius(value){
+  clearTimeout(windowCornerSaveTimer);
+  const radius=Math.round(Number(value)||WINDOW_CORNERS_DEFAULTS.radius);
+  windowCornersState.radius=radius;
+  saveWindowCorners({enabled:windowCornersState.enabled,radius});
+}
+window.loadWindowCorners=loadWindowCorners;
+window.toggleWindowCorners=toggleWindowCorners;
+window.previewWindowCornerRadius=previewWindowCornerRadius;
+window.commitWindowCornerRadius=commitWindowCornerRadius;
 const CACHE_RETENTION_DEFAULT_DAYS=7;
 let cacheStatsState=null;
 let cacheUiBusy=false;
@@ -10952,8 +11053,9 @@ function initializeSavedTheme(){
     setAppTheme('default',true);
   }
 }
-const APP_VERSION='2.205';
+const APP_VERSION='2.206';
 const VERSION_HISTORY=[
+  {version:'2.206',added:'A Window corners setting in Settings → UI. Turn rounded corners off or on, and set the roundness from 4 px to 40 px.',removed:'No removals.',fixed:'The desktop window can have round corners again with a size you choose.',tone:'green'},
   {version:'2.205',added:'No additions.',removed:'No removals.',fixed:'Removed the thin white outline around the borderless app window and its rounded corners.',tone:'green'},
   {version:'2.204',added:'No additions.',removed:'No removals.',fixed:'The gap below the queue row is now 16 px in Resize, Image Edit, and Moment capture, the same as the gap above it.',tone:'green'},
   {version:'2.203',added:'No additions.',removed:'No removals.',fixed:'The gap below the queue row is now 12 px in Resize and Moment capture, matching Image Edit. The Select all and Clear buttons in Image Edit now sit in the middle of their row, matching Resize and Moment capture.',tone:'green'},

@@ -174,6 +174,7 @@ public static class MauiProgram
 		builder.Services.AddSingleton<IApiEndpoint, CollapseWindowEndpoint>();
 		builder.Services.AddSingleton<IApiEndpoint, ToggleFullscreenEndpoint>();
 		builder.Services.AddSingleton<IApiEndpoint, WindowSizeEndpoint>();
+		builder.Services.AddSingleton<IApiEndpoint, WindowCornersEndpoint>();
 		builder.Services.AddSingleton<IApiEndpoint, OpenInstagramBrowserEndpoint>();
 		builder.Services.AddSingleton<IApiEndpoint, InstagramBrowserViewEndpoint>();
 		builder.Services.AddSingleton<IApiEndpoint, InstagramSessionEndpoint>();

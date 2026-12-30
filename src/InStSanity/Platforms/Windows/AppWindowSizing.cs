@@ -16,6 +16,12 @@ namespace InStSanity.Platforms.Windows;
 public static class AppWindowSizing
 {
 	public const string PreferenceKey = "app_window_size";
+	public const string RoundCornersPreferenceKey = "app_window_round_corners";
+	public const string CornerRadiusPreferenceKey = "app_window_corner_radius";
+	public const int MinCornerRadiusDip = 4;
+	public const int MaxCornerRadiusDip = 40;
+	public const int DefaultCornerRadiusDip = 18;
+	public const bool DefaultRoundCorners = true;
 	public const string LastWindowedPreferenceKey = "app_window_last_windowed";
 	public const string DefaultPreset = "w1440";
 	public const string FullScreenPreset = "fullscreen";
@@ -61,6 +67,15 @@ public static class AppWindowSizing
 
 	[DllImport("dwmapi.dll")]
 	static extern int DwmSetWindowAttribute(IntPtr hwnd, int attribute, ref int value, int size);
+
+	[DllImport("gdi32.dll")]
+	static extern IntPtr CreateRoundRectRgn(int left, int top, int right, int bottom, int width, int height);
+
+	[DllImport("gdi32.dll")]
+	static extern bool DeleteObject(IntPtr handle);
+
+	[DllImport("user32.dll")]
+	static extern int SetWindowRgn(IntPtr hwnd, IntPtr region, bool redraw);
 
 	[DllImport("user32.dll")]
 	static extern bool GetCursorPos(out POINT point);
@@ -153,6 +168,46 @@ public static class AppWindowSizing
 		catch
 		{
 			// best-effort; the current window still changes even if saving fails.
+		}
+	}
+
+	public static int ClampCornerRadius(int radius) =>
+		Math.Clamp(radius, MinCornerRadiusDip, MaxCornerRadiusDip);
+
+	public static bool GetRoundCorners()
+	{
+		try
+		{
+			return Preferences.Default.Get(RoundCornersPreferenceKey, DefaultRoundCorners);
+		}
+		catch
+		{
+			return DefaultRoundCorners;
+		}
+	}
+
+	public static int GetCornerRadius()
+	{
+		try
+		{
+			return ClampCornerRadius(Preferences.Default.Get(CornerRadiusPreferenceKey, DefaultCornerRadiusDip));
+		}
+		catch
+		{
+			return DefaultCornerRadiusDip;
+		}
+	}
+
+	public static void SaveCornerStyle(bool enabled, int radius)
+	{
+		try
+		{
+			Preferences.Default.Set(RoundCornersPreferenceKey, enabled);
+			Preferences.Default.Set(CornerRadiusPreferenceKey, ClampCornerRadius(radius));
+		}
+		catch
+		{
+			// best-effort; the window still changes even if saving fails.
 		}
 	}
 
@@ -252,14 +307,13 @@ public static class AppWindowSizing
 				}
 			}
 
-			RemoveWindowOutline(appWindow);
-
 			var scale = GetScale(appWindow);
 			var size = ComputePixelSize(appWindow, preset, scale);
 			var workArea = GetPrimaryWorkArea(appWindow);
 			var x = workArea.X + Math.Max(0, (workArea.Width - size.Width) / 2);
 			var y = workArea.Y + Math.Max(0, (workArea.Height - size.Height) / 2);
 			appWindow.MoveAndResize(new RectInt32(x, y, size.Width, size.Height));
+			ApplyCornerStyle(appWindow, GetRoundCorners(), GetCornerRadius());
 			return true;
 		}
 		catch
@@ -278,6 +332,7 @@ public static class AppWindowSizing
 			{
 				if (appWindow.Presenter.Kind != AppWindowPresenterKind.FullScreen)
 					appWindow.SetPresenter(AppWindowPresenterKind.FullScreen);
+				ApplyCornerStyle(appWindow, GetRoundCorners(), GetCornerRadius());
 				return appWindow.Presenter.Kind == AppWindowPresenterKind.FullScreen;
 			}
 			catch
@@ -466,11 +521,12 @@ public static class AppWindowSizing
 	}
 
 	/// <summary>
-	/// Turns off the Windows 11 frame drawing that remains on a borderless window:
-	/// the thin light outline and the rounded corners. Older Windows versions ignore
-	/// these attributes, and the borderless presenter already has no native frame there.
+	/// Turns off the Windows 11 frame outline and system corner rounding, then clips the
+	/// borderless window to a rounded rectangle with the saved radius. The radius is in
+	/// DIPs, so the corners keep the same look at any display scale. Full screen windows
+	/// have no region, and square corners use no region either.
 	/// </summary>
-	static void RemoveWindowOutline(AppWindow appWindow)
+	public static void ApplyCornerStyle(AppWindow appWindow, bool roundCorners, int radiusDip)
 	{
 		try
 		{
@@ -482,6 +538,33 @@ public static class AppWindowSizing
 			DwmSetWindowAttribute(hwnd, DWMWA_WINDOW_CORNER_PREFERENCE, ref corner, sizeof(int));
 			var border = DWMWA_COLOR_NONE;
 			DwmSetWindowAttribute(hwnd, DWMWA_BORDER_COLOR, ref border, sizeof(int));
+
+			var size = appWindow.Size;
+			var clippedRadius = ClampCornerRadius(radiusDip);
+			if (appWindow.Presenter.Kind == AppWindowPresenterKind.FullScreen ||
+				!roundCorners || clippedRadius <= 0 || size.Width <= 0 || size.Height <= 0)
+			{
+				SetWindowRgn(hwnd, IntPtr.Zero, true);
+				return;
+			}
+
+			var scale = GetScale(appWindow);
+			var diameter = (int)Math.Round(clippedRadius * scale * 2);
+			var maxDiameter = Math.Min(size.Width, size.Height);
+			if (diameter > maxDiameter)
+				diameter = maxDiameter;
+			if (diameter <= 0)
+			{
+				SetWindowRgn(hwnd, IntPtr.Zero, true);
+				return;
+			}
+
+			var region = CreateRoundRectRgn(0, 0, size.Width + 1, size.Height + 1, diameter, diameter);
+			if (region == IntPtr.Zero)
+				return;
+			// SetWindowRgn owns the region when it succeeds; delete it only on failure.
+			if (SetWindowRgn(hwnd, region, true) == 0)
+				DeleteObject(region);
 		}
 		catch
 		{
