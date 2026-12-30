@@ -1546,8 +1546,8 @@ try {
 
     $projectPath = Join-Path $PSScriptRoot '..\src\InStSanity\InStSanity.csproj'
     $projectSource = Get-Content -LiteralPath $projectPath -Raw
-    if (-not $projectSource.Contains('<ApplicationDisplayVersion>2.204</ApplicationDisplayVersion>') -or
-        -not $projectSource.Contains('<ApplicationVersion>272</ApplicationVersion>')) {
+    if (-not $projectSource.Contains('<ApplicationDisplayVersion>2.205</ApplicationDisplayVersion>') -or
+        -not $projectSource.Contains('<ApplicationVersion>273</ApplicationVersion>')) {
         throw 'The display version and integer application version code must be bumped for this release.'
     }
 
@@ -2031,6 +2031,13 @@ try {
         $sizingSource -notmatch 'MoveAndResize\(new RectInt32\(x, y, size\.Width, size\.Height\)\)' -or
         $sizingSource -notmatch 'appWindow\.Presenter is OverlappedPresenter') {
         throw 'The app window must open centered on the primary display work area by changing the attached presenter in place.'
+    }
+    if (-not $sizingSource.Contains('DwmSetWindowAttribute') -or
+        -not $sizingSource.Contains('DWMWA_WINDOW_CORNER_PREFERENCE') -or
+        -not $sizingSource.Contains('DWMWA_BORDER_COLOR') -or
+        -not $sizingSource.Contains('DWMWA_COLOR_NONE') -or
+        -not $sizingSource.Contains('RemoveWindowOutline(appWindow)')) {
+        throw 'The borderless window must remove the Windows 11 outline and rounded corners.'
     }
     $collapseEndpointPath = Join-Path $PSScriptRoot '..\src\InStSanity\Services\Api\CollapseWindowEndpoint.cs'
     $collapseEndpointSource = Get-Content -LiteralPath $collapseEndpointPath -Raw

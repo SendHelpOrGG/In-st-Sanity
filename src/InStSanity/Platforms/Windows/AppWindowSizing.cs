@@ -51,9 +51,16 @@ public static class AppWindowSizing
 	const int SW_MINIMIZE = 6;
 
 	const int VK_LBUTTON = 0x01;
+	const int DWMWA_WINDOW_CORNER_PREFERENCE = 33;
+	const int DWMWA_BORDER_COLOR = 34;
+	const int DWMWCP_DONOTROUND = 1;
+	const int DWMWA_COLOR_NONE = unchecked((int)0xFFFFFFFE);
 
 	[DllImport("user32.dll")]
 	static extern uint GetDpiForWindow(IntPtr hwnd);
+
+	[DllImport("dwmapi.dll")]
+	static extern int DwmSetWindowAttribute(IntPtr hwnd, int attribute, ref int value, int size);
 
 	[DllImport("user32.dll")]
 	static extern bool GetCursorPos(out POINT point);
@@ -244,6 +251,8 @@ public static class AppWindowSizing
 					}
 				}
 			}
+
+			RemoveWindowOutline(appWindow);
 
 			var scale = GetScale(appWindow);
 			var size = ComputePixelSize(appWindow, preset, scale);
@@ -453,6 +462,30 @@ public static class AppWindowSizing
 		catch
 		{
 			EndWindowDrag();
+		}
+	}
+
+	/// <summary>
+	/// Turns off the Windows 11 frame drawing that remains on a borderless window:
+	/// the thin light outline and the rounded corners. Older Windows versions ignore
+	/// these attributes, and the borderless presenter already has no native frame there.
+	/// </summary>
+	static void RemoveWindowOutline(AppWindow appWindow)
+	{
+		try
+		{
+			var hwnd = Win32Interop.GetWindowFromWindowId(appWindow.Id);
+			if (hwnd == IntPtr.Zero)
+				return;
+
+			var corner = DWMWCP_DONOTROUND;
+			DwmSetWindowAttribute(hwnd, DWMWA_WINDOW_CORNER_PREFERENCE, ref corner, sizeof(int));
+			var border = DWMWA_COLOR_NONE;
+			DwmSetWindowAttribute(hwnd, DWMWA_BORDER_COLOR, ref border, sizeof(int));
+		}
+		catch
+		{
+			// Cosmetic only; the window stays borderless if the frame attributes are unavailable.
 		}
 	}
 

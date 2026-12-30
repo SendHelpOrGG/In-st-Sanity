@@ -1949,7 +1949,7 @@ body[data-theme="v15"] #dyiLinkWrap a { color:var(--t-accent2,#a8ffd1)!important
     <div class="version-history-list" id="versionHistoryList"></div>
   </section>
 </div>
-<button type="button" class="app-version-button" id="appVersionButton" onclick="showVersionHistory()" aria-label="Version 2.204; open version history">v.2.204</button>
+<button type="button" class="app-version-button" id="appVersionButton" onclick="showVersionHistory()" aria-label="Version 2.205; open version history">v.2.205</button>
 <div class="leaving-overlay" id="leavingPromptOverlay" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="leavingPromptTitle">
   <section class="leaving-dialog">
     <h2 id="leavingPromptTitle"><span class="brand-name leaving-title-brand" id="leavingPromptTitleText" data-text="Leaving already?"><span class="brand-part-sanity">Leaving already?</span></span></h2>
@@ -10952,8 +10952,9 @@ function initializeSavedTheme(){
     setAppTheme('default',true);
   }
 }
-const APP_VERSION='2.204';
+const APP_VERSION='2.205';
 const VERSION_HISTORY=[
+  {version:'2.205',added:'No additions.',removed:'No removals.',fixed:'Removed the thin white outline around the borderless app window and its rounded corners.',tone:'green'},
   {version:'2.204',added:'No additions.',removed:'No removals.',fixed:'The gap below the queue row is now 16 px in Resize, Image Edit, and Moment capture, the same as the gap above it.',tone:'green'},
   {version:'2.203',added:'No additions.',removed:'No removals.',fixed:'The gap below the queue row is now 12 px in Resize and Moment capture, matching Image Edit. The Select all and Clear buttons in Image Edit now sit in the middle of their row, matching Resize and Moment capture.',tone:'green'},
   {version:'2.202',added:'No additions.',removed:'No removals.',fixed:'The gap between the top bar and the first controls on the Save via URL and Browser tabs now matches the Saved Posts JSON tab.',tone:'green'},
