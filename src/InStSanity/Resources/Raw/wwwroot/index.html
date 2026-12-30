@@ -1638,11 +1638,11 @@ body[data-theme="v15"] #dyiLinkWrap a { color:var(--t-accent2,#a8ffd1)!important
             <div class="anim-group">
               <div class="anim-group-title">Window corners</div>
               <div class="background-actions">
-                <button type="button" class="outline ui-toggle-btn active" id="windowCornersToggleBtn" aria-pressed="true" onclick="toggleWindowCorners()">Rounded corners: On</button>
+                <button type="button" class="outline ui-toggle-btn" id="windowCornersToggleBtn" aria-pressed="false" onclick="toggleWindowCorners()">Rounded corners: Off</button>
               </div>
-              <label class="field-label opacity-label" for="windowCornerRadius">Corner roundness <strong id="windowCornerRadiusValue">18 px</strong></label>
-              <input class="opacity-slider" id="windowCornerRadius" type="range" min="4" max="40" step="1" value="18" oninput="previewWindowCornerRadius(this.value)" onchange="commitWindowCornerRadius(this.value)">
-              <p class="hint" id="windowCornersHint">Default: 18 px. Works in the desktop app.</p>
+              <label class="field-label opacity-label" for="windowCornerRadius">Corner roundness <strong id="windowCornerRadiusValue">30 px</strong></label>
+              <input class="opacity-slider" id="windowCornerRadius" type="range" min="4" max="40" step="1" value="30" disabled oninput="previewWindowCornerRadius(this.value)" onchange="commitWindowCornerRadius(this.value)">
+              <p class="hint" id="windowCornersHint">Default: 30 px. Corners are square.</p>
             </div>
           </div>
         </div>
@@ -1970,7 +1970,7 @@ body[data-theme="v15"] #dyiLinkWrap a { color:var(--t-accent2,#a8ffd1)!important
     <div class="version-history-list" id="versionHistoryList"></div>
   </section>
 </div>
-<button type="button" class="app-version-button" id="appVersionButton" onclick="showVersionHistory()" aria-label="Version 2.207; open version history">v.2.207</button>
+<button type="button" class="app-version-button" id="appVersionButton" onclick="showVersionHistory()" aria-label="Version 2.208; open version history">v.2.208</button>
 <div class="leaving-overlay" id="leavingPromptOverlay" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="leavingPromptTitle">
   <section class="leaving-dialog">
     <h2 id="leavingPromptTitle"><span class="brand-name leaving-title-brand" id="leavingPromptTitleText" data-text="Leaving already?"><span class="brand-part-sanity">Leaving already?</span></span></h2>
@@ -8783,7 +8783,7 @@ async function setAppWindowSize(size){
 }
 window.loadAppWindowSize=loadAppWindowSize;
 window.setAppWindowSize=setAppWindowSize;
-const WINDOW_CORNERS_DEFAULTS={enabled:true,radius:18,minRadius:4,maxRadius:40};
+const WINDOW_CORNERS_DEFAULTS={enabled:false,radius:30,minRadius:4,maxRadius:40};
 let windowCornersState={ok:false,desktop:true,...WINDOW_CORNERS_DEFAULTS};
 let windowCornerSaveTimer=0;
 let windowCornersBusy=false;
@@ -8799,7 +8799,7 @@ function applyWindowCornersState(data){
   const label=document.getElementById('windowCornerRadiusValue');
   if(label)label.textContent=windowCornerRadiusLabel(windowCornersState.radius);
   const hint=document.getElementById('windowCornersHint');
-  if(hint)hint.textContent=`Default: 18 px. ${windowCornersState.enabled?'The desktop window keeps its 16:10 shape.':'Corners are square.'}`;
+  if(hint)hint.textContent=`Default: 30 px. ${windowCornersState.enabled?'The desktop window keeps its 16:10 shape.':'Corners are square.'}`;
   return true;
 }
 function renderWindowCornersUnavailable(){
@@ -8842,7 +8842,7 @@ function toggleWindowCorners(){
   const toggle=document.getElementById('windowCornersToggleBtn');
   if(toggle){toggle.textContent=`Rounded corners: ${next?'On':'Off'}`;toggle.setAttribute('aria-pressed',String(next));toggle.classList.toggle('active',next);}
   const slider=document.getElementById('windowCornerRadius');if(slider)slider.disabled=!next;
-  const hint=document.getElementById('windowCornersHint');if(hint)hint.textContent=`Default: 18 px. ${next?'The desktop window keeps its 16:10 shape.':'Corners are square.'}`;
+  const hint=document.getElementById('windowCornersHint');if(hint)hint.textContent=`Default: 30 px. ${next?'The desktop window keeps its 16:10 shape.':'Corners are square.'}`;
   saveWindowCorners({enabled:next,radius:windowCornersState.radius});
 }
 function previewWindowCornerRadius(value){
@@ -11053,8 +11053,9 @@ function initializeSavedTheme(){
     setAppTheme('default',true);
   }
 }
-const APP_VERSION='2.207';
+const APP_VERSION='2.208';
 const VERSION_HISTORY=[
+  {version:'2.208',added:'No additions.',removed:'No removals.',fixed:'The Window corners setting now starts with rounded corners off and a 30 px roundness value.',tone:'green'},
   {version:'2.207',added:'No additions.',removed:'No removals.',fixed:'The thin light outline around the window is now removed on Windows 10 as well as Windows 11.',tone:'green'},
   {version:'2.206',added:'A Window corners setting in Settings → UI. Turn rounded corners off or on, and set the roundness from 4 px to 40 px.',removed:'No removals.',fixed:'The desktop window can have round corners again with a size you choose.',tone:'green'},
   {version:'2.205',added:'No additions.',removed:'No removals.',fixed:'Removed the thin white outline around the borderless app window and its rounded corners.',tone:'green'},

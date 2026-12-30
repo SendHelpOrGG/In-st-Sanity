@@ -16,12 +16,12 @@ namespace InStSanity.Platforms.Windows;
 public static class AppWindowSizing
 {
 	public const string PreferenceKey = "app_window_size";
-	public const string RoundCornersPreferenceKey = "app_window_round_corners";
-	public const string CornerRadiusPreferenceKey = "app_window_corner_radius";
+	public const string RoundCornersPreferenceKey = "app_window_round_corners_v2";
+	public const string CornerRadiusPreferenceKey = "app_window_corner_radius_v2";
 	public const int MinCornerRadiusDip = 4;
 	public const int MaxCornerRadiusDip = 40;
-	public const int DefaultCornerRadiusDip = 18;
-	public const bool DefaultRoundCorners = true;
+	public const int DefaultCornerRadiusDip = 30;
+	public const bool DefaultRoundCorners = false;
 	public const string LastWindowedPreferenceKey = "app_window_last_windowed";
 	public const string DefaultPreset = "w1440";
 	public const string FullScreenPreset = "fullscreen";

@@ -1546,8 +1546,8 @@ try {
 
     $projectPath = Join-Path $PSScriptRoot '..\src\InStSanity\InStSanity.csproj'
     $projectSource = Get-Content -LiteralPath $projectPath -Raw
-    if (-not $projectSource.Contains('<ApplicationDisplayVersion>2.207</ApplicationDisplayVersion>') -or
-        -not $projectSource.Contains('<ApplicationVersion>275</ApplicationVersion>')) {
+    if (-not $projectSource.Contains('<ApplicationDisplayVersion>2.208</ApplicationDisplayVersion>') -or
+        -not $projectSource.Contains('<ApplicationVersion>276</ApplicationVersion>')) {
         throw 'The display version and integer application version code must be bumped for this release.'
     }
 
@@ -2056,8 +2056,13 @@ try {
         -not $document.Content.Contains('id="windowCornersToggleBtn"') -or
         -not $document.Content.Contains('id="windowCornerRadius"') -or
         -not $document.Content.Contains('function toggleWindowCorners()') -or
-        -not $document.Content.Contains('function previewWindowCornerRadius(value)')) {
-        throw 'Settings → UI must offer a Window corners toggle and roundness slider saved by the desktop app.'
+        -not $document.Content.Contains('function previewWindowCornerRadius(value)') -or
+        -not $sizingSource.Contains('DefaultRoundCorners = false') -or
+        -not $sizingSource.Contains('DefaultCornerRadiusDip = 30') -or
+        -not $document.Content.Contains('id="windowCornersToggleBtn" aria-pressed="false" onclick="toggleWindowCorners()">Rounded corners: Off') -or
+        -not $document.Content.Contains('id="windowCornerRadius" type="range" min="4" max="40" step="1" value="30" disabled') -or
+        -not $document.Content.Contains('Default: 30 px.')) {
+        throw 'Settings → UI must offer a Window corners toggle and roundness slider saved by the desktop app, off by default with 30 px.'
     }
     $collapseEndpointPath = Join-Path $PSScriptRoot '..\src\InStSanity\Services\Api\CollapseWindowEndpoint.cs'
     $collapseEndpointSource = Get-Content -LiteralPath $collapseEndpointPath -Raw
