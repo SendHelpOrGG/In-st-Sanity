@@ -339,7 +339,12 @@ public static class AppWindowSizing
 			try
 			{
 				if (appWindow.Presenter.Kind != AppWindowPresenterKind.FullScreen)
+				{
+					// Remove the rounded clip before the presenter changes. A clip left
+					// from windowed mode keeps the full screen window cut to the old size.
+					ClearCornerRegion(appWindow);
 					appWindow.SetPresenter(AppWindowPresenterKind.FullScreen);
+				}
 				ApplyCornerStyle(appWindow, GetRoundCorners(), GetCornerRadius());
 				return appWindow.Presenter.Kind == AppWindowPresenterKind.FullScreen;
 			}
@@ -537,6 +542,21 @@ public static class AppWindowSizing
 	public static void ReapplyCornerStyle(AppWindow appWindow)
 	{
 		ApplyCornerStyle(appWindow, GetRoundCorners(), GetCornerRadius());
+	}
+
+	/// <summary>Removes any rounded window clip. Call this before switching to full screen.</summary>
+	public static void ClearCornerRegion(AppWindow appWindow)
+	{
+		try
+		{
+			var hwnd = Win32Interop.GetWindowFromWindowId(appWindow.Id);
+			if (hwnd != IntPtr.Zero)
+				SetWindowRgn(hwnd, IntPtr.Zero, true);
+		}
+		catch
+		{
+			// best-effort
+		}
 	}
 
 	public static void ApplyCornerStyle(AppWindow appWindow, bool roundCorners, int radiusDip)

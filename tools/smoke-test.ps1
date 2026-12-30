@@ -1546,8 +1546,8 @@ try {
 
     $projectPath = Join-Path $PSScriptRoot '..\src\InStSanity\InStSanity.csproj'
     $projectSource = Get-Content -LiteralPath $projectPath -Raw
-    if (-not $projectSource.Contains('<ApplicationDisplayVersion>2.209</ApplicationDisplayVersion>') -or
-        -not $projectSource.Contains('<ApplicationVersion>277</ApplicationVersion>')) {
+    if (-not $projectSource.Contains('<ApplicationDisplayVersion>2.210</ApplicationDisplayVersion>') -or
+        -not $projectSource.Contains('<ApplicationVersion>278</ApplicationVersion>')) {
         throw 'The display version and integer application version code must be bumped for this release.'
     }
 
@@ -2024,6 +2024,7 @@ try {
     $sizingPath = Join-Path $PSScriptRoot '..\src\InStSanity\Platforms\Windows\AppWindowSizing.cs'
     $sizingSource = Get-Content -LiteralPath $sizingPath -Raw
     $cornersMauiProgramSource = Get-Content -LiteralPath (Join-Path $PSScriptRoot '..\src\InStSanity\MauiProgram.cs') -Raw
+    $toggleFullscreenSource = Get-Content -LiteralPath (Join-Path $PSScriptRoot '..\src\InStSanity\Services\Api\ToggleFullscreenEndpoint.cs') -Raw
     if ($sizingSource -notmatch 'EnsureTaskbarWindow\(AppWindow appWindow\)' -or
         $sizingSource -notmatch 'WS_EX_APPWINDOW' -or
         $sizingSource -notmatch 'DisplayArea\.GetFromWindowId\(' -or
@@ -2048,7 +2049,9 @@ try {
         -not $sizingSource.Contains('WS_CAPTION | WS_THICKFRAME') -or
         -not $sizingSource.Contains('Environment.OSVersion.Version.Build >= 22000') -or
         -not $sizingSource.Contains('ReapplyCornerStyle') -or
+        -not $sizingSource.Contains('ClearCornerRegion') -or
         -not $sizingSource.Contains('ScheduleWindows10FrameCleanup') -or
+        -not $toggleFullscreenSource.Contains('AppWindowSizing.ClearCornerRegion(appWindow)') -or
         -not $cornersMauiProgramSource.Contains('args.DidPresenterChange || args.DidSizeChange') -or
         -not $cornersMauiProgramSource.Contains('AppWindowSizing.ReapplyCornerStyle(appWindow)')) {
         throw 'The borderless window must remove the frame outline on Windows 10 and 11, reapply it after presenter changes, and apply the saved rounded corners.'

@@ -43,6 +43,9 @@ public sealed class ToggleFullscreenEndpoint : IApiEndpoint
 					}
 					else
 					{
+						// Remove the rounded clip before the presenter changes so the full
+						// screen window is not cut to the old windowed size.
+						AppWindowSizing.ClearCornerRegion(appWindow);
 						appWindow.SetPresenter(Microsoft.UI.Windowing.AppWindowPresenterKind.FullScreen);
 						AppWindowSizing.ReapplyCornerStyle(appWindow);
 						ok = appWindow.Presenter.Kind == Microsoft.UI.Windowing.AppWindowPresenterKind.FullScreen;
