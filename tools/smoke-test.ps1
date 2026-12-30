@@ -1539,8 +1539,8 @@ try {
 
     $projectPath = Join-Path $PSScriptRoot '..\src\InStSanity\InStSanity.csproj'
     $projectSource = Get-Content -LiteralPath $projectPath -Raw
-    if (-not $projectSource.Contains('<ApplicationDisplayVersion>2.201</ApplicationDisplayVersion>') -or
-        -not $projectSource.Contains('<ApplicationVersion>269</ApplicationVersion>')) {
+    if (-not $projectSource.Contains('<ApplicationDisplayVersion>2.202</ApplicationDisplayVersion>') -or
+        -not $projectSource.Contains('<ApplicationVersion>270</ApplicationVersion>')) {
         throw 'The display version and integer application version code must be bumped for this release.'
     }
 
@@ -1886,6 +1886,11 @@ try {
         -not $document.Content.Contains('.content{max-width:1840px;margin:auto}') -or
         -not $document.Content.Contains('#browserPage{max-width:none}')) {
         throw 'The Browser tab must fill the window below the address bar without vertical scrolling, and the other pages must use the free space at both sides.'
+    }
+    if (-not $document.Content.Contains('.toolbar{display:flex;align-items:flex-end;justify-content:space-between;gap:18px;margin:8px 0 14px;padding-bottom:14px;') -or
+        -not $document.Content.Contains('.save-url-link-bar{margin:8px 0 12px}') -or
+        -not $document.Content.Contains('.browser-bar{display:flex;align-items:center;gap:8px;margin:8px 0 12px}')) {
+        throw 'Saved Posts JSON, Save via URL, and Browser must keep the same 8px top margin above their first controls, so each page has the same gap below the top bar.'
     }
     if (-not $instagramResolverSource.Contains('void LogRateLimitOnce(HttpResponseMessage response, string source)') -or
         -not $instagramResolverSource.Contains('response.Headers.TryGetValues("Retry-After"') -or

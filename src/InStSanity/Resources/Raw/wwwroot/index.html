@@ -236,7 +236,7 @@ body.browser-active main{display:flex;flex-direction:column;overflow:hidden;padd
 body.browser-active #browserPage{display:flex!important;flex-direction:column;flex:1 1 auto;width:100%;min-height:0;height:auto;margin:0;padding-bottom:0}
 body.browser-active .browser-bar{flex:0 0 auto}
 body.browser-active .browser-viewport{flex:1 1 auto;height:auto;min-height:0}
-.browser-bar{display:flex;align-items:center;gap:8px;margin:0 0 12px}
+.browser-bar{display:flex;align-items:center;gap:8px;margin:8px 0 12px}
 .browser-bar .icon-btn{flex:0 0 auto}.browser-bar .browser-nav-btn svg{width:21px;height:21px}.browser-bar #browserReloadBtn svg{width:17px;height:17px}
 /* v2.156: Back, Forward, and Reload share one navigation pill, like the top-bar groups. */
 body .segmented-control.browser-nav-group{margin-left:0}
@@ -568,7 +568,7 @@ body .window-controls .window-control-btn.home-nav svg{transform:translate(-2px,
 .ig-hint-row i.on{color:var(--ig-good)}
 .ig-hint-sep{height:1px;margin:4px 0;background:var(--t-card-border,rgba(255,255,255,.16));opacity:.7}
 .ig-hint-foot{padding-top:8px;border-top:1px dashed var(--t-card-border,rgba(255,255,255,.16));font-size:10.5px;line-height:1.45;color:var(--t-muted,#94a3b8)}
-.save-url-link-bar{margin:0 0 12px}
+.save-url-link-bar{margin:8px 0 12px}
 .save-url-link-bar .post-url-input{gap:0}
 .save-url-link-bar .post-url-actions[hidden]{display:none!important}
 
@@ -1949,7 +1949,7 @@ body[data-theme="v15"] #dyiLinkWrap a { color:var(--t-accent2,#a8ffd1)!important
     <div class="version-history-list" id="versionHistoryList"></div>
   </section>
 </div>
-<button type="button" class="app-version-button" id="appVersionButton" onclick="showVersionHistory()" aria-label="Version 2.201; open version history">v.2.201</button>
+<button type="button" class="app-version-button" id="appVersionButton" onclick="showVersionHistory()" aria-label="Version 2.202; open version history">v.2.202</button>
 <div class="leaving-overlay" id="leavingPromptOverlay" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="leavingPromptTitle">
   <section class="leaving-dialog">
     <h2 id="leavingPromptTitle"><span class="brand-name leaving-title-brand" id="leavingPromptTitleText" data-text="Leaving already?"><span class="brand-part-sanity">Leaving already?</span></span></h2>
@@ -10952,8 +10952,9 @@ function initializeSavedTheme(){
     setAppTheme('default',true);
   }
 }
-const APP_VERSION='2.201';
+const APP_VERSION='2.202';
 const VERSION_HISTORY=[
+  {version:'2.202',added:'No additions.',removed:'No removals.',fixed:'The gap between the top bar and the first controls on the Save via URL and Browser tabs now matches the Saved Posts JSON tab.',tone:'green'},
   {version:'2.201',added:'No additions.',removed:'The "No changes" effects badge in the Image Edit title row.',fixed:'The controls above the queue now sit 16 px above it in Image Edit and Moment capture, matching Resize. The Image Edit title area is now the same height as the Resize and Moment capture title areas.',tone:'green'},
   {version:'2.200',added:'No additions.',removed:'No removals.',fixed:'The clipping warning now marks a dark pixel when any color channel is clipped. One-click looks that tint the shadows now show the shadow warning.',tone:'green'},
   {version:'2.199',added:'Undo, Redo, and Reset in Image Edit now use the Browser Back, Forward, and Reload icons and share one pill. The preview tools share one pill with the zoom controls. The save and reset buttons for One-click looks share one pill. All Image Edit reset buttons now use the Browser Reload icon.',removed:'No removals.',fixed:'No fixes.',tone:'green'},
