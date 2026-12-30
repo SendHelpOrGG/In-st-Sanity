@@ -1546,8 +1546,8 @@ try {
 
     $projectPath = Join-Path $PSScriptRoot '..\src\InStSanity\InStSanity.csproj'
     $projectSource = Get-Content -LiteralPath $projectPath -Raw
-    if (-not $projectSource.Contains('<ApplicationDisplayVersion>2.210</ApplicationDisplayVersion>') -or
-        -not $projectSource.Contains('<ApplicationVersion>278</ApplicationVersion>')) {
+    if (-not $projectSource.Contains('<ApplicationDisplayVersion>2.211</ApplicationDisplayVersion>') -or
+        -not $projectSource.Contains('<ApplicationVersion>279</ApplicationVersion>')) {
         throw 'The display version and integer application version code must be bumped for this release.'
     }
 
@@ -2045,7 +2045,7 @@ try {
         -not $sizingSource.Contains('CornerRadiusPreferenceKey') -or
         -not $sizingSource.Contains('RemoveWindows10WindowFrame') -or
         -not $sizingSource.Contains('DWMWA_NCRENDERING_POLICY') -or
-        -not $sizingSource.Contains('DWMNCRP_DISABLED') -or
+        -not $sizingSource.Contains('DWMNCRP_DISABLED = 2;') -or
         -not $sizingSource.Contains('WS_CAPTION | WS_THICKFRAME') -or
         -not $sizingSource.Contains('Environment.OSVersion.Version.Build >= 22000') -or
         -not $sizingSource.Contains('ReapplyCornerStyle') -or
