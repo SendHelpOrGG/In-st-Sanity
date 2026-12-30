@@ -1546,8 +1546,8 @@ try {
 
     $projectPath = Join-Path $PSScriptRoot '..\src\InStSanity\InStSanity.csproj'
     $projectSource = Get-Content -LiteralPath $projectPath -Raw
-    if (-not $projectSource.Contains('<ApplicationDisplayVersion>2.206</ApplicationDisplayVersion>') -or
-        -not $projectSource.Contains('<ApplicationVersion>274</ApplicationVersion>')) {
+    if (-not $projectSource.Contains('<ApplicationDisplayVersion>2.207</ApplicationDisplayVersion>') -or
+        -not $projectSource.Contains('<ApplicationVersion>275</ApplicationVersion>')) {
         throw 'The display version and integer application version code must be bumped for this release.'
     }
 
@@ -2040,8 +2040,13 @@ try {
         -not $sizingSource.Contains('CreateRoundRectRgn') -or
         -not $sizingSource.Contains('SetWindowRgn') -or
         -not $sizingSource.Contains('RoundCornersPreferenceKey') -or
-        -not $sizingSource.Contains('CornerRadiusPreferenceKey')) {
-        throw 'The borderless window must remove the Windows 11 outline and apply the saved rounded corners.'
+        -not $sizingSource.Contains('CornerRadiusPreferenceKey') -or
+        -not $sizingSource.Contains('RemoveWindows10WindowFrame') -or
+        -not $sizingSource.Contains('DWMWA_NCRENDERING_POLICY') -or
+        -not $sizingSource.Contains('DWMNCRP_DISABLED') -or
+        -not $sizingSource.Contains('WS_CAPTION | WS_THICKFRAME') -or
+        -not $sizingSource.Contains('Environment.OSVersion.Version.Build >= 22000')) {
+        throw 'The borderless window must remove the frame outline on Windows 10 and 11 and apply the saved rounded corners.'
     }
     $cornersEndpointPath = Join-Path $PSScriptRoot '..\src\InStSanity\Services\Api\WindowCornersEndpoint.cs'
     $cornersMauiProgramSource = Get-Content -LiteralPath (Join-Path $PSScriptRoot '..\src\InStSanity\MauiProgram.cs') -Raw

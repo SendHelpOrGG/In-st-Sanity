@@ -1970,7 +1970,7 @@ body[data-theme="v15"] #dyiLinkWrap a { color:var(--t-accent2,#a8ffd1)!important
     <div class="version-history-list" id="versionHistoryList"></div>
   </section>
 </div>
-<button type="button" class="app-version-button" id="appVersionButton" onclick="showVersionHistory()" aria-label="Version 2.206; open version history">v.2.206</button>
+<button type="button" class="app-version-button" id="appVersionButton" onclick="showVersionHistory()" aria-label="Version 2.207; open version history">v.2.207</button>
 <div class="leaving-overlay" id="leavingPromptOverlay" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="leavingPromptTitle">
   <section class="leaving-dialog">
     <h2 id="leavingPromptTitle"><span class="brand-name leaving-title-brand" id="leavingPromptTitleText" data-text="Leaving already?"><span class="brand-part-sanity">Leaving already?</span></span></h2>
@@ -11053,8 +11053,9 @@ function initializeSavedTheme(){
     setAppTheme('default',true);
   }
 }
-const APP_VERSION='2.206';
+const APP_VERSION='2.207';
 const VERSION_HISTORY=[
+  {version:'2.207',added:'No additions.',removed:'No removals.',fixed:'The thin light outline around the window is now removed on Windows 10 as well as Windows 11.',tone:'green'},
   {version:'2.206',added:'A Window corners setting in Settings → UI. Turn rounded corners off or on, and set the roundness from 4 px to 40 px.',removed:'No removals.',fixed:'The desktop window can have round corners again with a size you choose.',tone:'green'},
   {version:'2.205',added:'No additions.',removed:'No removals.',fixed:'Removed the thin white outline around the borderless app window and its rounded corners.',tone:'green'},
   {version:'2.204',added:'No additions.',removed:'No removals.',fixed:'The gap below the queue row is now 16 px in Resize, Image Edit, and Moment capture, the same as the gap above it.',tone:'green'},

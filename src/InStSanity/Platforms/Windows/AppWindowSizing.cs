@@ -57,6 +57,14 @@ public static class AppWindowSizing
 	const int SW_MINIMIZE = 6;
 
 	const int VK_LBUTTON = 0x01;
+	const int GWL_STYLE = -16;
+	const long WS_BORDER = 0x00800000L;
+	const long WS_DLGFRAME = 0x00400000L;
+	const long WS_CAPTION = 0x00C00000L;
+	const long WS_THICKFRAME = 0x00040000L;
+	const long WS_MAXIMIZEBOX = 0x00010000L;
+	const int DWMWA_NCRENDERING_POLICY = 2;
+	const int DWMNCRP_DISABLED = 1;
 	const int DWMWA_WINDOW_CORNER_PREFERENCE = 33;
 	const int DWMWA_BORDER_COLOR = 34;
 	const int DWMWCP_DONOTROUND = 1;
@@ -534,6 +542,8 @@ public static class AppWindowSizing
 			if (hwnd == IntPtr.Zero)
 				return;
 
+			RemoveWindows10WindowFrame(hwnd);
+
 			var corner = DWMWCP_DONOTROUND;
 			DwmSetWindowAttribute(hwnd, DWMWA_WINDOW_CORNER_PREFERENCE, ref corner, sizeof(int));
 			var border = DWMWA_COLOR_NONE;
@@ -569,6 +579,37 @@ public static class AppWindowSizing
 		catch
 		{
 			// Cosmetic only; the window stays borderless if the frame attributes are unavailable.
+		}
+	}
+
+	/// <summary>
+	/// Windows 10 has no border color attribute, so a borderless window can keep a thin
+	/// light frame line. Remove the frame styles and turn off non-client frame drawing
+	/// there. Windows 11 uses the newer attribute path above and keeps its frame
+	/// handling, so this runs only on Windows 10 and older builds.
+	/// </summary>
+	static void RemoveWindows10WindowFrame(IntPtr hwnd)
+	{
+		try
+		{
+			if (Environment.OSVersion.Version.Build >= 22000)
+				return;
+
+			var style = GetWindowLongPtr(hwnd, GWL_STYLE).ToInt64();
+			var wanted = style & ~(WS_BORDER | WS_DLGFRAME | WS_CAPTION | WS_THICKFRAME | WS_MAXIMIZEBOX);
+			if (wanted != style)
+			{
+				SetWindowLongPtr(hwnd, GWL_STYLE, new IntPtr(wanted));
+				SetWindowPos(hwnd, IntPtr.Zero, 0, 0, 0, 0,
+					SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE | SWP_FRAMECHANGED);
+			}
+
+			var policy = DWMNCRP_DISABLED;
+			DwmSetWindowAttribute(hwnd, DWMWA_NCRENDERING_POLICY, ref policy, sizeof(int));
+		}
+		catch
+		{
+			// Cosmetic only; the window stays usable if the legacy frame cannot be removed.
 		}
 	}
 
