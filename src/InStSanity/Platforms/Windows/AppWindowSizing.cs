@@ -81,6 +81,9 @@ public static class AppWindowSizing
 	static extern IntPtr CreateRoundRectRgn(int left, int top, int right, int bottom, int width, int height);
 
 	[DllImport("gdi32.dll")]
+	static extern IntPtr CreateRectRgn(int left, int top, int right, int bottom);
+
+	[DllImport("gdi32.dll")]
 	static extern bool DeleteObject(IntPtr handle);
 
 	[DllImport("user32.dll")]
@@ -580,15 +583,40 @@ public static class AppWindowSizing
 			var size = appWindow.Size;
 			var clippedRadius = ClampCornerRadius(radiusDip);
 			if (appWindow.Presenter.Kind == AppWindowPresenterKind.FullScreen ||
-				!roundCorners || clippedRadius <= 0 || size.Width <= 0 || size.Height <= 0)
+				size.Width <= 0 || size.Height <= 0)
 			{
 				SetWindowRgn(hwnd, IntPtr.Zero, true);
 				return;
 			}
 
+			// Windows 10 can still draw a 1 px light line at the top edge after full screen
+			// and back. Clip that first pixel row off on Windows 10 only.
+			var topClip = IsWindows11OrLater() ? 0 : 1;
+			var clippedHeight = size.Height - topClip;
+			if (clippedHeight <= 0)
+			{
+				SetWindowRgn(hwnd, IntPtr.Zero, true);
+				return;
+			}
+
+			if (!roundCorners || clippedRadius <= 0)
+			{
+				if (topClip <= 0)
+				{
+					SetWindowRgn(hwnd, IntPtr.Zero, true);
+					return;
+				}
+				var squareRegion = CreateRectRgn(0, topClip, size.Width + 1, size.Height + 1);
+				if (squareRegion == IntPtr.Zero)
+					return;
+				if (SetWindowRgn(hwnd, squareRegion, true) == 0)
+					DeleteObject(squareRegion);
+				return;
+			}
+
 			var scale = GetScale(appWindow);
 			var diameter = (int)Math.Round(clippedRadius * scale * 2);
-			var maxDiameter = Math.Min(size.Width, size.Height);
+			var maxDiameter = Math.Min(size.Width, clippedHeight);
 			if (diameter > maxDiameter)
 				diameter = maxDiameter;
 			if (diameter <= 0)
@@ -597,7 +625,7 @@ public static class AppWindowSizing
 				return;
 			}
 
-			var region = CreateRoundRectRgn(0, 0, size.Width + 1, size.Height + 1, diameter, diameter);
+			var region = CreateRoundRectRgn(0, topClip, size.Width + 1, size.Height + 1, diameter, diameter);
 			if (region == IntPtr.Zero)
 				return;
 			// SetWindowRgn owns the region when it succeeds; delete it only on failure.
