@@ -232,15 +232,21 @@ try {
         throw 'Image Edit adjustment groups must not reserve asymmetric right padding beside the scrollbar.'
     }
 
-    if (-not $document.Content.Contains('.moment-capture-body .moment-capture-files-panel{margin:0 0 9px}') -or
+    if (-not $document.Content.Contains('.moment-capture-body .moment-capture-files-panel{margin:0 0 12px}') -or
         -not $document.Content.Contains('.resizer-photo-empty-note{flex:0 1 auto;min-width:0;max-width:100%;overflow:hidden;padding-left:6px;box-sizing:border-box;')) {
-        throw 'Moment preview spacing must match the queue-toolbar gap, and all three empty queue messages must have left padding.'
+        throw 'Moment preview spacing must use the same 12px queue-to-preview gap as Image Edit, and all three empty queue messages must have left padding.'
     }
 
     if (-not $document.Content.Contains('.resizer-files-panel{margin-top:16px}') -or
         -not $document.Content.Contains('.resizer-files-toolbar{display:flex;align-items:center;justify-content:space-between;gap:9px;margin-bottom:16px;color:var(--t-muted,#94a3b8);font-size:11px}') -or
         -not $document.Content.Contains('.moment-capture-actions{display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin-bottom:16px}')) {
         throw 'Resize, Image Edit, and Moment capture must keep the same 16px gap between the queue row and the controls above it.'
+    }
+
+    if (-not $document.Content.Contains('.resizer-upload-actions{justify-content:flex-end;margin-top:12px}') -or
+        -not $document.Content.Contains('.moment-capture-body .moment-capture-files-panel{margin:0 0 12px}') -or
+        -not $document.Content.Contains('.photo-adjustment-files-panel .resizer-files-toolbar>.photo-adjustment-selection-actions{margin-left:auto;align-self:center}')) {
+        throw 'Resize, Image Edit, and Moment capture must keep the same 12px gap below the queue row and center their Select all and Clear controls on the actions row.'
     }
 
     if (-not $document.Content.Contains('.photo-editor-tab{border:1px solid var(--t-nav-border,') -or
@@ -394,9 +400,9 @@ try {
         $photoEditDownloadPosition -le $photoEditChoosePosition -or $photoEditFolderPosition -le $photoEditDownloadPosition -or
         $photoEditSelectionPosition -le $photoEditFolderPosition -or $photoEditClearPosition -le $photoEditSelectionPosition -or
         $photoEditResetPosition -le $photoEditHeadingStart -or $photoEditResetPosition -ge $photoEditHeadingEnd -or
-        -not $document.Content.Contains('.photo-adjustment-files-panel .resizer-files-toolbar>.photo-adjustment-selection-actions{margin-left:auto;align-self:flex-end}') -or
+        -not $document.Content.Contains('.photo-adjustment-files-panel .resizer-files-toolbar>.photo-adjustment-selection-actions{margin-left:auto;align-self:center}') -or
         -not $document.Content.Contains('.photo-adjustment-photo-picker{min-width:0;margin:0 0 12px}')) {
-        throw 'Image Edit must order its actions, bottom-align selection controls, and preserve the 12px photo-queue gap.'
+        throw 'Image Edit must order its actions, center selection controls, and preserve the 12px photo-queue gap.'
     }
     $photoEditHeadingSource = $resizerPageSource.Substring($photoEditHeadingStart, $photoEditHeadingEnd - $photoEditHeadingStart)
     if ($photoEditHeadingSource.Contains('id="photoEditChooseImagesBtn"') -or
@@ -1539,8 +1545,8 @@ try {
 
     $projectPath = Join-Path $PSScriptRoot '..\src\InStSanity\InStSanity.csproj'
     $projectSource = Get-Content -LiteralPath $projectPath -Raw
-    if (-not $projectSource.Contains('<ApplicationDisplayVersion>2.202</ApplicationDisplayVersion>') -or
-        -not $projectSource.Contains('<ApplicationVersion>270</ApplicationVersion>')) {
+    if (-not $projectSource.Contains('<ApplicationDisplayVersion>2.203</ApplicationDisplayVersion>') -or
+        -not $projectSource.Contains('<ApplicationVersion>271</ApplicationVersion>')) {
         throw 'The display version and integer application version code must be bumped for this release.'
     }
 
