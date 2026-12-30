@@ -1546,8 +1546,8 @@ try {
 
     $projectPath = Join-Path $PSScriptRoot '..\src\InStSanity\InStSanity.csproj'
     $projectSource = Get-Content -LiteralPath $projectPath -Raw
-    if (-not $projectSource.Contains('<ApplicationDisplayVersion>2.212</ApplicationDisplayVersion>') -or
-        -not $projectSource.Contains('<ApplicationVersion>280</ApplicationVersion>')) {
+    if (-not $projectSource.Contains('<ApplicationDisplayVersion>2.213</ApplicationDisplayVersion>') -or
+        -not $projectSource.Contains('<ApplicationVersion>281</ApplicationVersion>')) {
         throw 'The display version and integer application version code must be bumped for this release.'
     }
 
@@ -2040,9 +2040,11 @@ try {
         -not $sizingSource.Contains('DWMWA_COLOR_NONE') -or
         -not $sizingSource.Contains('ApplyCornerStyle(appWindow') -or
         -not $sizingSource.Contains('CreateRoundRectRgn') -or
-        -not $sizingSource.Contains('CreateRectRgn') -or
-        -not $sizingSource.Contains('var topClip = IsWindows11OrLater() ? 0 : 1;') -or
         -not $sizingSource.Contains('SetWindowRgn') -or
+        -not $sizingSource.Contains('SetWindowSubclass') -or
+        -not $sizingSource.Contains('WM_STYLECHANGING') -or
+        -not $sizingSource.Contains('FrameStyleMask') -or
+        -not $sizingSource.Contains('AttachWindows10FrameGuard') -or
         -not $sizingSource.Contains('RoundCornersPreferenceKey') -or
         -not $sizingSource.Contains('CornerRadiusPreferenceKey') -or
         -not $sizingSource.Contains('RemoveWindows10WindowFrame') -or

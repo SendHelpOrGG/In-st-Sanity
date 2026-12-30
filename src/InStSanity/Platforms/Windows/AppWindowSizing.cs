@@ -63,6 +63,9 @@ public static class AppWindowSizing
 	const long WS_CAPTION = 0x00C00000L;
 	const long WS_THICKFRAME = 0x00040000L;
 	const long WS_MAXIMIZEBOX = 0x00010000L;
+	const long FrameStyleMask = WS_BORDER | WS_DLGFRAME | WS_CAPTION | WS_THICKFRAME | WS_MAXIMIZEBOX;
+	const uint WM_STYLECHANGING = 0x007C;
+	const uint WM_NCDESTROY = 0x0082;
 	const int DWMWA_NCRENDERING_POLICY = 2;
 	// DWMNCRP_USEWINDOWSTYLE=0, DWMNCRP_ENABLED=1, DWMNCRP_DISABLED=2.
 	const int DWMNCRP_DISABLED = 2;
@@ -80,8 +83,29 @@ public static class AppWindowSizing
 	[DllImport("gdi32.dll")]
 	static extern IntPtr CreateRoundRectRgn(int left, int top, int right, int bottom, int width, int height);
 
-	[DllImport("gdi32.dll")]
-	static extern IntPtr CreateRectRgn(int left, int top, int right, int bottom);
+	[StructLayout(LayoutKind.Sequential)]
+	struct STYLESTRUCT
+	{
+		public long styleOld;
+		public long styleNew;
+	}
+
+	[UnmanagedFunctionPointer(CallingConvention.Winapi)]
+	delegate IntPtr SubclassProc(IntPtr hWnd, uint uMsg, IntPtr wParam, IntPtr lParam, UIntPtr uIdSubclass, IntPtr dwRefData);
+
+	[DllImport("comctl32.dll")]
+	static extern bool SetWindowSubclass(IntPtr hWnd, SubclassProc pfnSubclass, UIntPtr uIdSubclass, IntPtr dwRefData);
+
+	[DllImport("comctl32.dll")]
+	static extern bool RemoveWindowSubclass(IntPtr hWnd, SubclassProc pfnSubclass, UIntPtr uIdSubclass);
+
+	[DllImport("comctl32.dll")]
+	static extern IntPtr DefSubclassProc(IntPtr hWnd, uint uMsg, IntPtr wParam, IntPtr lParam);
+
+	static readonly UIntPtr FrameSubclassId = new(0x4953);
+	static readonly SubclassProc FrameSubclassProc = OnFrameSubclassMessage;
+	static readonly object FrameSubclassGate = new();
+	static readonly HashSet<IntPtr> FrameSubclassWindows = new();
 
 	[DllImport("gdi32.dll")]
 	static extern bool DeleteObject(IntPtr handle);
@@ -583,40 +607,15 @@ public static class AppWindowSizing
 			var size = appWindow.Size;
 			var clippedRadius = ClampCornerRadius(radiusDip);
 			if (appWindow.Presenter.Kind == AppWindowPresenterKind.FullScreen ||
-				size.Width <= 0 || size.Height <= 0)
+				!roundCorners || clippedRadius <= 0 || size.Width <= 0 || size.Height <= 0)
 			{
 				SetWindowRgn(hwnd, IntPtr.Zero, true);
-				return;
-			}
-
-			// Windows 10 can still draw a 1 px light line at the top edge after full screen
-			// and back. Clip that first pixel row off on Windows 10 only.
-			var topClip = IsWindows11OrLater() ? 0 : 1;
-			var clippedHeight = size.Height - topClip;
-			if (clippedHeight <= 0)
-			{
-				SetWindowRgn(hwnd, IntPtr.Zero, true);
-				return;
-			}
-
-			if (!roundCorners || clippedRadius <= 0)
-			{
-				if (topClip <= 0)
-				{
-					SetWindowRgn(hwnd, IntPtr.Zero, true);
-					return;
-				}
-				var squareRegion = CreateRectRgn(0, topClip, size.Width + 1, size.Height + 1);
-				if (squareRegion == IntPtr.Zero)
-					return;
-				if (SetWindowRgn(hwnd, squareRegion, true) == 0)
-					DeleteObject(squareRegion);
 				return;
 			}
 
 			var scale = GetScale(appWindow);
 			var diameter = (int)Math.Round(clippedRadius * scale * 2);
-			var maxDiameter = Math.Min(size.Width, clippedHeight);
+			var maxDiameter = Math.Min(size.Width, size.Height);
 			if (diameter > maxDiameter)
 				diameter = maxDiameter;
 			if (diameter <= 0)
@@ -625,7 +624,7 @@ public static class AppWindowSizing
 				return;
 			}
 
-			var region = CreateRoundRectRgn(0, topClip, size.Width + 1, size.Height + 1, diameter, diameter);
+			var region = CreateRoundRectRgn(0, 0, size.Width + 1, size.Height + 1, diameter, diameter);
 			if (region == IntPtr.Zero)
 				return;
 			// SetWindowRgn owns the region when it succeeds; delete it only on failure.
@@ -681,8 +680,10 @@ public static class AppWindowSizing
 			if (IsWindows11OrLater())
 				return;
 
+			AttachWindows10FrameGuard(hwnd);
+
 			var style = GetWindowLongPtr(hwnd, GWL_STYLE).ToInt64();
-			var wanted = style & ~(WS_BORDER | WS_DLGFRAME | WS_CAPTION | WS_THICKFRAME | WS_MAXIMIZEBOX);
+			var wanted = style & ~FrameStyleMask;
 			if (wanted != style)
 			{
 				SetWindowLongPtr(hwnd, GWL_STYLE, new IntPtr(wanted));
@@ -697,6 +698,49 @@ public static class AppWindowSizing
 		{
 			// Cosmetic only; the window stays usable if the legacy frame cannot be removed.
 		}
+	}
+
+	/// <summary>
+	/// WinUI re-applies WS_THICKFRAME when a presenter returns from full screen. That
+	/// style alone, without a caption, makes Windows draw a thin light bar at the top
+	/// of the window. Block the frame styles in WM_STYLECHANGING so they never return.
+	/// </summary>
+	static void AttachWindows10FrameGuard(IntPtr hwnd)
+	{
+		if (hwnd == IntPtr.Zero)
+			return;
+
+		lock (FrameSubclassGate)
+		{
+			if (FrameSubclassWindows.Contains(hwnd))
+				return;
+			if (SetWindowSubclass(hwnd, FrameSubclassProc, FrameSubclassId, IntPtr.Zero))
+				FrameSubclassWindows.Add(hwnd);
+		}
+	}
+
+	static IntPtr OnFrameSubclassMessage(IntPtr hwnd, uint msg, IntPtr wParam, IntPtr lParam, UIntPtr id, IntPtr refData)
+	{
+		if (msg == WM_STYLECHANGING && lParam != IntPtr.Zero && !IsWindows11OrLater())
+		{
+			var styles = Marshal.PtrToStructure<STYLESTRUCT>(lParam);
+			var wanted = styles.styleNew & ~FrameStyleMask;
+			if (wanted != styles.styleNew)
+			{
+				styles.styleNew = wanted;
+				Marshal.StructureToPtr(styles, lParam, false);
+			}
+		}
+		else if (msg == WM_NCDESTROY)
+		{
+			RemoveWindowSubclass(hwnd, FrameSubclassProc, FrameSubclassId);
+			lock (FrameSubclassGate)
+			{
+				FrameSubclassWindows.Remove(hwnd);
+			}
+		}
+
+		return DefSubclassProc(hwnd, msg, wParam, lParam);
 	}
 
 	/// <summary>Window state summary for the diagnostics log.</summary>
