@@ -1603,8 +1603,8 @@ try {
 
     $projectPath = Join-Path $PSScriptRoot '..\src\InStSanity\InStSanity.csproj'
     $projectSource = Get-Content -LiteralPath $projectPath -Raw
-    if (-not $projectSource.Contains('<ApplicationDisplayVersion>2.222</ApplicationDisplayVersion>') -or
-        -not $projectSource.Contains('<ApplicationVersion>290</ApplicationVersion>')) {
+    if (-not $projectSource.Contains('<ApplicationDisplayVersion>2.223</ApplicationDisplayVersion>') -or
+        -not $projectSource.Contains('<ApplicationVersion>291</ApplicationVersion>')) {
         throw 'The display version and integer application version code must be bumped for this release.'
     }
 
@@ -1664,8 +1664,8 @@ try {
         throw 'Sort media files must be in Settings with a copy-to-new-folder toggle, a per-account folder sorter, and the /api/sort-media route.'
     }
 
-    if (-not $document.Content.Contains('#topLoginBtnLabel{font-weight:400}')) {
-        throw 'The top-bar account name label must use a normal font weight.'
+    if (-not $document.Content.Contains('#topLoginBtnLabel{font-weight:600}')) {
+        throw 'The top-bar account name label must use a semi-bold font weight.'
     }
 
     if (-not $document.Content.Contains('.anim-group .background-actions:has(+.hint){margin-bottom:0}')) {
