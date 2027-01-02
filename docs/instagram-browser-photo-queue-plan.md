@@ -38,7 +38,7 @@
 
 ### Queue and downloader
 
-- `BrowserMediaQueueService` is the in-memory source of truth (maximum 50 selections). It survives navigation and view hiding, snapshots the current order, performs serial downloads, removes successes/skips, retains failures, and resets on logout.
+- `BrowserMediaQueueService` is the in-memory source of truth (default maximum 500 selections; the Settings value is 50, 100, 200, 500, or 1000). It survives navigation and view hiding, snapshots the current order, performs serial downloads, removes successes/skips, retains failures, and resets on logout.
 - `SelectedMediaDownloadService` contains the shared safe download path for `/api/download-selected` and Browser selections: folder resolution/creation, HTTPS host validation for Browser URLs, cache-aware image fetch, video staging, size checks, extension detection, filename sanitization, conflict handling, and timestamps.
 - The Library endpoint retains its existing four-way fetch concurrency and ordered writes. The Browser queue calls the service’s one-item method serially; it does not call a cross-origin app API from Instagram’s page.
 - Browser history uses content-index-specific maps in the existing local download-history store so a video/photo mark remains associated with the correct slide in mixed carousels.

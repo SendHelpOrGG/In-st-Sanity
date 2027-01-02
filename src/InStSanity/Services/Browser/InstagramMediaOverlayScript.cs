@@ -31,7 +31,7 @@ internal static class InstagramMediaOverlayScript
 	  }
 
 	  const postPattern = /^\/(?:[A-Za-z0-9._]{1,30}\/)?(?:p|reel|reels|tv)\/([A-Za-z0-9_-]{1,64})\/?$/i;
-	  const state = { items: [], isDownloading: false, currentIndex: 0, total: 0, status: '', theme: {}, hasBeenOpened: false, mediaOverlayEnabled: true };
+	  const state = { items: [], isDownloading: false, currentIndex: 0, total: 0, status: '', theme: {}, hasBeenOpened: false, mediaOverlayEnabled: true, maxItems: 0 };
 	  let queuePanelEverOpened = false;
 	  const slideByRoot = new WeakMap();
 	  let activeMedia = null;
@@ -252,7 +252,20 @@ internal static class InstagramMediaOverlayScript
 	          slideIndex: activeCandidate?.slideIndex ?? null,
 	        });
 	        if (!activeCandidate) return;
-	        const candidate = { ...activeCandidate };
+	        const shortcode = String(activeCandidate.shortcode || '');
+	        if (!/^[A-Za-z0-9_-]{1,64}$/.test(shortcode)) { showNotice(errorMessage('invalid_media_shortcode')); return; }
+	        const contentCount = Number(activeCandidate.contentCount);
+	        // Send the canonical post link built from the shortcode and a clamped slide
+	        // index, so the host never rejects a visible candidate on formatting details.
+	        const candidate = {
+	          ...activeCandidate,
+	          shortcode,
+	          postUrl: `https://www.instagram.com/p/${shortcode}/`,
+	          slideIndex: Math.max(0, Math.min(100, Math.floor(Number(activeCandidate.slideIndex) || 0))),
+	          contentCount: Number.isInteger(contentCount) && contentCount > 0 ? Math.min(100, contentCount) : null,
+	          rawUrl: trustedMediaUrl(activeCandidate.rawUrl),
+	          thumbnailUrl: trustedMediaUrl(activeCandidate.thumbnailUrl),
+	        };
 	        const requestId = `${Date.now().toString(36)}-${(++toggleRequestSequence).toString(36)}`;
 	        rememberToggleRequest(requestId, candidate);
 	        if (!postMessage('toggle-media', { ...candidate, requestId })) pendingToggleRequests.delete(requestId);
@@ -507,6 +520,7 @@ internal static class InstagramMediaOverlayScript
 	      state.total = Number(snapshot.total) || 0;
 	      state.status = safeText(snapshot.status, '');
 	      state.hasBeenOpened = snapshot.hasBeenOpened === true;
+	      state.maxItems = Number(snapshot.maxItems) || 0;
 	    }
 	    if (snapshot?.theme) { state.theme = snapshot.theme; applyTheme(snapshot.theme); }
 
@@ -595,9 +609,11 @@ internal static class InstagramMediaOverlayScript
 	  }
 
 	  function errorMessage(code) {
-	    if (String(code).startsWith('invalid_media_')) return 'That media item could not be selected.';
+	    const value = String(code);
+	    if (value === 'invalid_media_key') return 'That item is no longer in the queue.';
+	    if (value.startsWith('invalid_media_')) return 'That media item could not be selected.';
 	    return ({
-	      queue_full: 'The queue is full. Save or clear items before adding more.',
+	      queue_full: state.maxItems > 0 ? `The queue is full (${state.maxItems} items max). Save or clear items before adding more.` : 'The queue is full. Save or clear items before adding more.',
 	      queue_busy: 'Wait for the current queue download to finish.',
 	      queue_empty: 'Add at least one photo or video first.',
 	      queue_complete: 'Everything in this queue is already downloaded. Remove or clear items before saving another batch.',

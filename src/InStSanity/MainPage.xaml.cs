@@ -26,6 +26,7 @@ public partial class MainPage : ContentPage
 	long _lastBrowserFolderOpenRequestAtMs;
 	string _lastBrowserFolderOpenAction = string.Empty;
 	bool _hasBrowserFolderOpenRequest;
+	readonly SemaphoreSlim _browserOverlayMessageGate = new(1, 1);
 	string _cachedBrowserOverlayThemeJson = "null";
 	DateTime _browserOverlayThemeCachedAtUtc = DateTime.MinValue;
 
@@ -299,6 +300,7 @@ public partial class MainPage : ContentPage
 
 		UpdateBrowserState();
 		_ = SyncBrowserQueueToPageAsync(refreshTheme: true);
+		_ = RefreshBrowserQueueLimitAsync();
 	}
 
 	void OnInstagramBrowserNavigateRequested(object? sender, string url)
@@ -347,6 +349,7 @@ public partial class MainPage : ContentPage
 				InstagramBrowserOverlay.IsVisible = true;
 				UpdateBrowserState();
 				_ = SyncBrowserQueueToPageAsync(refreshTheme: true);
+				_ = RefreshBrowserQueueLimitAsync();
 				break;
 
 			case "hide":
@@ -544,7 +547,29 @@ public partial class MainPage : ContentPage
 			return;
 		}
 
-		MainThread.BeginInvokeOnMainThread(() => ProcessBrowserOverlayMessage(source, message));
+		MainThread.BeginInvokeOnMainThread(() => _ = ProcessBrowserOverlayMessageAsync(source, message));
+	}
+
+	async Task ProcessBrowserOverlayMessageAsync(string source, string message)
+	{
+		if (GetOverlayMessageAction(message) != "toggle-media")
+		{
+			ProcessBrowserOverlayMessage(source, message);
+			return;
+		}
+
+		await _browserOverlayMessageGate.WaitAsync();
+		try
+		{
+			// The queue limit is a Settings value. Refresh it before a selection so a
+			// changed limit applies without an app restart.
+			await RefreshBrowserQueueLimitAsync();
+			ProcessBrowserOverlayMessage(source, message);
+		}
+		finally
+		{
+			_browserOverlayMessageGate.Release();
+		}
 	}
 
 	static string GetOverlayMessageAction(string message)
@@ -675,6 +700,8 @@ public partial class MainPage : ContentPage
 			case BrowserMediaOverlayAction.Rejected:
 			{
 				var errorRequestId = overlayAction == "toggle-media" ? GetOverlayRequestId(message) : null;
+				AppDiagnostics.Write("browser-queue.rejected",
+					$"action={overlayAction}; error={command.Error}; queue={_browserMediaQueue.GetSnapshot().Items.Count}; limit={_browserMediaQueue.MaxItems}");
 				_ = SyncBrowserQueueToPageAsync(command.Error, errorRequestId: errorRequestId);
 				break;
 			}
@@ -768,6 +795,28 @@ public partial class MainPage : ContentPage
 #endif
 	}
 
+	async Task RefreshBrowserQueueLimitAsync()
+	{
+#if WINDOWS
+		try
+		{
+			var core = await WebViewBootstrapper.WaitForCoreWebView2Async(WebAppView, TimeSpan.FromSeconds(2));
+			if (core is null) return;
+			var raw = await WebViewBootstrapper.ExecOnUiAsync(core, "String(window.getBrowserQueueLimit?.()??'')");
+			if (int.TryParse(WebViewBootstrapper.TryUnwrapScriptJson(raw)?.Trim(), out var limit))
+			{
+				_browserMediaQueue.SetMaxItems(limit);
+			}
+		}
+		catch
+		{
+			// Keep the current queue limit when the app page is not ready.
+		}
+#else
+		await Task.CompletedTask;
+#endif
+	}
+
 	async Task SyncBrowserQueueToPageAsync(string? error = null, bool refreshTheme = false, string? errorRequestId = null)
 	{
 #if WINDOWS
@@ -799,6 +848,7 @@ public partial class MainPage : ContentPage
 				total = snapshot.Total,
 				status = snapshot.Status,
 				hasBeenOpened = snapshot.HasBeenOpened,
+				maxItems = _browserMediaQueue.MaxItems,
 				mediaOverlayEnabled = _browserWindow.GetState().MediaOverlayEnabled,
 			};
 			var snapshotJson = JsonSerializer.Serialize(pageSnapshot, QueueJsonOptions);

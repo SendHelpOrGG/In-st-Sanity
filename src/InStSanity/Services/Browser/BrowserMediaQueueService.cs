@@ -54,14 +54,16 @@ public sealed record BrowserQueueItemCompleted(
 /// </summary>
 public sealed class BrowserMediaQueueService(SelectedMediaDownloadService downloads, InstagramResolver resolver)
 {
-	public const int MaxItems = 50;
-	const int MaxMessageBytes = 8 * 1024;
+	public const int DefaultMaxItems = 500;
+	public static readonly int[] AllowedMaxItems = [50, 100, 200, 500, 1000];
+	const int MaxMessageBytes = 16 * 1024;
 	static readonly Regex PostPathRegex = new(
 		"^/(?:(?<account>[A-Za-z0-9._]{1,30})/)?(?:p|reel|reels|tv)/(?<shortcode>[A-Za-z0-9_-]{1,64})/?$",
 		RegexOptions.IgnoreCase | RegexOptions.CultureInvariant | RegexOptions.Compiled);
 
 	readonly object _gate = new();
 	readonly List<BrowserQueuedMedia> _items = [];
+	int _maxItems = DefaultMaxItems;
 	CancellationTokenSource? _downloadCancellation;
 	bool _isDownloading;
 	int _currentIndex;
@@ -84,6 +86,24 @@ public sealed class BrowserMediaQueueService(SelectedMediaDownloadService downlo
 		{
 			return SnapshotUnsafe();
 		}
+	}
+
+	/// <summary>Current queue limit from Settings. Allowed values: 50, 100, 200, 500, or 1000; default 500.</summary>
+	public int MaxItems
+	{
+		get { lock (_gate) return _maxItems; }
+	}
+
+	public void SetMaxItems(int? value)
+	{
+		var limit = value is int requested && AllowedMaxItems.Contains(requested) ? requested : DefaultMaxItems;
+		bool changed;
+		lock (_gate)
+		{
+			changed = _maxItems != limit;
+			_maxItems = limit;
+		}
+		if (changed) Publish();
 	}
 
 	public BrowserMediaOverlayCommand HandleOverlayMessage(string? source, string? json)
@@ -631,10 +651,10 @@ public sealed class BrowserMediaQueueService(SelectedMediaDownloadService downlo
 				_status = _items.Count == 0 ? string.Empty : "Selection removed";
 				changed = true;
 			}
-			else if (_items.Count >= MaxItems)
+			else if (_items.Count >= _maxItems)
 			{
 				error = "queue_full";
-				_status = $"Queue limit reached ({MaxItems})";
+				_status = $"Queue limit reached ({_maxItems})";
 				changed = true;
 			}
 			else

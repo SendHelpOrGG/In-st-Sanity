@@ -1347,7 +1347,9 @@ try {
         -not $overlayScriptSource.Contains('findPostPermalink') -or
         -not $overlayScriptSource.Contains('postUrl,') -or
         -not $overlayScriptSource.Contains('item.isVideo ? ''VIDEO'' : ''PHOTO''') -or
-        -not $queueServiceSource.Contains('public const int MaxItems = 50') -or
+        -not $queueServiceSource.Contains('public const int DefaultMaxItems = 500') -or
+        -not $queueServiceSource.Contains('public void SetMaxItems(int? value)') -or
+        -not $queueServiceSource.Contains('_items.Count >= _maxItems') -or
         -not $queueServiceSource.Contains('TryValidateInstagramSource') -or
         -not $queueServiceSource.Contains('TryValidateInstagramPostUrl') -or
         -not $queueServiceSource.Contains('var mediaIdentity = Uri.TryCreate(rawUrl') -or
@@ -1597,9 +1599,40 @@ try {
 
     $projectPath = Join-Path $PSScriptRoot '..\src\InStSanity\InStSanity.csproj'
     $projectSource = Get-Content -LiteralPath $projectPath -Raw
-    if (-not $projectSource.Contains('<ApplicationDisplayVersion>2.216</ApplicationDisplayVersion>') -or
-        -not $projectSource.Contains('<ApplicationVersion>284</ApplicationVersion>')) {
+    if (-not $projectSource.Contains('<ApplicationDisplayVersion>2.217</ApplicationDisplayVersion>') -or
+        -not $projectSource.Contains('<ApplicationVersion>285</ApplicationVersion>')) {
         throw 'The display version and integer application version code must be bumped for this release.'
+    }
+
+    if (-not $document.Content.Contains('id="browserQueueLimitButtons"') -or
+        -not $document.Content.Contains('data-limit="50"') -or
+        -not $document.Content.Contains('data-limit="100"') -or
+        -not $document.Content.Contains('data-limit="200"') -or
+        -not $document.Content.Contains('data-limit="500"') -or
+        -not $document.Content.Contains('data-limit="1000"') -or
+        -not $document.Content.Contains('BROWSER_QUEUE_LIMIT_DEFAULT=500') -or
+        -not $document.Content.Contains("getUiPref('browserQueueLimit',BROWSER_QUEUE_LIMIT_DEFAULT)") -or
+        -not $document.Content.Contains('queueLimit:getBrowserQueueLimit()') -or
+        -not $document.Content.Contains('window.getBrowserQueueLimit=getBrowserQueueLimit;') -or
+        -not $document.Content.Contains('syncBrowserQueueLimitButtons();') -or
+        -not $mainPageSource.Contains('RefreshBrowserQueueLimitAsync') -or
+        -not $mainPageSource.Contains("window.getBrowserQueueLimit?.()??''") -or
+        -not $mainPageSource.Contains('maxItems = _browserMediaQueue.MaxItems') -or
+        -not $mainPageSource.Contains('ProcessBrowserOverlayMessageAsync') -or
+        -not $queueServiceSource.Contains('public const int DefaultMaxItems = 500') -or
+        -not $queueServiceSource.Contains('public static readonly int[] AllowedMaxItems = [50, 100, 200, 500, 1000]') -or
+        -not $queueServiceSource.Contains('public void SetMaxItems(int? value)') -or
+        -not $queueServiceSource.Contains('_items.Count >= _maxItems') -or
+        -not $queueServiceSource.Contains('Queue limit reached ({_maxItems})') -or
+        -not $overlayScriptSource.Contains('postUrl: `https://www.instagram.com/p/${shortcode}/`') -or
+        -not $overlayScriptSource.Contains('slideIndex: Math.max(0, Math.min(100, Math.floor(Number(activeCandidate.slideIndex) || 0)))') -or
+        -not $overlayScriptSource.Contains('state.maxItems = Number(snapshot.maxItems) || 0;') -or
+        -not $overlayScriptSource.Contains("if (value === 'invalid_media_key') return 'That item is no longer in the queue.';") -or
+        -not $overlayScriptSource.Contains('`The queue is full (${state.maxItems} items max). Save or clear items before adding more.`') -or
+        $overlayScriptSource.Contains('const candidate = { ...activeCandidate };') -or
+        $overlayScriptSource.Contains('queue_full: ''The queue is full. Save or clear items before adding more.'',') -or
+        $queueServiceSource.Contains('public const int MaxItems = 50')) {
+        throw 'The Browser queue limit must be configurable in Settings (50, 100, 200, 500, 1000; default 500) and valid + Add clicks must not show the misleading selection notice.'
     }
 
     if (-not $document.Content.Contains('else if(r<=5||g<=5||b<=5){data[i]=48;data[i+1]=120;data[i+2]=255;data[i+3]=190}')) {

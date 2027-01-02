@@ -1892,6 +1892,30 @@ body[data-theme="v15"] #dyiLinkWrap a { color:var(--t-accent2,#a8ffd1)!important
             </div>
           </div>
         </div>
+        <div class="settings-card collapsed">
+          <div class="settings-card-head" role="button" tabindex="0" aria-expanded="false" onclick="toggleUiSettingsPanel(this.closest('.settings-card'))" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();toggleUiSettingsPanel(this.closest('.settings-card'))}">
+            <div class="settings-card-head-inner">
+              <div class="settings-card-head-text">
+                <h2>Browser download queue</h2>
+                <p>Set the most items the Browser tab download queue can hold.</p>
+              </div>
+              <span class="settings-card-chevron" aria-hidden="true">▾</span>
+            </div>
+          </div>
+          <div class="setting-body">
+            <div class="anim-group">
+              <div class="anim-group-title">Queue limit</div>
+              <div class="background-actions" id="browserQueueLimitButtons" role="group" aria-label="Browser download queue limit">
+                <button type="button" class="outline ui-toggle-btn" data-limit="50" aria-pressed="false" onclick="setBrowserQueueLimit(50)">50 items</button>
+                <button type="button" class="outline ui-toggle-btn" data-limit="100" aria-pressed="false" onclick="setBrowserQueueLimit(100)">100 items</button>
+                <button type="button" class="outline ui-toggle-btn" data-limit="200" aria-pressed="false" onclick="setBrowserQueueLimit(200)">200 items</button>
+                <button type="button" class="outline ui-toggle-btn active" data-limit="500" aria-pressed="true" onclick="setBrowserQueueLimit(500)">500 items</button>
+                <button type="button" class="outline ui-toggle-btn" data-limit="1000" aria-pressed="false" onclick="setBrowserQueueLimit(1000)">1000 items</button>
+              </div>
+              <p class="hint">Default: 500 items. A larger queue keeps more selected media in memory while it waits to be saved.</p>
+            </div>
+          </div>
+        </div>
       </div>
       <div class="settings-tab-panel" id="settings-cache" role="tabpanel">
         <div class="settings-card collapsed">
@@ -1970,7 +1994,7 @@ body[data-theme="v15"] #dyiLinkWrap a { color:var(--t-accent2,#a8ffd1)!important
     <div class="version-history-list" id="versionHistoryList"></div>
   </section>
 </div>
-<button type="button" class="app-version-button" id="appVersionButton" onclick="showVersionHistory()" aria-label="Version 2.216; open version history">v.2.216</button>
+<button type="button" class="app-version-button" id="appVersionButton" onclick="showVersionHistory()" aria-label="Version 2.217; open version history">v.2.217</button>
 <div class="leaving-overlay" id="leavingPromptOverlay" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="leavingPromptTitle">
   <section class="leaving-dialog">
     <h2 id="leavingPromptTitle"><span class="brand-name leaving-title-brand" id="leavingPromptTitleText" data-text="Leaving already?"><span class="brand-part-sanity">Leaving already?</span></span></h2>
@@ -5238,9 +5262,15 @@ function loadVideoFolderSettings(){const input=document.getElementById('videoFol
 function getSavedVideoDownloadFolder(){try{const saved=localStorage.getItem(VIDEO_FOLDER_KEY);if(saved&&saved.trim())return saved.trim()}catch(_){}return''}
 function getStoredVideoDownloadFolder(){const input=document.getElementById('videoFolder');const inputValue=String(input?.value||'').trim();const defaultValue=String(input?.defaultValue||'').trim();return(inputValue&&inputValue!==defaultValue?inputValue:'')||getSavedVideoDownloadFolder()||inputValue}
 function getConfiguredVideoDownloadFolder(){if(!isSeparateVideoFolderEnabled())return getConfiguredDownloadFolder();return getStoredVideoDownloadFolder()||'~/Videos/Instagram'}
-function getBrowserQueueFolderPreferences(){const photoFolder=getConfiguredDownloadFolder();const separateVideoFolder=isSeparateVideoFolderEnabled();let videoFolder=photoFolder;if(separateVideoFolder){const input=document.getElementById('videoFolder');const inputValue=String(input?.value||'').trim();const defaultValue=String(input?.defaultValue||'').trim();videoFolder=(inputValue&&inputValue!==defaultValue?inputValue:'')||getSavedVideoDownloadFolder()}return{photoFolder,videoFolder,separateVideoFolder,settingsReady:true}}
+const BROWSER_QUEUE_LIMIT_DEFAULT=500,BROWSER_QUEUE_LIMIT_OPTIONS=[50,100,200,500,1000];
+function normalizeBrowserQueueLimit(value){const n=Number(value);return BROWSER_QUEUE_LIMIT_OPTIONS.includes(n)?n:BROWSER_QUEUE_LIMIT_DEFAULT}
+function getBrowserQueueLimit(){return normalizeBrowserQueueLimit(getUiPref('browserQueueLimit',BROWSER_QUEUE_LIMIT_DEFAULT))}
+function syncBrowserQueueLimitButtons(){const current=getBrowserQueueLimit();document.querySelectorAll('#browserQueueLimitButtons [data-limit]').forEach(button=>{const active=Number(button.getAttribute('data-limit'))===current;button.classList.toggle('active',active);button.setAttribute('aria-pressed',String(active))})}
+function setBrowserQueueLimit(value){const limit=normalizeBrowserQueueLimit(value);setUiPref('browserQueueLimit',limit);syncBrowserQueueLimitButtons();toast(`Download queue limit: ${limit} items`)}
+function getBrowserQueueFolderPreferences(){const photoFolder=getConfiguredDownloadFolder();const separateVideoFolder=isSeparateVideoFolderEnabled();let videoFolder=photoFolder;if(separateVideoFolder){const input=document.getElementById('videoFolder');const inputValue=String(input?.value||'').trim();const defaultValue=String(input?.defaultValue||'').trim();videoFolder=(inputValue&&inputValue!==defaultValue?inputValue:'')||getSavedVideoDownloadFolder()}return{photoFolder,videoFolder,separateVideoFolder,queueLimit:getBrowserQueueLimit(),settingsReady:true}}
 window.getConfiguredVideoDownloadFolder=getConfiguredVideoDownloadFolder;
 window.getBrowserQueueFolderPreferences=getBrowserQueueFolderPreferences;
+window.getBrowserQueueLimit=getBrowserQueueLimit;
 function toggleSeparateVideoFolder(){setUiPref('separateVideoFolder',!isSeparateVideoFolderEnabled());syncSeparateVideoFolderSettings();scheduleDownloadHistorySync();toast(isSeparateVideoFolderEnabled()?'Separate video folder enabled':'Videos will use the Download location')}
 async function chooseFolder(){const input=document.getElementById('saveFolder');if(!input)return;let data=null;for(const endpoint of getApiUrls('/api/browse-folder')){data=await fetchEndpointJson(endpoint,300000,{method:'POST'});if(data)break}if(data?.cancelled)return;if(data?.ok&&typeof data.path==='string'&&data.path.trim()){input.value=data.path;persistDownloadFolder(data.path);syncPhotoOutputFolderDisplays();scheduleDownloadHistorySync();toast('Download folder updated');return}toast(data?.error?'Could not open the folder picker':'Folder picker is available in the desktop app')}
 async function chooseVideoFolder(){const input=document.getElementById('videoFolder');if(!input)return;let data=null;for(const endpoint of getApiUrls('/api/browse-folder')){data=await fetchEndpointJson(endpoint,300000,{method:'POST'});if(data)break}if(data?.cancelled)return;if(data?.ok&&typeof data.path==='string'&&data.path.trim()){input.value=data.path;persistVideoFolder(data.path);scheduleDownloadHistorySync();toast('Video download folder updated');return}toast(data?.error?'Could not open the folder picker':'Folder picker is available in the desktop app')}
@@ -8316,6 +8346,7 @@ function applySavedUiPrefs(){
   syncSeparateResizedImagesFolderSettings();
   syncSeparateEditedImagesFolderSettings();
   syncSeparateMomentCaptureFolderSettings();
+  syncBrowserQueueLimitButtons();
   syncPhotoOutputFolderDisplays();
   try{
     const hidden=getUiPref('sidebarHidden',false);
@@ -11053,8 +11084,9 @@ function initializeSavedTheme(){
     setAppTheme('default',true);
   }
 }
-const APP_VERSION='2.216';
+const APP_VERSION='2.217';
 const VERSION_HISTORY=[
+  {version:'2.217',added:'Browser download queue limit in Settings: 50, 100, 200, 500, or 1000 items. Default: 500 items.',removed:'The fixed 50-item Browser queue limit. The random "That media item could not be selected." notice when the queue is full.',fixed:'The Browser + Add button now sends a canonical post link and a clamped slide index, so valid photos and videos are queued without the misleading selection notice. The queue-full notice now shows the current limit, and a missing queue item shows its own message.',tone:'green'},
   {version:'2.216',added:'No additions.',removed:'No removals.',fixed:'Larger text on several controls: the top-bar page name (Saved Posts JSON, Settings, Save via URL, Browser, Image Edit) is 14 px; the All Posts and Selected tabs, the account button, and the Open in App and Open in Browser buttons are 13 px; and the Prev, page number, and Next buttons are 12 px.',tone:'green'},
   {version:'2.215',added:'The Browser queue now fetches the full-size photo in the background as soon as you press "+ Add". Saving queued media writes the already-fetched photo to the folder, so the long "Resolving full-size photo X of Y…" waits become much shorter. Prefetched photos stay only in memory and are removed when you remove the item, clear the queue, log out, or close the app. Videos prefetch only their resolved link, not the video bytes.',removed:'No removals.',fixed:'Several fast "+ Add" clicks on photos of the same post now send one resolve request to Instagram instead of duplicate requests.',tone:'green'},
   {version:'2.214',added:'No additions.',removed:'No removals.',fixed:'The full screen button now leaves full screen the same way the top bar drag does. The light top line no longer appears after full screen and back on Windows 10, with rounded corners off or on.',tone:'green'},
