@@ -197,7 +197,8 @@ body .window-controls{background:var(--t-card-bg);border-color:var(--t-input-bor
 /* The exit button follows the active theme like the other window-control buttons. */
 body .nav,body .filter,body .settings-tab,body .page-btn,body .crop-ratio,body .ig-chrome-btn{background:var(--t-nav-bg);border-color:var(--t-nav-border);color:var(--t-nav-ink)}
 body .nav.active,body .filter.active{background:var(--t-nav-act-bg);border-color:var(--t-nav-act-border);color:var(--t-nav-act-ink);box-shadow:inset 2px 0 var(--t-nav-act-bar)}
-body .settings-tab.active,body .page-btn.active,body .crop-ratio.active,body .ig-chrome-btn.active{background:var(--t-nav-act-bg);border-color:var(--t-nav-act-border);color:var(--t-nav-act-ink);box-shadow:inset 0 0 0 1px var(--t-nav-act-border)}
+body .page-btn.active,body .crop-ratio.active,body .ig-chrome-btn.active{background:var(--t-nav-act-bg);border-color:var(--t-nav-act-border);color:var(--t-nav-act-ink);box-shadow:inset 0 0 0 1px var(--t-nav-act-border)}
+body .settings-tab.active{background:var(--t-nav-act-bg);border-color:var(--t-nav-act-border);color:var(--t-nav-act-ink)}
 body .login-btn,body .primary,body .detail-select-all{background:var(--t-btn-bg);border-color:var(--t-btn-border);color:var(--t-btn-ink);box-shadow:0 4px 16px rgba(0,0,0,.28)}
 body .eyebrow,body .sort-control,body .opacity-label strong,body .crop-zoom-label strong,body .page-info,body .post-url-input span,body .ig-vp-status{color:var(--t-accent)}
 body[data-theme="v4"] .eyebrow,body[data-theme="v9"] .eyebrow,body[data-theme="v9"] .sort-control{color:var(--t-accent2)}
@@ -426,11 +427,7 @@ body .ig-chrome-btn:not(:disabled):hover::after,
 body .sort-trigger:hover::after{
   opacity:calc(.84 * var(--btn-glow-mult,.5));
 }
-/* Settings tabs: the glow rings were inset:-1px / -2.5px, i.e. deliberately drawn
-   OUTSIDE the button, so the orbiting + pulsing gradient bled past the border.
-   Pull them onto the border so nothing paints beyond it. */
-body .settings-tab::before{inset:0}
-body .settings-tab::after{inset:0}
+/* Settings tabs use the standard outward glow ring like the other controls. */
 /* Grouped controls keep the glow on the hovered button only: the segments stay dark
    at rest and the hovered button alone lights its own outline. */
 body .window-controls .window-control-btn::before,
@@ -839,6 +836,10 @@ body.theme-swapping,body.theme-swapping *,body.theme-swapping *::before,body.the
 .photo-geometry-actions button{min-height:34px;padding:7px 8px}
 .photo-geometry-actions .photo-geometry-wide-btn{grid-column:1/-1}
 .photo-geometry-group .photo-adjustment-control{margin-top:2px}
+/* Crop & straighten controls show the standard hover outline and tint like the other controls. */
+.photo-geometry-row>*:not(:disabled):hover,.photo-geometry-actions button:not(:disabled):hover{border-color:var(--t-accent,#38bdf8);background:color-mix(in srgb,var(--t-accent,#38bdf8) 14%,var(--t-card-bg,rgba(15,23,42,.5)));color:var(--t-ink,#f1f5f9)}
+.photo-geometry-group input[type=range]:not(:disabled):hover{filter:brightness(1.18)}
+.photo-geometry-row>*:disabled,.photo-geometry-actions button:disabled,.photo-geometry-group input[type=range]:disabled{opacity:.45;cursor:not-allowed}
 #photoEditorEditGrid.is-preview-maximized .photo-adjustment-files-panel,#photoEditorEditGrid.is-preview-maximized .photo-adjustment-groups{display:none!important}
 #photoEditorEditGrid.is-preview-maximized .photo-editor-layout{grid-template-columns:minmax(0,1fr)}
 #photoEditorEditGrid.is-preview-maximized .photo-preview-canvas-wrap{height:min(86vh,1200px);max-height:none;min-height:min(480px,86vh)}
@@ -2016,7 +2017,7 @@ body[data-theme="v15"] #dyiLinkWrap a { color:var(--t-accent2,#a8ffd1)!important
     <div class="version-history-list" id="versionHistoryList"></div>
   </section>
 </div>
-<button type="button" class="app-version-button" id="appVersionButton" onclick="showVersionHistory()" aria-label="Version 2.218; open version history">v.2.218</button>
+<button type="button" class="app-version-button" id="appVersionButton" onclick="showVersionHistory()" aria-label="Version 2.219; open version history">v.2.219</button>
 <div class="leaving-overlay" id="leavingPromptOverlay" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="leavingPromptTitle">
   <section class="leaving-dialog">
     <h2 id="leavingPromptTitle"><span class="brand-name leaving-title-brand" id="leavingPromptTitleText" data-text="Leaving already?"><span class="brand-part-sanity">Leaving already?</span></span></h2>
@@ -11163,8 +11164,9 @@ function initializeSavedTheme(){
     setAppTheme('default',true);
   }
 }
-const APP_VERSION='2.218';
+const APP_VERSION='2.219';
 const VERSION_HISTORY=[
+  {version:'2.219',added:'No additions.',removed:'The inward outline on the Settings tabs. The Crop & straighten buttons, aspect list and reset button in Image Edit no longer look enabled and hoverless before a photo is chosen.',fixed:'Settings tabs now use the same outward outline as most controls when hovered and selected. The Crop & straighten controls now show a hover outline and tint when enabled, and a dim disabled look when no photo is chosen.',tone:'green'},
   {version:'2.218',added:'Sort media files in Settings, Saving tab. It sorts the Download location folder into one folder for each account name, for example "namda" files go to a folder named "Namda". Toggle On: copies files into a new "Folder (sorted)" folder next to it. Toggle Off: moves files into account folders inside the same folder.',removed:'No removals.',fixed:'No fixes.',tone:'green'},
   {version:'2.217',added:'Browser download queue limit in Settings: 50, 100, 200, 500, or 1000 items. Default: 500 items.',removed:'The fixed 50-item Browser queue limit. The random "That media item could not be selected." notice when the queue is full.',fixed:'The Browser + Add button now sends a canonical post link and a clamped slide index, so valid photos and videos are queued without the misleading selection notice. The queue-full notice now shows the current limit, and a missing queue item shows its own message.',tone:'green'},
   {version:'2.216',added:'No additions.',removed:'No removals.',fixed:'Larger text on several controls: the top-bar page name (Saved Posts JSON, Settings, Save via URL, Browser, Image Edit) is 14 px; the All Posts and Selected tabs, the account button, and the Open in App and Open in Browser buttons are 13 px; and the Prev, page number, and Next buttons are 12 px.',tone:'green'},

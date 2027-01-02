@@ -1603,8 +1603,8 @@ try {
 
     $projectPath = Join-Path $PSScriptRoot '..\src\InStSanity\InStSanity.csproj'
     $projectSource = Get-Content -LiteralPath $projectPath -Raw
-    if (-not $projectSource.Contains('<ApplicationDisplayVersion>2.218</ApplicationDisplayVersion>') -or
-        -not $projectSource.Contains('<ApplicationVersion>286</ApplicationVersion>')) {
+    if (-not $projectSource.Contains('<ApplicationDisplayVersion>2.219</ApplicationDisplayVersion>') -or
+        -not $projectSource.Contains('<ApplicationVersion>287</ApplicationVersion>')) {
         throw 'The display version and integer application version code must be bumped for this release.'
     }
 
@@ -1662,6 +1662,16 @@ try {
         -not $sortMauiSource.Contains('AddSingleton<IApiEndpoint, SortMediaEndpoint>()') -or
         $sorterSource.Contains('Directory.EnumerateFiles(sourceFolder, "*", SearchOption.AllDirectories)')) {
         throw 'Sort media files must be in Settings with a copy-to-new-folder toggle, a per-account folder sorter, and the /api/sort-media route.'
+    }
+
+    if ($document.Content.Contains('body .settings-tab::before{inset:0}') -or
+        $document.Content.Contains('body .settings-tab::after{inset:0}') -or
+        $document.Content.Contains('body .settings-tab.active,body .page-btn.active') -or
+        -not $document.Content.Contains('body .settings-tab.active{background:var(--t-nav-act-bg);border-color:var(--t-nav-act-border);color:var(--t-nav-act-ink)}') -or
+        -not $document.Content.Contains('.photo-geometry-row>*:not(:disabled):hover,.photo-geometry-actions button:not(:disabled):hover{border-color:var(--t-accent,#38bdf8);') -or
+        -not $document.Content.Contains('.photo-geometry-group input[type=range]:not(:disabled):hover{filter:brightness(1.18)}') -or
+        -not $document.Content.Contains('.photo-geometry-row>*:disabled,.photo-geometry-actions button:disabled,.photo-geometry-group input[type=range]:disabled{opacity:.45;cursor:not-allowed}')) {
+        throw 'Settings tabs must use the standard outward glow ring without an inset active outline, and the Crop & straighten controls must show the standard hover effect and disabled look.'
     }
 
     if (-not $document.Content.Contains('else if(r<=5||g<=5||b<=5){data[i]=48;data[i+1]=120;data[i+2]=255;data[i+3]=190}')) {
