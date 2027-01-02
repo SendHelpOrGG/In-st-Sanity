@@ -637,12 +637,25 @@ try {
     if (-not $document.Content.Contains('class="login-btn exit-app-btn"') -or
         -not $document.Content.Contains('</svg></button><button type="button" class="login-btn exit-app-btn" id="topExitAppBtn"') -or
         -not $document.Content.Contains('<path d="M21 12H9"/></svg></button></div></div></header>') -or
-        -not $document.Content.Contains('body .top-actions .login-btn{height:35px;min-height:35px}') -or
+        -not $document.Content.Contains('body .top-actions .login-btn{height:35px;min-height:35px;font-size:13px}') -or
         -not $document.Content.Contains('#topExitAppBtn { display:grid; place-items:center; flex:0 0 35px; width:35px; height:35px; min-height:35px; padding:0; line-height:0; border-radius:0 9px 9px 0!important; }') -or
         -not $document.Content.Contains('justify-content:flex-start;border-bottom:1px solid transparent;') -or
         -not $document.Content.Contains('.top-actions{display:flex;gap:10px;align-items:center;margin-left:auto}') -or
         $document.Content.Contains('rgba(220,38,38,.25)')) {
         throw 'The exit button must stay in the window-control pill with the profile button style, and the top-bar status must stay left-aligned.'
+    }
+
+    if (-not $document.Content.Contains('.crumb{font-size:14px;color:#9fb1c1}') -or
+        -not $document.Content.Contains('font:inherit;font-size:13px;text-align:left;cursor:pointer;white-space:nowrap}') -or
+        -not $document.Content.Contains('color:#cbd5e1;font:inherit;font-size:12px;font-weight:600;cursor:pointer;display:inline-flex') -or
+        -not $document.Content.Contains('button.page-btn{min-width:34px;padding:0 11px;font-size:12px;') -or
+        -not $document.Content.Contains('background:transparent;font:inherit;font-size:12px;font-weight:600;cursor:pointer;display:inline-flex') -or
+        -not $document.Content.Contains('color:var(--t-nav-ink,#f8fafc);font:inherit;font-size:12px;font-weight:600;text-align:center') -or
+        -not $document.Content.Contains('color:var(--t-ink,#f8fafc)!important;font:inherit;font-size:12px;font-weight:600;text-align:center') -or
+        -not $document.Content.Contains('.page-info{color:#99f6e4;font-size:12px;font-weight:600;margin-right:4px}') -or
+        -not $document.Content.Contains('.post-url-bar .outline,.post-url-bar .primary{font-size:13px!important;padding:0 14px!important}') -or
+        -not $document.Content.Contains('sans-serif!important;font-size:13px!important;font-weight:600!important;letter-spacing:-0.1px!important}')) {
+        throw 'Control text sizes must stay: 14 px top-bar page name, 13 px All Posts/Selected tabs, account button, and Open in App/Browser buttons, and 12 px Prev/page/Next buttons.'
     }
 
     if (-not $document.Content.Contains('class="segmented-control footer-actions browser-nav-group" role="group" aria-label="Browser navigation"') -or
@@ -1584,8 +1597,8 @@ try {
 
     $projectPath = Join-Path $PSScriptRoot '..\src\InStSanity\InStSanity.csproj'
     $projectSource = Get-Content -LiteralPath $projectPath -Raw
-    if (-not $projectSource.Contains('<ApplicationDisplayVersion>2.215</ApplicationDisplayVersion>') -or
-        -not $projectSource.Contains('<ApplicationVersion>283</ApplicationVersion>')) {
+    if (-not $projectSource.Contains('<ApplicationDisplayVersion>2.216</ApplicationDisplayVersion>') -or
+        -not $projectSource.Contains('<ApplicationVersion>284</ApplicationVersion>')) {
         throw 'The display version and integer application version code must be bumped for this release.'
     }
 
