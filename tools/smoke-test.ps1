@@ -1603,8 +1603,8 @@ try {
 
     $projectPath = Join-Path $PSScriptRoot '..\src\InStSanity\InStSanity.csproj'
     $projectSource = Get-Content -LiteralPath $projectPath -Raw
-    if (-not $projectSource.Contains('<ApplicationDisplayVersion>2.220</ApplicationDisplayVersion>') -or
-        -not $projectSource.Contains('<ApplicationVersion>288</ApplicationVersion>')) {
+    if (-not $projectSource.Contains('<ApplicationDisplayVersion>2.221</ApplicationDisplayVersion>') -or
+        -not $projectSource.Contains('<ApplicationVersion>289</ApplicationVersion>')) {
         throw 'The display version and integer application version code must be bumped for this release.'
     }
 
@@ -1662,6 +1662,10 @@ try {
         -not $sortMauiSource.Contains('AddSingleton<IApiEndpoint, SortMediaEndpoint>()') -or
         $sorterSource.Contains('Directory.EnumerateFiles(sourceFolder, "*", SearchOption.AllDirectories)')) {
         throw 'Sort media files must be in Settings with a copy-to-new-folder toggle, a per-account folder sorter, and the /api/sort-media route.'
+    }
+
+    if (-not $document.Content.Contains('#topLoginBtnLabel{font-weight:400}')) {
+        throw 'The top-bar account name label must use a normal font weight.'
     }
 
     if (-not $document.Content.Contains('#sortMediaStatus:empty{display:none}') -or
