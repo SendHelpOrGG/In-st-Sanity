@@ -1117,6 +1117,7 @@ body[data-theme="v15"] #dyiLinkWrap a { color:var(--t-accent2,#a8ffd1)!important
 #settings-sound .ui-click-sound-select { width:100%; height:38px; min-height:38px; padding:0 11px; border:1px solid var(--t-input-border,#496073); border-radius:8px; background:var(--t-input-bg,rgba(15,23,42,.62)); color:var(--t-ink,#f1f5f9); font:inherit; font-size:11px; cursor:pointer; box-shadow:inset 0 1px rgba(204,251,241,.14); }
 #settings-sound .ui-click-sound-select:focus-visible { outline:2px solid var(--t-accent,#38bdf8); outline-offset:2px; }
 #settings-sound .ui-click-sound-select option { background:#161f26; color:#f1f5f9; }
+#settings-sound .ui-click-sound-select + .field-label { margin-top:8px; }
 #settings-ui .app-size-dropdown { width:100%; max-width:340px; }
 #settings-ui .app-size-dropdown .sort-trigger:focus-visible { outline:2px solid var(--t-accent,#38bdf8); outline-offset:2px; }
 #settings-ui .app-size-dropdown .sort-trigger:disabled { opacity:.55; cursor:not-allowed; }
@@ -1804,7 +1805,7 @@ body[data-theme="v15"] #dyiLinkWrap a { color:var(--t-accent2,#a8ffd1)!important
           <button type="button" class="outline ui-toggle-btn active" id="uiClickBtn" aria-pressed="true" onclick="toggleUiClickSound()">Button click sounds: On</button>
           </div>
           <label class="field-label" for="uiClickSoundSelect">Click sound</label>
-          <select class="ui-click-sound-select" id="uiClickSoundSelect" aria-describedby="uiClickSoundHint" onchange="setUiClickSound(this.value)">
+          <select class="ui-click-sound-select" id="uiClickSoundSelect" onchange="setUiClickSound(this.value)">
             <option value="snap">Snap</option>
             <option value="soft-tick">Soft tick</option>
             <option value="crisp-click">Crisp click</option>
@@ -1816,7 +1817,6 @@ body[data-theme="v15"] #dyiLinkWrap a { color:var(--t-accent2,#a8ffd1)!important
             <option value="bright-tick">Bright tick</option>
             <option value="dull-tap">Dull tap</option>
           </select>
-          <p class="hint" id="uiClickSoundHint">Choosing a sound previews it, using the current click-sound switch and volume.</p>
           <label class="field-label opacity-label" for="uiClickVolume">Click loudness <strong id="uiClickVolumeValue">10%</strong></label>
           <input class="opacity-slider" id="uiClickVolume" type="range" min="0" max="100" value="10" oninput="setUiClickVolume(this.value)">
           <p class="hint">Default is 10%; 100% is the level the click was designed at. Set it to 0% to silence button clicks while leaving them switched on.</p>
@@ -2020,7 +2020,7 @@ body[data-theme="v15"] #dyiLinkWrap a { color:var(--t-accent2,#a8ffd1)!important
     <div class="version-history-list" id="versionHistoryList"></div>
   </section>
 </div>
-<button type="button" class="app-version-button" id="appVersionButton" onclick="showVersionHistory()" aria-label="Version 2.223; open version history">v.2.223</button>
+<button type="button" class="app-version-button" id="appVersionButton" onclick="showVersionHistory()" aria-label="Version 2.224; open version history">v.2.224</button>
 <div class="leaving-overlay" id="leavingPromptOverlay" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="leavingPromptTitle">
   <section class="leaving-dialog">
     <h2 id="leavingPromptTitle"><span class="brand-name leaving-title-brand" id="leavingPromptTitleText" data-text="Leaving already?"><span class="brand-part-sanity">Leaving already?</span></span></h2>
@@ -11167,8 +11167,9 @@ function initializeSavedTheme(){
     setAppTheme('default',true);
   }
 }
-const APP_VERSION='2.223';
+const APP_VERSION='2.224';
 const VERSION_HISTORY=[
+  {version:'2.224',added:'No additions.',removed:'The hint under the Click sound list in Settings, Sounds tab.',fixed:'No fixes.',tone:'green'},
   {version:'2.223',added:'No additions.',removed:'No removals.',fixed:'The account name in the top bar is semi-bold again, lighter than the old bold weight.',tone:'green'},
   {version:'2.222',added:'No additions.',removed:'No removals.',fixed:'The gap between a button row and its hint label is now the same 8 px as the other hint labels, for example in the Browser download queue card.',tone:'green'},
   {version:'2.221',added:'No additions.',removed:'No removals.',fixed:'The account name in the top bar is no longer bold.',tone:'green'},

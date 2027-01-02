@@ -1603,8 +1603,8 @@ try {
 
     $projectPath = Join-Path $PSScriptRoot '..\src\InStSanity\InStSanity.csproj'
     $projectSource = Get-Content -LiteralPath $projectPath -Raw
-    if (-not $projectSource.Contains('<ApplicationDisplayVersion>2.223</ApplicationDisplayVersion>') -or
-        -not $projectSource.Contains('<ApplicationVersion>291</ApplicationVersion>')) {
+    if (-not $projectSource.Contains('<ApplicationDisplayVersion>2.224</ApplicationDisplayVersion>') -or
+        -not $projectSource.Contains('<ApplicationVersion>292</ApplicationVersion>')) {
         throw 'The display version and integer application version code must be bumped for this release.'
     }
 
@@ -1670,6 +1670,12 @@ try {
 
     if (-not $document.Content.Contains('.anim-group .background-actions:has(+.hint){margin-bottom:0}')) {
         throw 'A button row directly above a hint label must not add an 18 px bottom margin.'
+    }
+
+    if ($document.Content.Contains('Choosing a sound previews it') -or
+        $document.Content.Contains('uiClickSoundHint') -or
+        -not $document.Content.Contains('#settings-sound .ui-click-sound-select + .field-label { margin-top:8px; }')) {
+        throw 'The Click sound hint must be removed, with an 8 px gap before the Click loudness label.'
     }
 
     if (-not $document.Content.Contains('#sortMediaStatus:empty{display:none}') -or
