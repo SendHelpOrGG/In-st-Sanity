@@ -186,15 +186,72 @@ public sealed class SelectedMediaDownloadService : IDisposable
         string resolvedFolder,
         int index,
         bool noDuplicates,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        byte[]? prefetchedPhoto = null)
     {
 		if (!IsAllowedBrowserMediaUrl(item.RawUrl))
 		{
 			var filename = SafeFileName(item.Filename, FallbackFileName(item, index), item.IsVideo ? ".mp4" : ".jpg", index);
 			return Task.FromResult(new SelectedMediaDownloadFileResult(filename, Ok: false, Error: "invalid_media_url"));
 		}
-		return DownloadOneCoreAsync(item, resolvedFolder, index, Task.CompletedTask, static () => { }, noDuplicates, true, cancellationToken);
+		var usablePrefetch = !item.IsVideo && prefetchedPhoto is { Length: > 0 } &&
+			DetectImageContentType(prefetchedPhoto) is not null
+			? prefetchedPhoto
+			: null;
+		return DownloadOneCoreAsync(item, resolvedFolder, index, Task.CompletedTask, static () => { }, noDuplicates, true, cancellationToken, usablePrefetch);
     }
+
+	/// <summary>
+	/// Fetches one full-size photo into memory for the Browser queue prefetch store.
+	/// The bytes never touch the disk cache. Any failure returns null so the normal
+	/// resolve-and-download path can try again at save time.
+	/// </summary>
+	public async Task<byte[]?> TryPrefetchPhotoAsync(string? rawUrl, CancellationToken cancellationToken)
+	{
+		if (!IsAllowedBrowserMediaUrl(rawUrl))
+		{
+			return null;
+		}
+
+		try
+		{
+			var uri = new Uri(rawUrl!.Trim(), UriKind.Absolute);
+			using var response = await SendMediaGetAsync(uri, isVideo: false, requireHttps: true, cancellationToken)
+				.ConfigureAwait(false);
+			if (!response.IsSuccessStatusCode)
+			{
+				return null;
+			}
+
+			var finalUri = response.RequestMessage?.RequestUri ?? uri;
+			if (!IsInstagramMediaUri(finalUri) || !IsAllowedBrowserMediaUrl(finalUri.AbsoluteUri))
+			{
+				return null;
+			}
+
+			if (response.Content.Headers.ContentLength is > MaxMediaBytes)
+			{
+				return null;
+			}
+
+			var contentType = response.Content.Headers.ContentType?.MediaType ?? string.Empty;
+			var payload = await ReadLimitedAsync(response.Content, cancellationToken).ConfigureAwait(false);
+			if (payload.Length == 0 || !IsImagePayload(contentType, payload))
+			{
+				return null;
+			}
+
+			return payload;
+		}
+		catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+		{
+			throw;
+		}
+		catch (Exception)
+		{
+			return null;
+		}
+	}
 
 	async Task<SelectedMediaDownloadFileResult> DownloadOneCoreAsync(
 		SelectedMediaDownloadItem item,
@@ -204,7 +261,8 @@ public sealed class SelectedMediaDownloadService : IDisposable
 		Action advanceWriteTurn,
 		bool noDuplicates,
 		bool requireHttps,
-		CancellationToken cancellationToken)
+		CancellationToken cancellationToken,
+		byte[]? prefetchedPhoto = null)
 	{
 		var fallbackName = FallbackFileName(item, index);
 		var fallbackExtension = item.IsVideo ? ".mp4" : ".jpg";
@@ -253,7 +311,7 @@ public sealed class SelectedMediaDownloadService : IDisposable
 
 			// Fetch concurrently, but serialize disk writes in request order so media
 			// from each post gets consecutive creation/modification timestamps.
-			var payload = await LoadPayloadAsync(item, requireHttps, cancellationToken).ConfigureAwait(false);
+			var payload = await LoadPayloadAsync(item, requireHttps, cancellationToken, prefetchedPhoto).ConfigureAwait(false);
 			await writeTurn.WaitAsync(cancellationToken).ConfigureAwait(false);
 			writeTurnAcquired = true;
 			existingPath = noDuplicates ? FindExistingMediaPath(folder, item, initialName, index) : null;
@@ -318,8 +376,15 @@ public sealed class SelectedMediaDownloadService : IDisposable
 		}
 	}
 
-	async Task<MediaPayload> LoadPayloadAsync(SelectedMediaDownloadItem item, bool requireHttps, CancellationToken cancellationToken)
+	async Task<MediaPayload> LoadPayloadAsync(SelectedMediaDownloadItem item, bool requireHttps, CancellationToken cancellationToken, byte[]? prefetchedPhoto = null)
 	{
+		if (prefetchedPhoto is { Length: > 0 } && !item.IsVideo &&
+			DetectImageContentType(prefetchedPhoto) is { } prefetchedType)
+		{
+			EnsureSize(prefetchedPhoto.Length);
+			return new MediaPayload(prefetchedPhoto, prefetchedType);
+		}
+
 		if (!string.IsNullOrWhiteSpace(item.DataUri))
 		{
 			return DecodeDataUri(item.DataUri);

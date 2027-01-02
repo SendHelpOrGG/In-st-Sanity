@@ -1428,6 +1428,44 @@ try {
         -not $mainPageSource.Contains('RecordBrowserQueueDownloadHistoryAsync')) {
         throw 'The themed Instagram photo/video selection overlay, bounded host queue, shared sequential downloader, folder preferences, and history bridge must be wired.'
     }
+    $prefetchStorePath = Join-Path $PSScriptRoot '..\src\InStSanity\Services\Browser\BrowserQueuePrefetchStore.cs'
+    if (-not (Test-Path -LiteralPath $prefetchStorePath)) {
+        throw 'The Browser queue prefetch store must exist.'
+    }
+    $queuePrefetchStoreSource = Get-Content -LiteralPath $prefetchStorePath -Raw
+    if (-not $queueServiceSource.Contains('_prefetch.SetPhoto(item.Key, bytes);') -or
+        -not $queueServiceSource.Contains('prefetchedPhoto = _prefetch.GetPhoto(item.Key);') -or
+        -not $queueServiceSource.Contains('_prefetch.SetVideoUrl(item.Key, ') -or
+        -not $queueServiceSource.Contains('var prefetchedVideoUrl = _prefetch.GetVideoUrl(item.Key);') -or
+        -not $queueServiceSource.Contains('_prefetch.Remove(item.Key);') -or
+        -not $queueServiceSource.Contains('_prefetch.Clear();') -or
+        -not $queueServiceSource.Contains('if (added is not null) QueuePrefetch(added);') -or
+        -not $queueServiceSource.Contains('Task.Run(PrefetchLoopAsync);') -or
+        -not $queueServiceSource.Contains('async Task PrefetchItemAsync(BrowserQueuedMedia item, long generation)') -or
+        -not $queueServiceSource.Contains('async Task<ResolvedPost?> ResolvePostAsync(string shortcode, CancellationToken cancellationToken)') -or
+        -not $queueServiceSource.Contains('var lazy = _inflightResolves.GetOrAdd(') -or
+        -not $queueServiceSource.Contains('LazyThreadSafetyMode.ExecutionAndPublication') -or
+        -not $queueServiceSource.Contains('var post = await ResolvePostAsync(item.Shortcode, cancellationToken).ConfigureAwait(false);') -or
+        -not $queueServiceSource.Contains('_prefetchGeneration++;') -or
+        -not $queueServiceSource.Contains('IsPrefetchCandidate(item.Key, generation)') -or
+        -not $queueServiceSource.Contains('downloads.TryPrefetchPhotoAsync(resolvedPhoto.Value.Url, CancellationToken.None)') -or
+        -not $selectedDownloadServiceSource.Contains('public async Task<byte[]?> TryPrefetchPhotoAsync(string? rawUrl, CancellationToken cancellationToken)') -or
+        -not $selectedDownloadServiceSource.Contains('static () => { }, noDuplicates, true, cancellationToken, usablePrefetch);') -or
+        -not $selectedDownloadServiceSource.Contains('LoadPayloadAsync(item, requireHttps, cancellationToken, prefetchedPhoto)') -or
+        -not $selectedDownloadServiceSource.Contains('return new MediaPayload(prefetchedPhoto, prefetchedType);') -or
+        -not $queuePrefetchStoreSource.Contains('public sealed class BrowserQueuePrefetchStore') -or
+        -not $queuePrefetchStoreSource.Contains('public void SetPhoto(string key, byte[] bytes)') -or
+        -not $queuePrefetchStoreSource.Contains('public byte[]? GetPhoto(string key)') -or
+        -not $queuePrefetchStoreSource.Contains('public void SetVideoUrl(string key, string url)') -or
+        -not $queuePrefetchStoreSource.Contains('public string? GetVideoUrl(string key)') -or
+        -not $queuePrefetchStoreSource.Contains('public void Remove(string key)') -or
+        -not $queuePrefetchStoreSource.Contains('public void Clear()') -or
+        -not $queuePrefetchStoreSource.Contains('_entries.Clear();') -or
+        $queuePrefetchStoreSource.Contains('MediaCache') -or
+        $queuePrefetchStoreSource.Contains('File.') -or
+        $queuePrefetchStoreSource.Contains('Directory.')) {
+        throw 'The Browser queue must prefetch full-size photos into a session-only in-memory store on "+ Add", resolve one post at a time, and clear that store with the queue.'
+    }
     if (-not $browserViewEndpointSource.Contains('case "media-overlay":') -or
         -not $browserViewEndpointSource.Contains('RequestMediaOverlayEnabled(enabledElement.GetBoolean())') -or
         -not $browserWindowServiceSource.Contains('public bool RequestMediaOverlayEnabled(bool enabled)') -or
@@ -1546,8 +1584,8 @@ try {
 
     $projectPath = Join-Path $PSScriptRoot '..\src\InStSanity\InStSanity.csproj'
     $projectSource = Get-Content -LiteralPath $projectPath -Raw
-    if (-not $projectSource.Contains('<ApplicationDisplayVersion>2.214</ApplicationDisplayVersion>') -or
-        -not $projectSource.Contains('<ApplicationVersion>282</ApplicationVersion>')) {
+    if (-not $projectSource.Contains('<ApplicationDisplayVersion>2.215</ApplicationDisplayVersion>') -or
+        -not $projectSource.Contains('<ApplicationVersion>283</ApplicationVersion>')) {
         throw 'The display version and integer application version code must be bumped for this release.'
     }
 

@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using InStSanity.Services.Downloads;
@@ -67,6 +68,12 @@ public sealed class BrowserMediaQueueService(SelectedMediaDownloadService downlo
 	int _total;
 	string _status = string.Empty;
 	bool _hasBeenOpened;
+	readonly BrowserQueuePrefetchStore _prefetch = new();
+	readonly ConcurrentDictionary<string, Lazy<Task<ResolvedPost?>>> _inflightResolves = new(StringComparer.OrdinalIgnoreCase);
+	readonly Queue<BrowserQueuedMedia> _prefetchQueue = new();
+	readonly SemaphoreSlim _prefetchSignal = new(0);
+	long _prefetchGeneration;
+	bool _prefetchWorkerStarted;
 
 	public event Action<BrowserMediaQueueSnapshot>? StateChanged;
 	public event Action<BrowserQueueItemCompleted>? ItemCompleted;
@@ -164,6 +171,7 @@ public sealed class BrowserMediaQueueService(SelectedMediaDownloadService downlo
 			var index = _items.FindIndex(item => string.Equals(item.Key, key, StringComparison.Ordinal));
 			if (index < 0) return false;
 			_items.RemoveAt(index);
+			_prefetch.Remove(key);
 			_status = _items.Count == 0 ? string.Empty : "Selection removed";
 		}
 		Publish();
@@ -175,11 +183,15 @@ public sealed class BrowserMediaQueueService(SelectedMediaDownloadService downlo
 		lock (_gate)
 		{
 			if (_isDownloading) return false;
-			if (_items.Count == 0 && _status.Length == 0) return true;
+			var hadItems = _items.Count > 0 || _status.Length > 0;
 			_items.Clear();
 			_status = string.Empty;
 			_currentIndex = 0;
 			_total = 0;
+			_prefetchQueue.Clear();
+			_prefetchGeneration++;
+			_prefetch.Clear();
+			if (!hadItems) return true;
 		}
 
 		Publish();
@@ -198,6 +210,9 @@ public sealed class BrowserMediaQueueService(SelectedMediaDownloadService downlo
 			_currentIndex = 0;
 			_total = 0;
 			_hasBeenOpened = false;
+			_prefetchQueue.Clear();
+			_prefetchGeneration++;
+			_prefetch.Clear();
 		}
 		try { cancellation?.Cancel(); } catch (ObjectDisposedException) { }
 		Publish();
@@ -280,6 +295,9 @@ public sealed class BrowserMediaQueueService(SelectedMediaDownloadService downlo
 				lock (_gate)
 				{
 					if (cancellation.IsCancellationRequested) break;
+					// Pick up slide and filename updates found by the background prefetch.
+					var current = _items.Find(candidate => string.Equals(candidate.Key, item.Key, StringComparison.Ordinal));
+					if (current is not null) item = current;
 					_currentIndex = index + 1;
 					_status = item.IsVideo
 						? $"Resolving video source {index + 1} of {batch.Length}…"
@@ -300,65 +318,84 @@ public sealed class BrowserMediaQueueService(SelectedMediaDownloadService downlo
 					try
 					{
 						var rawUrl = item.RawUrl;
+						byte[]? prefetchedPhoto = null;
+						var usedPrefetchedVideo = false;
 						if (item.IsVideo)
 						{
-							// Match the Saved Posts path: resolve the selected post slide at download
-							// time instead of trusting the WebView's possibly ephemeral video source.
-							try
+							// Match the Saved Posts path: use the link resolved by the "+ Add" prefetch,
+							// or resolve the selected post slide at download time instead of trusting
+							// the WebView's possibly ephemeral video source.
+							var prefetchedVideoUrl = _prefetch.GetVideoUrl(item.Key);
+							if (IsDownloadableVideoUrl(prefetchedVideoUrl))
 							{
-								var resolvedVideoUrl = await ResolveQueuedVideoUrlAsync(item, cancellation.Token).ConfigureAwait(false);
-							if (!string.IsNullOrWhiteSpace(resolvedVideoUrl)) rawUrl = resolvedVideoUrl;
+								rawUrl = prefetchedVideoUrl!;
+								usedPrefetchedVideo = true;
 							}
-							catch (OperationCanceledException) when (cancellation.IsCancellationRequested)
+							else
 							{
-								throw;
-							}
-							catch (InstagramPausedException)
-							{
-								throw;
-							}
-							catch (Exception)
-							{
-								// Fall back to a validated WebView source below if resolution is unavailable.
-							}
+								try
+								{
+									var resolvedVideoUrl = await ResolveQueuedVideoUrlAsync(item, cancellation.Token).ConfigureAwait(false);
+									if (!string.IsNullOrWhiteSpace(resolvedVideoUrl)) rawUrl = resolvedVideoUrl;
+								}
+								catch (OperationCanceledException) when (cancellation.IsCancellationRequested)
+								{
+									throw;
+								}
+								catch (InstagramPausedException)
+								{
+									throw;
+								}
+								catch (Exception)
+								{
+									// Fall back to a validated WebView source below if resolution is unavailable.
+								}
 
-							if (!IsDownloadableVideoUrl(rawUrl)) rawUrl = string.Empty;
+								if (!IsDownloadableVideoUrl(rawUrl)) rawUrl = string.Empty;
+							}
 						}
 						else
 						{
-							// Instagram's visible <img> URL is often a responsive/preview variant.
-							// Always resolve the post's selected slide and download its best image URL.
-							try
+							// The "+ Add" prefetch may already hold this full-size photo in memory.
+							// When it does not, resolve the post's selected slide as before.
+							prefetchedPhoto = _prefetch.GetPhoto(item.Key);
+							if (prefetchedPhoto is not { Length: > 0 })
 							{
-								// The WebView carousel index can lag; the resolved media URL identifies the actual post slide.
-								var resolvedPhoto = await ResolveQueuedPhotoUrlAsync(item, cancellation.Token).ConfigureAwait(false);
-								if (resolvedPhoto.HasValue)
+								prefetchedPhoto = null;
+								// Instagram's visible <img> URL is often a responsive/preview variant.
+								// Always resolve the post's selected slide and download its best image URL.
+								try
 								{
-									rawUrl = resolvedPhoto.Value.Url;
-									var resolvedSlideIndex = resolvedPhoto.Value.SlideIndex;
-									var resolvedFilename = BuildQueueFilename(item.Account, item.Shortcode, false, item.QueuePhotoIndex);
-									if (item.SlideIndex != resolvedSlideIndex || !string.Equals(item.Filename, resolvedFilename, StringComparison.Ordinal))
+									// The WebView carousel index can lag; the resolved media URL identifies the actual post slide.
+									var resolvedPhoto = await ResolveQueuedPhotoUrlAsync(item, cancellation.Token).ConfigureAwait(false);
+									if (resolvedPhoto.HasValue)
 									{
-										item = item with { SlideIndex = resolvedSlideIndex, Filename = resolvedFilename };
-										UpdateResolvedQueueItem(item);
+										rawUrl = resolvedPhoto.Value.Url;
+										var resolvedSlideIndex = resolvedPhoto.Value.SlideIndex;
+										var resolvedFilename = BuildQueueFilename(item.Account, item.Shortcode, false, item.QueuePhotoIndex);
+										if (item.SlideIndex != resolvedSlideIndex || !string.Equals(item.Filename, resolvedFilename, StringComparison.Ordinal))
+										{
+											item = item with { SlideIndex = resolvedSlideIndex, Filename = resolvedFilename };
+											UpdateResolvedQueueItem(item);
+										}
+									}
+									else
+									{
+										rawUrl = string.Empty;
 									}
 								}
-								else
+								catch (OperationCanceledException) when (cancellation.IsCancellationRequested)
+								{
+									throw;
+								}
+								catch (InstagramPausedException)
+								{
+									throw;
+								}
+								catch (Exception)
 								{
 									rawUrl = string.Empty;
 								}
-							}
-							catch (OperationCanceledException) when (cancellation.IsCancellationRequested)
-							{
-								throw;
-							}
-							catch (InstagramPausedException)
-							{
-								throw;
-							}
-							catch (Exception)
-							{
-								rawUrl = string.Empty;
 							}
 						}
 
@@ -394,7 +431,40 @@ public sealed class BrowserMediaQueueService(SelectedMediaDownloadService downlo
 								resolvedFolders[item.IsVideo]!,
 								index,
 								noDuplicates,
-								cancellation.Token).ConfigureAwait(false);
+								cancellation.Token,
+								prefetchedPhoto).ConfigureAwait(false);
+
+							if (item.IsVideo && !result.Ok && !result.Skipped && usedPrefetchedVideo)
+							{
+								// A prefetched video link can expire; refresh it once before the WebView retry.
+								_prefetch.Remove(item.Key);
+								try
+								{
+									var freshVideoUrl = await ResolveQueuedVideoUrlAsync(item, cancellation.Token).ConfigureAwait(false);
+									if (IsDownloadableVideoUrl(freshVideoUrl) && !string.Equals(freshVideoUrl, rawUrl, StringComparison.Ordinal))
+									{
+										rawUrl = freshVideoUrl!;
+										result = await downloads.DownloadOneAsync(
+											downloadItem with { RawUrl = rawUrl },
+											resolvedFolders[item.IsVideo]!,
+											index,
+											noDuplicates,
+											cancellation.Token).ConfigureAwait(false);
+									}
+								}
+								catch (OperationCanceledException) when (cancellation.IsCancellationRequested)
+								{
+									throw;
+								}
+								catch (InstagramPausedException)
+								{
+									throw;
+								}
+								catch (Exception)
+								{
+									// Keep the failed result and try the WebView source below.
+								}
+							}
 
 							if (item.IsVideo && !result.Ok && !result.Skipped &&
 								IsDownloadableVideoUrl(item.RawUrl) &&
@@ -432,6 +502,12 @@ public sealed class BrowserMediaQueueService(SelectedMediaDownloadService downlo
 							Ok: false,
 							Error: "download_failed");
 					}
+				}
+
+				if (result.Ok || result.Skipped)
+				{
+					// Saved: drop the prefetched copy; the item stays in the queue as before.
+					_prefetch.Remove(item.Key);
 				}
 
 				lock (_gate)
@@ -537,6 +613,7 @@ public sealed class BrowserMediaQueueService(SelectedMediaDownloadService downlo
 	bool TryToggle(BrowserQueuedMedia item, out string error)
 	{
 		var changed = false;
+		BrowserQueuedMedia? added = null;
 		lock (_gate)
 		{
 			error = string.Empty;
@@ -550,6 +627,7 @@ public sealed class BrowserMediaQueueService(SelectedMediaDownloadService downlo
 			if (existing >= 0)
 			{
 				_items.RemoveAt(existing);
+				_prefetch.Remove(item.Key);
 				_status = _items.Count == 0 ? string.Empty : "Selection removed";
 				changed = true;
 			}
@@ -574,10 +652,13 @@ public sealed class BrowserMediaQueueService(SelectedMediaDownloadService downlo
 				_status = string.Empty;
 				_hasBeenOpened = true;
 				changed = true;
+				added = item;
 			}
 		}
 
 		if (changed) Publish();
+		// Reply first: the prefetch starts only after the item is queued and published.
+		if (added is not null) QueuePrefetch(added);
 		return error.Length == 0;
 	}
 
@@ -588,10 +669,140 @@ public sealed class BrowserMediaQueueService(SelectedMediaDownloadService downlo
 		.DefaultIfEmpty(-1)
 		.Max() + 1;
 
+	void QueuePrefetch(BrowserQueuedMedia item)
+	{
+		lock (_gate)
+		{
+			_prefetchQueue.Enqueue(item);
+			if (!_prefetchWorkerStarted)
+			{
+				_prefetchWorkerStarted = true;
+				_ = Task.Run(PrefetchLoopAsync);
+			}
+		}
+		try { _prefetchSignal.Release(); } catch (SemaphoreFullException) { }
+	}
+
+	async Task PrefetchLoopAsync()
+	{
+		while (true)
+		{
+			try
+			{
+				await _prefetchSignal.WaitAsync().ConfigureAwait(false);
+			}
+			catch (ObjectDisposedException)
+			{
+				return;
+			}
+
+			BrowserQueuedMedia item;
+			long generation;
+			lock (_gate)
+			{
+				if (_prefetchQueue.Count == 0) continue;
+				item = _prefetchQueue.Dequeue();
+				generation = _prefetchGeneration;
+			}
+
+			try
+			{
+				await PrefetchItemAsync(item, generation).ConfigureAwait(false);
+			}
+			catch (OperationCanceledException)
+			{
+			}
+			catch (InstagramPausedException)
+			{
+			}
+			catch (Exception exception)
+			{
+				System.Diagnostics.Debug.WriteLine(
+					$"[In-st-Sanity] Browser queue prefetch failed ({exception.GetType().Name}).");
+			}
+		}
+	}
+
+	async Task PrefetchItemAsync(BrowserQueuedMedia item, long generation)
+	{
+		if (!IsPrefetchCandidate(item.Key, generation)) return;
+
+		if (item.IsVideo)
+		{
+			var videoUrl = await ResolveQueuedVideoUrlAsync(item, CancellationToken.None).ConfigureAwait(false);
+			if (IsDownloadableVideoUrl(videoUrl) && IsPrefetchCandidate(item.Key, generation))
+			{
+				_prefetch.SetVideoUrl(item.Key, videoUrl!);
+			}
+			return;
+		}
+
+		var resolvedPhoto = await ResolveQueuedPhotoUrlAsync(item, CancellationToken.None).ConfigureAwait(false);
+		if (!resolvedPhoto.HasValue || !IsPrefetchCandidate(item.Key, generation)) return;
+
+		var resolvedSlideIndex = resolvedPhoto.Value.SlideIndex;
+		var resolvedFilename = BuildQueueFilename(item.Account, item.Shortcode, false, item.QueuePhotoIndex);
+		if (item.SlideIndex != resolvedSlideIndex || !string.Equals(item.Filename, resolvedFilename, StringComparison.Ordinal))
+		{
+			UpdateResolvedQueueItem(item with { SlideIndex = resolvedSlideIndex, Filename = resolvedFilename });
+		}
+
+		var bytes = await downloads.TryPrefetchPhotoAsync(resolvedPhoto.Value.Url, CancellationToken.None).ConfigureAwait(false);
+		if (bytes is not { Length: > 0 } || !IsPrefetchCandidate(item.Key, generation)) return;
+		_prefetch.SetPhoto(item.Key, bytes);
+	}
+
+	bool IsPrefetchCandidate(string key, long generation)
+	{
+		lock (_gate)
+		{
+			if (generation != _prefetchGeneration) return false;
+			foreach (var candidate in _items)
+			{
+				if (string.Equals(candidate.Key, key, StringComparison.Ordinal))
+				{
+					return !candidate.IsDownloaded;
+				}
+			}
+		}
+		return false;
+	}
+
+	async Task<ResolvedPost?> ResolvePostAsync(string shortcode, CancellationToken cancellationToken)
+	{
+		var postUrl = $"https://www.instagram.com/p/{Uri.EscapeDataString(shortcode)}/";
+		while (true)
+		{
+			// One resolve per post at a time: fast "+ Add" clicks on several photos of the
+			// same post share this task instead of sending duplicate Instagram requests.
+			var lazy = _inflightResolves.GetOrAdd(
+				shortcode,
+				_ => new Lazy<Task<ResolvedPost?>>(
+					() => resolver.ResolveAsync(postUrl, allowSession: true, cancellationToken),
+					LazyThreadSafetyMode.ExecutionAndPublication));
+			try
+			{
+				return await lazy.Value.WaitAsync(cancellationToken).ConfigureAwait(false);
+			}
+			catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
+			{
+				// The caller that started the resolve was cancelled; start a new one.
+				_inflightResolves.TryRemove(new KeyValuePair<string, Lazy<Task<ResolvedPost?>>>(shortcode, lazy));
+				continue;
+			}
+			finally
+			{
+				if (lazy.IsValueCreated && lazy.Value.IsCompleted)
+				{
+					_inflightResolves.TryRemove(new KeyValuePair<string, Lazy<Task<ResolvedPost?>>>(shortcode, lazy));
+				}
+			}
+		}
+	}
+
 	async Task<(string Url, int SlideIndex)?> ResolveQueuedPhotoUrlAsync(BrowserQueuedMedia item, CancellationToken cancellationToken)
 	{
-		var postUrl = $"https://www.instagram.com/p/{Uri.EscapeDataString(item.Shortcode)}/";
-		var post = await resolver.ResolveAsync(postUrl, allowSession: true, cancellationToken).ConfigureAwait(false);
+		var post = await ResolvePostAsync(item.Shortcode, cancellationToken).ConfigureAwait(false);
 		if (post is null || !post.Ok || post.Pictures.Count == 0) return null;
 
 		var slideIndex = FindQueuedPhotoSlide(item, post.Pictures);
@@ -672,8 +883,7 @@ public sealed class BrowserMediaQueueService(SelectedMediaDownloadService downlo
 
 	async Task<string?> ResolveQueuedVideoUrlAsync(BrowserQueuedMedia item, CancellationToken cancellationToken)
 	{
-		var postUrl = $"https://www.instagram.com/p/{Uri.EscapeDataString(item.Shortcode)}/";
-		var post = await resolver.ResolveAsync(postUrl, allowSession: true, cancellationToken).ConfigureAwait(false);
+		var post = await ResolvePostAsync(item.Shortcode, cancellationToken).ConfigureAwait(false);
 		if (post is null || !post.Ok || post.Pictures.Count == 0) return null;
 
 		var slideIndex = FindQueuedVideoSlide(item, post.Pictures);
