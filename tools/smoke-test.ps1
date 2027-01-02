@@ -1603,8 +1603,8 @@ try {
 
     $projectPath = Join-Path $PSScriptRoot '..\src\InStSanity\InStSanity.csproj'
     $projectSource = Get-Content -LiteralPath $projectPath -Raw
-    if (-not $projectSource.Contains('<ApplicationDisplayVersion>2.219</ApplicationDisplayVersion>') -or
-        -not $projectSource.Contains('<ApplicationVersion>287</ApplicationVersion>')) {
+    if (-not $projectSource.Contains('<ApplicationDisplayVersion>2.220</ApplicationDisplayVersion>') -or
+        -not $projectSource.Contains('<ApplicationVersion>288</ApplicationVersion>')) {
         throw 'The display version and integer application version code must be bumped for this release.'
     }
 
@@ -1662,6 +1662,11 @@ try {
         -not $sortMauiSource.Contains('AddSingleton<IApiEndpoint, SortMediaEndpoint>()') -or
         $sorterSource.Contains('Directory.EnumerateFiles(sourceFolder, "*", SearchOption.AllDirectories)')) {
         throw 'Sort media files must be in Settings with a copy-to-new-folder toggle, a per-account folder sorter, and the /api/sort-media route.'
+    }
+
+    if (-not $document.Content.Contains('#sortMediaStatus:empty{display:none}') -or
+        -not [regex]::Match($document.Content, 'id="sortMediaModeHint"[^<]*</p>\s*</div>\s*<div class="anim-group">\s*<div class="background-actions" style="margin-bottom:0">').Success) {
+        throw 'The Sort media files card must use the same anim-group gap and dashed divider above the toggle and above the Sort media files button.'
     }
 
     if ($document.Content.Contains('body .settings-tab::before{inset:0}') -or

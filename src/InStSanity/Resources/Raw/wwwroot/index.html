@@ -758,6 +758,7 @@ body.theme-swapping,body.theme-swapping *,body.theme-swapping *::before,body.the
   font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;
   color:var(--t-muted,#94a3b8);margin-bottom:10px;
 }
+#sortMediaStatus:empty{display:none}
 
 </style>
 <style id="photoAdjustmentsStyles">
@@ -1876,14 +1877,16 @@ body[data-theme="v15"] #dyiLinkWrap a { color:var(--t-accent2,#a8ffd1)!important
           </div>
           <div class="setting-body">
             <p class="hint" style="margin-top:0">Sorts the Download location folder: <strong id="sortMediaSourceFolder">~/Pictures/Instagram</strong></p>
-            <div class="anim-group" style="margin-top:12px">
+            <div class="anim-group">
               <button type="button" class="outline ui-toggle-btn active" id="sortMediaNewFolderBtn" aria-pressed="true" onclick="toggleSortMediaNewFolder()">Copy to a new sorted folder: On</button>
               <p class="hint" id="sortMediaModeHint">On: copies files into a new folder next to it with one folder for each account. The original files stay where they are. Off: moves files into account folders inside the same folder.</p>
             </div>
-            <div class="background-actions" style="margin-top:12px">
-              <button type="button" class="primary" id="sortMediaRunBtn" onclick="runSortMediaFiles()">Sort media files</button>
+            <div class="anim-group">
+              <div class="background-actions" style="margin-bottom:0">
+                <button type="button" class="primary" id="sortMediaRunBtn" onclick="runSortMediaFiles()">Sort media files</button>
+              </div>
+              <p class="hint" id="sortMediaStatus" role="status"></p>
             </div>
-            <p class="hint" id="sortMediaStatus" role="status"></p>
           </div>
         </div>
         <div class="settings-card collapsed">
@@ -2017,7 +2020,7 @@ body[data-theme="v15"] #dyiLinkWrap a { color:var(--t-accent2,#a8ffd1)!important
     <div class="version-history-list" id="versionHistoryList"></div>
   </section>
 </div>
-<button type="button" class="app-version-button" id="appVersionButton" onclick="showVersionHistory()" aria-label="Version 2.219; open version history">v.2.219</button>
+<button type="button" class="app-version-button" id="appVersionButton" onclick="showVersionHistory()" aria-label="Version 2.220; open version history">v.2.220</button>
 <div class="leaving-overlay" id="leavingPromptOverlay" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="leavingPromptTitle">
   <section class="leaving-dialog">
     <h2 id="leavingPromptTitle"><span class="brand-name leaving-title-brand" id="leavingPromptTitleText" data-text="Leaving already?"><span class="brand-part-sanity">Leaving already?</span></span></h2>
@@ -11164,8 +11167,9 @@ function initializeSavedTheme(){
     setAppTheme('default',true);
   }
 }
-const APP_VERSION='2.219';
+const APP_VERSION='2.220';
 const VERSION_HISTORY=[
+  {version:'2.220',added:'No additions.',removed:'No removals.',fixed:'The Sort media files card now has equal gaps and the same dashed divider above each group as the No duplicates card. A dashed line now shows below the copy-to-new-folder hint label, above the Sort media files button.',tone:'green'},
   {version:'2.219',added:'No additions.',removed:'The inward outline on the Settings tabs. The Crop & straighten buttons, aspect list and reset button in Image Edit no longer look enabled and hoverless before a photo is chosen.',fixed:'Settings tabs now use the same outward outline as most controls when hovered and selected. The Crop & straighten controls now show a hover outline and tint when enabled, and a dim disabled look when no photo is chosen.',tone:'green'},
   {version:'2.218',added:'Sort media files in Settings, Saving tab. It sorts the Download location folder into one folder for each account name, for example "namda" files go to a folder named "Namda". Toggle On: copies files into a new "Folder (sorted)" folder next to it. Toggle Off: moves files into account folders inside the same folder.',removed:'No removals.',fixed:'No fixes.',tone:'green'},
   {version:'2.217',added:'Browser download queue limit in Settings: 50, 100, 200, 500, or 1000 items. Default: 500 items.',removed:'The fixed 50-item Browser queue limit. The random "That media item could not be selected." notice when the queue is full.',fixed:'The Browser + Add button now sends a canonical post link and a clamped slide index, so valid photos and videos are queued without the misleading selection notice. The queue-full notice now shows the current limit, and a missing queue item shows its own message.',tone:'green'},
