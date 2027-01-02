@@ -1867,6 +1867,28 @@ body[data-theme="v15"] #dyiLinkWrap a { color:var(--t-accent2,#a8ffd1)!important
           <div class="settings-card-head" role="button" tabindex="0" aria-expanded="false" onclick="toggleUiSettingsPanel(this.closest('.settings-card'))" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();toggleUiSettingsPanel(this.closest('.settings-card'))}">
             <div class="settings-card-head-inner">
               <div class="settings-card-head-text">
+                <h2>Sort media files</h2>
+                <p>Sort downloaded files into one folder for each account name. File names start with the account name.</p>
+              </div>
+              <span class="settings-card-chevron" aria-hidden="true">▾</span>
+            </div>
+          </div>
+          <div class="setting-body">
+            <p class="hint" style="margin-top:0">Sorts the Download location folder: <strong id="sortMediaSourceFolder">~/Pictures/Instagram</strong></p>
+            <div class="anim-group" style="margin-top:12px">
+              <button type="button" class="outline ui-toggle-btn active" id="sortMediaNewFolderBtn" aria-pressed="true" onclick="toggleSortMediaNewFolder()">Copy to a new sorted folder: On</button>
+              <p class="hint" id="sortMediaModeHint">On: copies files into a new folder next to it with one folder for each account. The original files stay where they are. Off: moves files into account folders inside the same folder.</p>
+            </div>
+            <div class="background-actions" style="margin-top:12px">
+              <button type="button" class="primary" id="sortMediaRunBtn" onclick="runSortMediaFiles()">Sort media files</button>
+            </div>
+            <p class="hint" id="sortMediaStatus" role="status"></p>
+          </div>
+        </div>
+        <div class="settings-card collapsed">
+          <div class="settings-card-head" role="button" tabindex="0" aria-expanded="false" onclick="toggleUiSettingsPanel(this.closest('.settings-card'))" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();toggleUiSettingsPanel(this.closest('.settings-card'))}">
+            <div class="settings-card-head-inner">
+              <div class="settings-card-head-text">
                 <h2>No duplicates</h2>
                 <p>Skip files that already exist instead of adding a number.</p>
               </div>
@@ -1994,7 +2016,7 @@ body[data-theme="v15"] #dyiLinkWrap a { color:var(--t-accent2,#a8ffd1)!important
     <div class="version-history-list" id="versionHistoryList"></div>
   </section>
 </div>
-<button type="button" class="app-version-button" id="appVersionButton" onclick="showVersionHistory()" aria-label="Version 2.217; open version history">v.2.217</button>
+<button type="button" class="app-version-button" id="appVersionButton" onclick="showVersionHistory()" aria-label="Version 2.218; open version history">v.2.218</button>
 <div class="leaving-overlay" id="leavingPromptOverlay" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="leavingPromptTitle">
   <section class="leaving-dialog">
     <h2 id="leavingPromptTitle"><span class="brand-name leaving-title-brand" id="leavingPromptTitleText" data-text="Leaving already?"><span class="brand-part-sanity">Leaving already?</span></span></h2>
@@ -2014,6 +2036,16 @@ body[data-theme="v15"] #dyiLinkWrap a { color:var(--t-accent2,#a8ffd1)!important
     <div class="leaving-actions">
       <button type="button" class="outline" id="clearCacheCancelBtn" onclick="dismissClearCacheConfirm()">Cancel</button>
       <button type="button" class="outline" id="clearCacheConfirmBtn" onclick="confirmClearCache()">Clear cache</button>
+    </div>
+  </section>
+</div>
+<div class="leaving-overlay" id="sortMediaConfirmOverlay" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="sortMediaConfirmTitle" aria-describedby="sortMediaConfirmMessage" onclick="if(event.target===this)dismissSortMediaConfirm()">
+  <section class="leaving-dialog clear-cache-dialog">
+    <h2 id="sortMediaConfirmTitle"><span class="brand-name leaving-title-brand" id="sortMediaTitleText" data-text="Sort files in place?"><span class="brand-part-sanity">Sort files in place?</span></span></h2>
+    <p id="sortMediaConfirmMessage">Files move into one folder per account inside the current folder. The app cannot move them back automatically.</p>
+    <div class="leaving-actions">
+      <button type="button" class="outline" id="sortMediaCancelBtn" onclick="dismissSortMediaConfirm()">Cancel</button>
+      <button type="button" class="outline" id="sortMediaConfirmBtn" onclick="confirmSortMedia()">Sort files</button>
     </div>
   </section>
 </div>
@@ -5267,6 +5299,52 @@ function normalizeBrowserQueueLimit(value){const n=Number(value);return BROWSER_
 function getBrowserQueueLimit(){return normalizeBrowserQueueLimit(getUiPref('browserQueueLimit',BROWSER_QUEUE_LIMIT_DEFAULT))}
 function syncBrowserQueueLimitButtons(){const current=getBrowserQueueLimit();document.querySelectorAll('#browserQueueLimitButtons [data-limit]').forEach(button=>{const active=Number(button.getAttribute('data-limit'))===current;button.classList.toggle('active',active);button.setAttribute('aria-pressed',String(active))})}
 function setBrowserQueueLimit(value){const limit=normalizeBrowserQueueLimit(value);setUiPref('browserQueueLimit',limit);syncBrowserQueueLimitButtons();toast(`Download queue limit: ${limit} items`)}
+function isSortMediaNewFolderEnabled(){return Boolean(getUiPref('sortMediaNewFolder',true))}
+function sortMediaTargetPreview(folder){const value=String(folder||'').trim().replace(/[\\/]+$/,'');return value?`${value} (sorted)`:''}
+function syncSortMediaSettings(){const on=isSortMediaNewFolderEnabled();const button=document.getElementById('sortMediaNewFolderBtn');if(button){button.textContent=`Copy to a new sorted folder: ${on?'On':'Off'}`;button.classList.toggle('active',on);button.setAttribute('aria-pressed',String(on))}const source=document.getElementById('sortMediaSourceFolder');const folder=getConfiguredDownloadFolder();if(source)source.textContent=folder;const hint=document.getElementById('sortMediaModeHint');if(hint)hint.textContent=on?`On: copies files into "${sortMediaTargetPreview(folder)}" with one folder for each account. The original files stay where they are. Off: moves files into account folders inside "${folder}".`:`On: copies files into a new folder next to it with one folder for each account. The original files stay where they are. Off: moves files into account folders inside "${folder}".`}
+function toggleSortMediaNewFolder(){setUiPref('sortMediaNewFolder',!isSortMediaNewFolderEnabled());syncSortMediaSettings();toast(isSortMediaNewFolderEnabled()?'Sort files: copy into a new sorted folder':'Sort files: move into account folders in place')}
+let sortMediaBusy=false;
+let sortMediaReturnFocus=null;
+function showSortMediaConfirm(){const overlay=document.getElementById('sortMediaConfirmOverlay');if(!overlay||overlay.classList.contains('show'))return;sortMediaReturnFocus=document.activeElement instanceof HTMLElement?document.activeElement:null;overlay.classList.add('show');overlay.setAttribute('aria-hidden','false');playUiClick();const cancel=document.getElementById('sortMediaCancelBtn');if(cancel)try{cancel.focus({preventScroll:true})}catch(_){}}
+function dismissSortMediaConfirm(){const overlay=document.getElementById('sortMediaConfirmOverlay');if(!overlay)return;overlay.classList.remove('show');overlay.setAttribute('aria-hidden','true');if(sortMediaReturnFocus?.isConnected&&sortMediaReturnFocus!==document.body){try{sortMediaReturnFocus.focus({preventScroll:true})}catch(_){}}sortMediaReturnFocus=null}
+function confirmSortMedia(){dismissSortMediaConfirm();startSortMediaFiles()}
+async function runSortMediaFiles(){if(sortMediaBusy)return;if(!isSortMediaNewFolderEnabled()){showSortMediaConfirm();return}await startSortMediaFiles()}
+async function startSortMediaFiles(){
+  if(sortMediaBusy)return;
+  const folder=getConfiguredDownloadFolder();
+  const copyToNewFolder=isSortMediaNewFolderEnabled();
+  const button=document.getElementById('sortMediaRunBtn');
+  const status=document.getElementById('sortMediaStatus');
+  sortMediaBusy=true;
+  if(button)button.disabled=true;
+  if(status)status.textContent=copyToNewFolder?'Copying files into account folders…':'Moving files into account folders…';
+  playUiClick();
+  try{
+    let data=null;
+    for(const endpoint of getApiUrls('/api/sort-media')){
+      data=await fetchEndpointJson(endpoint,900000,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({folder,copyToNewFolder})});
+      if(data)break;
+    }
+    if(!data){if(status)status.textContent='Sorting is available in the desktop app.';toast('Sorting is available in the desktop app.');return}
+    if(data.ok!==true){const messages={folder_not_found:'The folder to sort was not found. Check the Download location.',invalid_folder:'That folder cannot be sorted.',folder_unavailable:'The folder cannot be written. Check the folder and try again.',sort_failed:'Sorting failed. Check the folder and try again.'};const message=messages[data.error]||'Sorting failed. Check the folder and try again.';if(status)status.textContent=message;toast(message);return}
+    const verb=copyToNewFolder?'Copied':'Moved';
+    const parts=[`${verb} ${data.sortedCount||0} file${data.sortedCount===1?'':'s'} into ${data.folderCount||0} account folder${data.folderCount===1?'':'s'}.`];
+    if(data.skippedCount)parts.push(`${data.skippedCount} already in the target folder.`);
+    if(data.unsortedCount)parts.push(`${data.unsortedCount} file${data.unsortedCount===1?'':'s'} did not match the account name pattern.`);
+    if(data.failedCount)parts.push(`${data.failedCount} failed.`);
+    if(data.targetFolder)parts.push(`Folder: ${data.targetFolder}`);
+    const message=parts.join(' ');
+    if(status)status.textContent=message;
+    toast(message);
+  }catch(_){
+    if(status)status.textContent='Sorting failed. Check the folder and try again.';
+    toast('Sorting failed. Check the folder and try again.');
+  }finally{
+    sortMediaBusy=false;
+    if(button)button.disabled=false;
+  }
+}
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&document.getElementById('sortMediaConfirmOverlay')?.classList.contains('show')){e.stopPropagation();dismissSortMediaConfirm()}});
 function getBrowserQueueFolderPreferences(){const photoFolder=getConfiguredDownloadFolder();const separateVideoFolder=isSeparateVideoFolderEnabled();let videoFolder=photoFolder;if(separateVideoFolder){const input=document.getElementById('videoFolder');const inputValue=String(input?.value||'').trim();const defaultValue=String(input?.defaultValue||'').trim();videoFolder=(inputValue&&inputValue!==defaultValue?inputValue:'')||getSavedVideoDownloadFolder()}return{photoFolder,videoFolder,separateVideoFolder,queueLimit:getBrowserQueueLimit(),settingsReady:true}}
 window.getConfiguredVideoDownloadFolder=getConfiguredVideoDownloadFolder;
 window.getBrowserQueueFolderPreferences=getBrowserQueueFolderPreferences;
@@ -6815,7 +6893,7 @@ function applyPhotoResizePreviewAdjustments(pixels,width,height,settings,seedDat
   if(settings.halftone>0)photoPreviewHalftone(pixels,width,height,settings.halftone,settings.halftoneSize);
   if(settings.pixelate>0)photoPreviewPixelate(pixels,width,height,settings.pixelate);
 }
-function syncPhotoOutputFolderDisplays(){const resizerOutput=document.getElementById('resizerOutputFolder');if(resizerOutput)resizerOutput.value=getSavedPhotoOutputFolder(RESIZED_IMAGES_FOLDER_KEY,'resizerOutputFolder','~/Pictures/Instagram/Resized');const photoEditOutput=document.getElementById('photoEditOutputFolder');if(photoEditOutput)photoEditOutput.value=getSavedPhotoOutputFolder(EDITED_IMAGES_FOLDER_KEY,'photoEditOutputFolder','~/Pictures/Instagram/Edited');const momentCaptureOutput=document.getElementById('momentCaptureOutputFolder');if(momentCaptureOutput)momentCaptureOutput.value=getSavedPhotoOutputFolder(MOMENT_CAPTURE_FOLDER_KEY,'momentCaptureOutputFolder','~/Pictures/Instagram/Moment capture')}
+function syncPhotoOutputFolderDisplays(){const resizerOutput=document.getElementById('resizerOutputFolder');if(resizerOutput)resizerOutput.value=getSavedPhotoOutputFolder(RESIZED_IMAGES_FOLDER_KEY,'resizerOutputFolder','~/Pictures/Instagram/Resized');const photoEditOutput=document.getElementById('photoEditOutputFolder');if(photoEditOutput)photoEditOutput.value=getSavedPhotoOutputFolder(EDITED_IMAGES_FOLDER_KEY,'photoEditOutputFolder','~/Pictures/Instagram/Edited');const momentCaptureOutput=document.getElementById('momentCaptureOutputFolder');if(momentCaptureOutput)momentCaptureOutput.value=getSavedPhotoOutputFolder(MOMENT_CAPTURE_FOLDER_KEY,'momentCaptureOutputFolder','~/Pictures/Instagram/Moment capture');if(typeof syncSortMediaSettings==='function')syncSortMediaSettings()}
 function loadPhotoResizerSettings(){syncPhotoOutputFolderDisplays();const maxSide=document.getElementById('resizerMaxSide');if(maxSide){let saved=2048;try{const raw=Number(localStorage.getItem(RESIZER_MAX_SIDE_KEY));if(Number.isInteger(raw)&&raw>=64&&raw<=16384)saved=raw}catch(_){}maxSide.value=String(saved)}try{photoResizeUpscaleEnabled=localStorage.getItem(RESIZER_UPSCALE_KEY)!=='0'}catch(_){photoResizeUpscaleEnabled=true}renderPhotoResizeUpscaleToggle();syncResizerNoDuplicatesButton();loadPhotoResizeAdjustments();initPhotoResizePreviewZoom();initPhotoResizeEditStudio();syncPhotoResizeControls();syncPhotoEditControls()}
 function getConfiguredPhotoResizerOutputFolder(){return isSeparateResizedImagesFolderEnabled()?getSavedPhotoOutputFolder(RESIZED_IMAGES_FOLDER_KEY,'resizerOutputFolder','~/Pictures/Instagram/Resized'):getConfiguredDownloadFolder()}
 function getConfiguredPhotoEditOutputFolder(){return isSeparateEditedImagesFolderEnabled()?getSavedPhotoOutputFolder(EDITED_IMAGES_FOLDER_KEY,'photoEditOutputFolder','~/Pictures/Instagram/Edited'):getConfiguredDownloadFolder()}
@@ -8348,6 +8426,7 @@ function applySavedUiPrefs(){
   syncSeparateMomentCaptureFolderSettings();
   syncBrowserQueueLimitButtons();
   syncPhotoOutputFolderDisplays();
+  syncSortMediaSettings();
   try{
     const hidden=getUiPref('sidebarHidden',false);
     const app=document.querySelector('.app');
@@ -11084,8 +11163,9 @@ function initializeSavedTheme(){
     setAppTheme('default',true);
   }
 }
-const APP_VERSION='2.217';
+const APP_VERSION='2.218';
 const VERSION_HISTORY=[
+  {version:'2.218',added:'Sort media files in Settings, Saving tab. It sorts the Download location folder into one folder for each account name, for example "namda" files go to a folder named "Namda". Toggle On: copies files into a new "Folder (sorted)" folder next to it. Toggle Off: moves files into account folders inside the same folder.',removed:'No removals.',fixed:'No fixes.',tone:'green'},
   {version:'2.217',added:'Browser download queue limit in Settings: 50, 100, 200, 500, or 1000 items. Default: 500 items.',removed:'The fixed 50-item Browser queue limit. The random "That media item could not be selected." notice when the queue is full.',fixed:'The Browser + Add button now sends a canonical post link and a clamped slide index, so valid photos and videos are queued without the misleading selection notice. The queue-full notice now shows the current limit, and a missing queue item shows its own message.',tone:'green'},
   {version:'2.216',added:'No additions.',removed:'No removals.',fixed:'Larger text on several controls: the top-bar page name (Saved Posts JSON, Settings, Save via URL, Browser, Image Edit) is 14 px; the All Posts and Selected tabs, the account button, and the Open in App and Open in Browser buttons are 13 px; and the Prev, page number, and Next buttons are 12 px.',tone:'green'},
   {version:'2.215',added:'The Browser queue now fetches the full-size photo in the background as soon as you press "+ Add". Saving queued media writes the already-fetched photo to the folder, so the long "Resolving full-size photo X of Y…" waits become much shorter. Prefetched photos stay only in memory and are removed when you remove the item, clear the queue, log out, or close the app. Videos prefetch only their resolved link, not the video bytes.',removed:'No removals.',fixed:'Several fast "+ Add" clicks on photos of the same post now send one resolve request to Instagram instead of duplicate requests.',tone:'green'},

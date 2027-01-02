@@ -39,6 +39,7 @@ public sealed class LoopbackHost : IAsyncDisposable
 	static readonly TimeSpan SelectedDownloadTimeout = TimeSpan.FromMinutes(5);
 	static readonly TimeSpan ResizeUploadTimeout = TimeSpan.FromMinutes(5);
 	static readonly TimeSpan ResizeConversionTimeout = TimeSpan.FromMinutes(30);
+	static readonly TimeSpan SortMediaTimeout = TimeSpan.FromMinutes(15);
 	static readonly byte[] HeadTerminator = { 13, 10, 13, 10 };
 
 	readonly IReadOnlyDictionary<string, IApiEndpoint> _endpoints;
@@ -289,6 +290,10 @@ public sealed class LoopbackHost : IAsyncDisposable
 				else if (request.Path.Equals("/api/resize-convert", StringComparison.OrdinalIgnoreCase))
 				{
 					timeout.CancelAfter(ResizeConversionTimeout);
+				}
+				else if (request.Path.Equals("/api/sort-media", StringComparison.OrdinalIgnoreCase))
+				{
+					timeout.CancelAfter(SortMediaTimeout);
 				}
 
 				var response = await RouteAsync(request, token).ConfigureAwait(false);

@@ -179,6 +179,7 @@ public static class MauiProgram
 
 		builder.Services.AddSingleton<IApiEndpoint, DownloadSelectedEndpoint>();
 		builder.Services.AddSingleton<IApiEndpoint, DownloadHistoryEndpoint>();
+		builder.Services.AddSingleton<IApiEndpoint, SortMediaEndpoint>();
 		builder.Services.AddSingleton<IApiEndpoint, PickNativeFilesEndpoint>();
 		builder.Services.AddSingleton<IApiEndpoint, NativePickedFileContentEndpoint>();
 		builder.Services.AddSingleton<IApiEndpoint, ResizeNativeFileUploadEndpoint>();

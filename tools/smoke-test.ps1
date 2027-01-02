@@ -179,6 +179,10 @@ try {
         throw "The post-cache route is missing from the running app."
     }
 
+    if ($health.endpoints -notcontains '/api/sort-media') {
+        throw "The sort-media-files route is missing from the running app."
+    }
+
     if (-not $health.webRootExists) {
         throw "The app is running but the web layer was not found next to the executable (looked in $($health.webRoot))."
     }
@@ -1599,8 +1603,8 @@ try {
 
     $projectPath = Join-Path $PSScriptRoot '..\src\InStSanity\InStSanity.csproj'
     $projectSource = Get-Content -LiteralPath $projectPath -Raw
-    if (-not $projectSource.Contains('<ApplicationDisplayVersion>2.217</ApplicationDisplayVersion>') -or
-        -not $projectSource.Contains('<ApplicationVersion>285</ApplicationVersion>')) {
+    if (-not $projectSource.Contains('<ApplicationDisplayVersion>2.218</ApplicationDisplayVersion>') -or
+        -not $projectSource.Contains('<ApplicationVersion>286</ApplicationVersion>')) {
         throw 'The display version and integer application version code must be bumped for this release.'
     }
 
@@ -1633,6 +1637,31 @@ try {
         $overlayScriptSource.Contains('queue_full: ''The queue is full. Save or clear items before adding more.'',') -or
         $queueServiceSource.Contains('public const int MaxItems = 50')) {
         throw 'The Browser queue limit must be configurable in Settings (50, 100, 200, 500, 1000; default 500) and valid + Add clicks must not show the misleading selection notice.'
+    }
+
+    $sorterSource = Get-Content -LiteralPath (Join-Path $PSScriptRoot '..\src\InStSanity\Services\Downloads\MediaFolderSorter.cs') -Raw
+    $sortEndpointSource = Get-Content -LiteralPath (Join-Path $PSScriptRoot '..\src\InStSanity\Services\Api\SortMediaEndpoint.cs') -Raw
+    $sortMauiSource = Get-Content -LiteralPath (Join-Path $PSScriptRoot '..\src\InStSanity\MauiProgram.cs') -Raw
+    if (-not $document.Content.Contains('<h2>Sort media files</h2>') -or
+        -not $document.Content.Contains('id="sortMediaNewFolderBtn"') -or
+        -not $document.Content.Contains('id="sortMediaRunBtn"') -or
+        -not $document.Content.Contains('id="sortMediaConfirmOverlay"') -or
+        -not $document.Content.Contains('function isSortMediaNewFolderEnabled()') -or
+        -not $document.Content.Contains("getUiPref('sortMediaNewFolder',true)") -or
+        -not $document.Content.Contains('function syncSortMediaSettings()') -or
+        -not $document.Content.Contains("getApiUrls('/api/sort-media')") -or
+        -not $document.Content.Contains('syncSortMediaSettings();') -or
+        -not $document.Content.Contains('if(typeof syncSortMediaSettings===''function'')syncSortMediaSettings()') -or
+        -not $sorterSource.Contains('TryGetAccountFolder') -or
+        -not $sorterSource.Contains('_resized') -or
+        -not $sorterSource.Contains('const string SortedFolderSuffix = " (sorted)";') -or
+        -not $sorterSource.Contains('File.Copy(sourcePath, destinationPath, overwrite: false)') -or
+        -not $sorterSource.Contains('File.Move(sourcePath, destinationPath)') -or
+        -not $sorterSource.Contains('const int ShortcodeLength = 11;') -or
+        -not $sortEndpointSource.Contains('public string Route => "/api/sort-media";') -or
+        -not $sortMauiSource.Contains('AddSingleton<IApiEndpoint, SortMediaEndpoint>()') -or
+        $sorterSource.Contains('Directory.EnumerateFiles(sourceFolder, "*", SearchOption.AllDirectories)')) {
+        throw 'Sort media files must be in Settings with a copy-to-new-folder toggle, a per-account folder sorter, and the /api/sort-media route.'
     }
 
     if (-not $document.Content.Contains('else if(r<=5||g<=5||b<=5){data[i]=48;data[i+1]=120;data[i+2]=255;data[i+3]=190}')) {
